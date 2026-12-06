@@ -84,7 +84,7 @@ function ProficiencyCategoryCard({
             onChange={(e) => setNewVal(e.target.value)}
             onKeyDown={handleKeyDown}
             autoFocus
-            className="flex-1 px-2.5 py-1 rounded-lg bg-dnd-panel/70 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-white/20"
+            className="flex-1 min-w-0 px-2.5 py-1 rounded-lg bg-dnd-panel/70 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-white/20"
           />
           <button
             type="submit"

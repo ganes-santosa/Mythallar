@@ -172,6 +172,8 @@ describe('SpellbookView', () => {
       />
     );
 
+    // Expand Fireball card first since Remove lives in expanded state
+    fireEvent.click(screen.getByText('Fireball'));
     const removeBtn = screen.getByLabelText(/Remove Fireball from spellbook/i);
     fireEvent.click(removeBtn);
     expect(handleRemove).not.toHaveBeenCalled();
@@ -362,7 +364,7 @@ describe('SpellbookView', () => {
     // No Copying badge, Prepare button is available
     expect(screen.queryByText('Copying')).not.toBeInTheDocument();
     expect(screen.getByLabelText(/Toggle Prepared for Fireball/i)).toBeInTheDocument();
-    expect(screen.getByText('150 feet')).toBeInTheDocument();
+    expect(screen.getByText(/150 feet/)).toBeInTheDocument();
   });
 
   it('shows Finish Copying All only for Wizards with copying spells and confirms in two clicks', () => {
@@ -383,7 +385,7 @@ describe('SpellbookView', () => {
 
     const finishAllBtn = screen.getByLabelText(/Finish copying all spells/i);
     expect(finishAllBtn).toBeInTheDocument();
-    expect(finishAllBtn).toHaveClass('text-slate-300');
+    expect(finishAllBtn).toHaveClass('text-slate-200');
     expect(finishAllBtn).not.toHaveClass('text-amber-300');
     expect(finishAllBtn).toHaveTextContent('Finish Copying All');
 
@@ -803,5 +805,95 @@ describe('SpellbookView', () => {
     expect(searchInput).toHaveValue('');
     expect(screen.getByText('Fireball')).toBeInTheDocument();
     expect(screen.getByText('Acid Splash')).toBeInTheDocument();
+  });
+
+  it('constrains Prepared/Known limit breakdown popover on mobile viewports', () => {
+    render(
+      <SpellbookView
+        character={mockCharacter}
+        catalog={mockCatalog}
+      />
+    );
+
+    fireEvent.click(screen.getByLabelText(/Prepared spells limit breakdown/i));
+    const popover = screen.getByText(/Prepared Limit per Class/i).closest('div.absolute');
+    expect(popover).toHaveClass('max-sm:left-0', 'max-sm:right-auto', 'max-w-[calc(100vw-3rem)]');
+  });
+
+  it('filters spellbook by casting time (action, bonus, reaction, other) and resets on Reset', () => {
+    const timedCatalog = {
+      ...mockCatalog,
+      'misty-step': {
+        id: 'misty-step',
+        name: 'Misty Step',
+        level: 2,
+        school: 'Conjuration',
+        time: '1 bonus',
+        range: 'Self',
+      },
+      shield: {
+        id: 'shield',
+        name: 'Shield',
+        level: 1,
+        school: 'Abjuration',
+        time: '1 reaction',
+        range: 'Self',
+      },
+      'find-familiar': {
+        id: 'find-familiar',
+        name: 'Find Familiar',
+        level: 1,
+        school: 'Conjuration',
+        time: '1 hour',
+        range: '10 feet',
+      },
+    };
+    const timedChar = {
+      ...mockCharacter,
+      spells: [
+        { id: 'fireball', prepared: true },
+        { id: 'misty-step', prepared: true },
+        { id: 'shield', prepared: true },
+        { id: 'find-familiar', prepared: false },
+      ],
+    };
+
+    render(<SpellbookView character={timedChar} catalog={timedCatalog} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /Filters/i }));
+
+    const castingTimeSelect = screen.getByLabelText('Filter Spellbook by Casting Time');
+    expect(castingTimeSelect).toHaveValue('all');
+    expect(screen.getByRole('option', { name: 'All Casting Times' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Action' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Bonus Action' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Reaction' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Other' })).toBeInTheDocument();
+
+    fireEvent.change(castingTimeSelect, { target: { value: 'bonus' } });
+    expect(screen.getByText('Misty Step')).toBeInTheDocument();
+    expect(screen.queryByText('Fireball')).not.toBeInTheDocument();
+    expect(screen.queryByText('Shield')).not.toBeInTheDocument();
+    expect(screen.queryByText('Find Familiar')).not.toBeInTheDocument();
+
+    fireEvent.change(castingTimeSelect, { target: { value: 'reaction' } });
+    expect(screen.getByText('Shield')).toBeInTheDocument();
+    expect(screen.queryByText('Misty Step')).not.toBeInTheDocument();
+
+    fireEvent.change(castingTimeSelect, { target: { value: 'other' } });
+    expect(screen.getByText('Find Familiar')).toBeInTheDocument();
+    expect(screen.queryByText('Fireball')).not.toBeInTheDocument();
+
+    fireEvent.change(castingTimeSelect, { target: { value: 'action' } });
+    expect(screen.getByText('Fireball')).toBeInTheDocument();
+    expect(screen.queryByText('Find Familiar')).not.toBeInTheDocument();
+
+    const resetBtn = screen.getByRole('button', { name: 'Reset' });
+    fireEvent.click(resetBtn);
+    expect(castingTimeSelect).toHaveValue('all');
+    expect(screen.getByText('Fireball')).toBeInTheDocument();
+    expect(screen.getByText('Misty Step')).toBeInTheDocument();
+    expect(screen.getByText('Shield')).toBeInTheDocument();
+    expect(screen.getByText('Find Familiar')).toBeInTheDocument();
   });
 });

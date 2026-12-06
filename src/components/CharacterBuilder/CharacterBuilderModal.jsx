@@ -19,6 +19,7 @@ import {
   Zap,
   Package,
   Camera,
+  Languages,
 } from 'lucide-react';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import HandEye from '../Common/HandEye';
@@ -60,6 +61,14 @@ import {
   getActiveSpeciesTraits,
   traitGrantsFeat,
 } from '../../utils/featsCatalogue';
+import {
+  STANDARD_LANGUAGES_2024,
+  RARE_LANGUAGES_2024,
+  STANDARD_LANGUAGES_2014,
+  EXOTIC_LANGUAGES_2014,
+  getLanguageGrants,
+  resolveFinalLanguages,
+} from '../../utils/languageRules';
 
 const SKILL_LABELS = Object.fromEntries(
   SKILLS_DEFINITION.map((s) => [s.key, s.label])
@@ -111,6 +120,10 @@ export default function CharacterBuilderModal({
   // Class skill picks & feature preview
   const [chosenSkills, setChosenSkills] = useState([]);
   const [showClassFeatures, setShowClassFeatures] = useState(false);
+
+  // Language selections (standard Origin picks for 2024, additional/bonus picks for 2014 & 2024 classes)
+  const [chosenStandardLanguages, setChosenStandardLanguages] = useState([]);
+  const [chosenBonusLanguages, setChosenBonusLanguages] = useState([]);
 
   // Ability Scores
   const [abilityMethod, setAbilityMethod] = useState('standard'); // 'standard' | 'pointbuy' | 'roll' | 'custom'
@@ -357,6 +370,47 @@ export default function CharacterBuilderModal({
     }
   }, [rollPool]);
 
+  // Language grants & pools for active ruleset/selections
+  const standardLanguagePool = ruleset === '2024' ? STANDARD_LANGUAGES_2024 : STANDARD_LANGUAGES_2014;
+  const rareLanguagePool = ruleset === '2024' ? RARE_LANGUAGES_2024 : EXOTIC_LANGUAGES_2014;
+  const allSelectableLanguages = useMemo(
+    () => [...standardLanguagePool, ...rareLanguagePool],
+    [standardLanguagePool, rareLanguagePool]
+  );
+
+  const languageGrants = useMemo(
+    () =>
+      getLanguageGrants({
+        ruleset,
+        selectedClass,
+        selectedSpecies,
+        selectedSubrace,
+        selectedBackground,
+      }),
+    [ruleset, selectedClass, selectedSpecies, selectedSubrace, selectedBackground]
+  );
+
+  // Prune invalid or excess language picks when ruleset/class/species/background changes
+  useEffect(() => {
+    const autoSet = new Set(languageGrants.automatic);
+    const stdSet = new Set(standardLanguagePool);
+    const allSet = new Set(allSelectableLanguages);
+
+    setChosenStandardLanguages((prev) => {
+      const next = prev
+        .filter((l) => stdSet.has(l) && !autoSet.has(l))
+        .slice(0, languageGrants.standardPickCount);
+      return next.length === prev.length && next.every((v, i) => v === prev[i]) ? prev : next;
+    });
+
+    setChosenBonusLanguages((prev) => {
+      const next = prev
+        .filter((l) => allSet.has(l) && !autoSet.has(l))
+        .slice(0, languageGrants.anyPickCount);
+      return next.length === prev.length && next.every((v, i) => v === prev[i]) ? prev : next;
+    });
+  }, [languageGrants, standardLanguagePool, allSelectableLanguages]);
+
   // Dynamic step sequences per ruleset - Identity is step 2 right after Ruleset
   const STEPS_2024 = [
     { key: 'ruleset', label: 'Ruleset' },
@@ -364,6 +418,7 @@ export default function CharacterBuilderModal({
     { key: 'class', label: 'Class' },
     { key: 'background', label: 'Background' },
     { key: 'species', label: 'Species' },
+    { key: 'languages', label: 'Languages' },
     { key: 'abilities', label: 'Abilities' },
     { key: 'equipment', label: 'Equipment' },
   ];
@@ -375,6 +430,7 @@ export default function CharacterBuilderModal({
     { key: 'class', label: 'Class' },
     { key: 'abilities', label: 'Abilities' },
     { key: 'background', label: 'Background' },
+    { key: 'languages', label: 'Languages' },
     { key: 'equipment', label: 'Equipment' },
   ];
 
@@ -679,6 +735,13 @@ export default function CharacterBuilderModal({
   };
 
   const handleFinish = () => {
+    const finalLanguages = resolveFinalLanguages({
+      automatic: languageGrants.automatic,
+      chosenStandard: chosenStandardLanguages,
+      chosenBonus: chosenBonusLanguages,
+      standardPickCount: languageGrants.standardPickCount,
+      anyPickCount: languageGrants.anyPickCount,
+    });
     const finalProfile = buildLevel1Character({
       name: characterName,
       ruleset,
@@ -693,6 +756,7 @@ export default function CharacterBuilderModal({
       bgBonusChoice,
       racialChoice,
       chosenSkills,
+      chosenLanguages: finalLanguages,
       startingWealthMode,
       rolledGold: wealthRoll && wealthRoll.className === selectedClass?.name ? wealthRoll.total : 0,
       classEquipmentOption,
@@ -1537,115 +1601,336 @@ export default function CharacterBuilderModal({
               }`}
             >
               <div className="overflow-hidden">
-                {displayedBackground && (
-                  <SmoothSize
-                    watchKey={[displayedBackground.id, ruleset]}
-                    duration={300}
-                    className="p-3.5 rounded-xl bg-dnd-panel/70 space-y-3 text-xs text-slate-300"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-slate-200 text-sm">{displayedBackground.name}</span>
-                      {displayedBackground.originFeat && (
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-dnd-gold/15 text-dnd-gold font-semibold">
-                          Origin Feat: {displayedBackground.originFeat}
-                        </span>
-                      )}
-                    </div>
+                {displayedBackground && (() => {
+                  const originFeatEntry = displayedBackground.originFeat
+                    ? findCatalogFeat(displayedBackground.originFeat, featsCatalogue, ruleset)
+                    : null;
 
-                    {/* 2024 Background ASI Distribution: Point-Buy Style Stepper */}
-                    {ruleset === '2024' && displayedBackground.eligibleAbilities?.length > 0 && (() => {
-                      const allocatedPoints = displayedBackground.eligibleAbilities.reduce(
-                        (sum, ab) => sum + (bgBonusChoice[ab] || 0),
-                        0
-                      );
-                      const remainingPoints = 3 - allocatedPoints;
-
-                      return (
-                        <div className="pt-2 border-t border-white/5 space-y-2">
-                          <div className="flex items-center justify-between text-[11px] font-medium text-slate-300">
-                            <span>
-                              Ability Score Boost (Eligible: {displayedBackground.eligibleAbilities.map((a) => a.toUpperCase()).join(', ')}):
-                            </span>
-                            <span className="font-bold text-dnd-gold">
-                              {remainingPoints} of 3 points remaining
-                            </span>
-                          </div>
-                          <p className="text-[11px] text-slate-400">
-                            Allocate up to +2 to one ability and +1 to another, or +1 to each of the three abilities.
-                          </p>
-                          <div className="flex flex-wrap gap-2.5 pt-1">
-                            {displayedBackground.eligibleAbilities.map((ab) => {
-                              const val = bgBonusChoice[ab] || 0;
-                              const canMinus = val > 0;
-                              const canPlus = val < 2 && remainingPoints > 0;
-                              return (
-                                <div
-                                  key={ab}
-                                  className={`flex items-center space-x-2.5 px-3 py-1.5 rounded-xl transition-colors shadow-sm ${
-                                    val > 0
-                                      ? 'bg-dnd-card ring-1 ring-white/30 shadow-[0_0_14px_rgba(255,255,255,0.09)]'
-                                      : 'bg-dnd-card'
-                                  }`}
-                                >
-                                  <span className="text-xs font-bold text-slate-100">{ab.toUpperCase()}</span>
-                                  <div className="flex items-center space-x-1.5">
-                                    <button
-                                      type="button"
-                                      aria-label={`Decrease ${ab.toUpperCase()}`}
-                                      disabled={!canMinus}
-                                      onClick={() =>
-                                        setBgBonusChoice((prev) => ({
-                                          ...prev,
-                                          [ab]: Math.max(0, (prev[ab] || 0) - 1),
-                                        }))
-                                      }
-                                      className="w-5 h-5 rounded bg-dnd-panel text-slate-300 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center cursor-pointer text-xs font-bold"
-                                    >
-                                      -
-                                    </button>
-                                    <span className="font-bold text-xs text-dnd-gold w-6 text-center">
-                                      +{val}
-                                    </span>
-                                    <button
-                                      type="button"
-                                      aria-label={`Increase ${ab.toUpperCase()}`}
-                                      disabled={!canPlus}
-                                      onClick={() =>
-                                        setBgBonusChoice((prev) => ({
-                                          ...prev,
-                                          [ab]: Math.min(2, (prev[ab] || 0) + 1),
-                                        }))
-                                      }
-                                      className="w-5 h-5 rounded bg-dnd-panel text-slate-300 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center cursor-pointer text-xs font-bold"
-                                    >
-                                      +
-                                    </button>
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      );
-                    })()}
-
-                    {/* 2014 Feature */}
-                    {ruleset === '2014' && displayedBackground.feature && (
-                      <div className="pt-2 border-t border-white/5 text-[11px]">
-                        <strong className="text-slate-200">
-                          Feature: {displayedBackground.feature.name}
-                        </strong>
-                        <p className="text-slate-400 mt-1 leading-relaxed">
-                          {displayedBackground.feature.description}
-                        </p>
+                  return (
+                    <SmoothSize
+                      watchKey={[displayedBackground.id, ruleset, featsCatalogue.length]}
+                      duration={300}
+                      className="p-3.5 rounded-xl bg-dnd-panel/70 space-y-2 text-xs text-slate-300"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-bold text-slate-200 text-sm">{displayedBackground.name}</span>
+                        {displayedBackground.originFeat && (
+                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-dnd-gold/15 text-dnd-gold font-semibold">
+                            Origin Feat: {displayedBackground.originFeat}
+                          </span>
+                        )}
                       </div>
-                    )}
-                  </SmoothSize>
-                )}
+
+                      <div className="space-y-2 pt-1 border-t border-white/5">
+                        {/* 2024 Background ASI Distribution Card */}
+                        {ruleset === '2024' && displayedBackground.eligibleAbilities?.length > 0 && (() => {
+                          const allocatedPoints = displayedBackground.eligibleAbilities.reduce(
+                            (sum, ab) => sum + (bgBonusChoice[ab] || 0),
+                            0
+                          );
+                          const remainingPoints = 3 - allocatedPoints;
+
+                          return (
+                            <div
+                              data-testid="background-asi-card"
+                              className="p-2.5 rounded-lg bg-dnd-card shadow-sm space-y-2"
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="font-bold text-white text-xs">
+                                  Ability Score Boost (Eligible: {displayedBackground.eligibleAbilities.map((a) => a.toUpperCase()).join(', ')}):
+                                </span>
+                                <span className="text-[11px] font-bold text-dnd-gold">
+                                  {remainingPoints} of 3 points remaining
+                                </span>
+                              </div>
+                              <p className="text-[11px] text-slate-400">
+                                Allocate up to +2 to one ability and +1 to another, or +1 to each of the three abilities.
+                              </p>
+                              <div className="flex flex-wrap gap-2.5 pt-0.5">
+                                {displayedBackground.eligibleAbilities.map((ab) => {
+                                  const val = bgBonusChoice[ab] || 0;
+                                  const canMinus = val > 0;
+                                  const canPlus = val < 2 && remainingPoints > 0;
+                                  return (
+                                    <div
+                                      key={ab}
+                                      className={`flex items-center space-x-2.5 px-3 py-1.5 rounded-xl transition-colors shadow-sm ${
+                                        val > 0
+                                          ? 'bg-dnd-panel ring-1 ring-white/30 shadow-[0_0_14px_rgba(255,255,255,0.09)]'
+                                          : 'bg-dnd-panel'
+                                      }`}
+                                    >
+                                      <span className="text-xs font-bold text-slate-100">{ab.toUpperCase()}</span>
+                                      <div className="flex items-center space-x-1.5">
+                                        <button
+                                          type="button"
+                                          aria-label={`Decrease ${ab.toUpperCase()}`}
+                                          disabled={!canMinus}
+                                          onClick={() =>
+                                            setBgBonusChoice((prev) => ({
+                                              ...prev,
+                                              [ab]: Math.max(0, (prev[ab] || 0) - 1),
+                                            }))
+                                          }
+                                          className="w-5 h-5 rounded bg-dnd-card text-slate-300 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center cursor-pointer text-xs font-bold"
+                                        >
+                                          -
+                                        </button>
+                                        <span className="font-bold text-xs text-dnd-gold w-6 text-center">
+                                          +{val}
+                                        </span>
+                                        <button
+                                          type="button"
+                                          aria-label={`Increase ${ab.toUpperCase()}`}
+                                          disabled={!canPlus}
+                                          onClick={() =>
+                                            setBgBonusChoice((prev) => ({
+                                              ...prev,
+                                              [ab]: Math.min(2, (prev[ab] || 0) + 1),
+                                            }))
+                                          }
+                                          className="w-5 h-5 rounded bg-dnd-card text-slate-300 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center cursor-pointer text-xs font-bold"
+                                        >
+                                          +
+                                        </button>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          );
+                        })()}
+
+                        {/* 2024 Origin Feat Details Card */}
+                        {ruleset === '2024' && displayedBackground.originFeat && (
+                          <div
+                            data-testid="background-origin-feat-card"
+                            className="p-2.5 rounded-lg bg-dnd-card shadow-sm space-y-1.5"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="font-bold text-white text-xs">
+                                Origin Feat: {displayedBackground.originFeat}
+                              </div>
+                              {originFeatEntry?.trackedResource && (
+                                <span className="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded bg-dnd-gold/15 text-dnd-gold">
+                                  {originFeatEntry.trackedResource.max} /{' '}
+                                  {originFeatEntry.trackedResource.resetOn || 'LR'}
+                                </span>
+                              )}
+                            </div>
+                            {originFeatEntry?.description && (
+                              <p
+                                data-testid="background-origin-feat-description"
+                                className="text-slate-300 text-[11px] leading-relaxed whitespace-pre-line"
+                              >
+                                {originFeatEntry.description}
+                              </p>
+                            )}
+                          </div>
+                        )}
+
+                        {/* 2014 Feature Card */}
+                        {ruleset === '2014' && displayedBackground.feature && (
+                          <div className="p-2.5 rounded-lg bg-dnd-card shadow-sm space-y-1">
+                            <div className="font-bold text-white text-xs">
+                              Feature: {displayedBackground.feature.name}
+                            </div>
+                            <p className="text-slate-300 text-[11px] leading-relaxed whitespace-pre-line">
+                              {displayedBackground.feature.description}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    </SmoothSize>
+                  );
+                })()}
               </div>
             </div>
           </div>
         );
+
+      case 'languages': {
+        const autoSet = new Set(languageGrants.automatic);
+        const stdPickedSet = new Set(chosenStandardLanguages);
+        const bonusPickedSet = new Set(chosenBonusLanguages);
+        const anySources = languageGrants.pickSources.filter((s) => s.pool === 'any');
+
+        const toggleStandardLanguage = (lang) => {
+          if (stdPickedSet.has(lang)) {
+            setChosenStandardLanguages((prev) => prev.filter((l) => l !== lang));
+          } else if (
+            chosenStandardLanguages.length < languageGrants.standardPickCount &&
+            !autoSet.has(lang) &&
+            !bonusPickedSet.has(lang)
+          ) {
+            setChosenStandardLanguages((prev) => [...prev, lang]);
+          }
+        };
+
+        const toggleBonusLanguage = (lang) => {
+          if (bonusPickedSet.has(lang)) {
+            setChosenBonusLanguages((prev) => prev.filter((l) => l !== lang));
+          } else if (
+            chosenBonusLanguages.length < languageGrants.anyPickCount &&
+            !autoSet.has(lang) &&
+            !stdPickedSet.has(lang)
+          ) {
+            setChosenBonusLanguages((prev) => [...prev, lang]);
+          }
+        };
+
+        const renderLanguageChip = (lang, isPicked, isKnownElsewhere, onToggle) => (
+          <button
+            key={lang}
+            type="button"
+            disabled={isKnownElsewhere}
+            title={isKnownElsewhere ? 'Already known' : lang}
+            onClick={() => onToggle(lang)}
+            className={`flex items-center space-x-2 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors shadow-sm ${
+              isKnownElsewhere
+                ? 'bg-dnd-card/40 text-slate-500 opacity-50 cursor-not-allowed'
+                : isPicked
+                ? 'bg-dnd-card ring-1 ring-white/30 shadow-[0_0_14px_rgba(255,255,255,0.09)] text-slate-100 font-bold cursor-pointer'
+                : 'bg-dnd-card/70 text-slate-300 hover:bg-dnd-card cursor-pointer'
+            }`}
+          >
+            <span
+              className={`w-3.5 h-3.5 rounded flex items-center justify-center shrink-0 transition-colors ${
+                isPicked || isKnownElsewhere
+                  ? 'bg-dnd-gold text-slate-950'
+                  : 'bg-white/5 border border-white/20'
+              }`}
+            >
+              {(isPicked || isKnownElsewhere) && <Check size={11} strokeWidth={3} />}
+            </span>
+            <span>{lang}</span>
+          </button>
+        );
+
+        return (
+          <div className="space-y-4">
+            <div>
+              <div className="flex items-center space-x-2">
+                <Languages size={14} className="text-dnd-gold shrink-0" />
+                <h4 className="text-sm font-bold text-slate-200 font-display">
+                  Choose Your Languages
+                </h4>
+              </div>
+              <p className="text-xs text-slate-400 mt-0.5">
+                {ruleset === '2024'
+                  ? 'Every character knows Common plus 2 Standard Languages from their Origin, plus any class grants.'
+                  : 'Languages are granted by your Race, Background, and Class features.'}
+              </p>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-dnd-panel/70 space-y-3 text-xs text-slate-300">
+              {/* Automatic / Known Languages */}
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-medium text-slate-300">
+                  Known Languages
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {languageGrants.automaticSources.map(({ language, source }) => (
+                    <span
+                      key={language}
+                      className="inline-flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg bg-dnd-card text-xs font-medium text-slate-100 shadow-sm"
+                    >
+                      <Check size={12} className="text-dnd-gold shrink-0" />
+                      <span>{language}</span>
+                      <span className="text-[10px] text-slate-400">({source})</span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              {/* 2024 Origin Standard Language Picks */}
+              {languageGrants.standardPickCount > 0 && (
+                <div className="pt-2 border-t border-white/5 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-1">
+                    <span className="text-[11px] font-medium text-slate-300">
+                      Choose {languageGrants.standardPickCount} Standard{' '}
+                      {languageGrants.standardPickCount === 1 ? 'Language' : 'Languages'} (
+                      {chosenStandardLanguages.length}/{languageGrants.standardPickCount}):
+                    </span>
+                    <span className="text-[10px] text-slate-400">Origin</span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {standardLanguagePool.map((lang) =>
+                      renderLanguageChip(
+                        lang,
+                        stdPickedSet.has(lang),
+                        autoSet.has(lang) || bonusPickedSet.has(lang),
+                        toggleStandardLanguage
+                      )
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Additional / Bonus Language Picks (2014 Race/Background/Class & 2024 Ranger Deft Explorer) */}
+              {languageGrants.anyPickCount > 0 && (
+                <div className="pt-2 border-t border-white/5 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-1">
+                    <span className="text-[11px] font-medium text-slate-300">
+                      Choose {languageGrants.anyPickCount} Additional{' '}
+                      {languageGrants.anyPickCount === 1 ? 'Language' : 'Languages'} (
+                      {chosenBonusLanguages.length}/{languageGrants.anyPickCount}):
+                    </span>
+                    {anySources.length > 0 && (
+                      <span className="text-[10px] text-slate-400">
+                        From:{' '}
+                        {anySources
+                          .map((s) => `${s.label} (+${s.count})`)
+                          .join(', ')}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="text-[10px] font-medium text-slate-400">
+                      Standard Languages
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {standardLanguagePool.map((lang) =>
+                        renderLanguageChip(
+                          lang,
+                          bonusPickedSet.has(lang),
+                          autoSet.has(lang) || stdPickedSet.has(lang),
+                          toggleBonusLanguage
+                        )
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="text-[10px] font-medium text-slate-400">
+                      {ruleset === '2024' ? 'Rare Languages' : 'Exotic Languages'}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {rareLanguagePool.map((lang) =>
+                        renderLanguageChip(
+                          lang,
+                          bonusPickedSet.has(lang),
+                          autoSet.has(lang) || stdPickedSet.has(lang),
+                          toggleBonusLanguage
+                        )
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Zero extra picks (e.g. 2014 Dwarf + Soldier + Fighter) */}
+              {languageGrants.totalPickCount === 0 && (
+                <div className="pt-2 border-t border-white/5 text-xs text-slate-400">
+                  Your current Race, Background, and Class do not grant additional language choices.
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      }
 
       case 'abilities':
         return (

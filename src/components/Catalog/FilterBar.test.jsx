@@ -9,6 +9,7 @@ describe('FilterBar', () => {
     level: 'all',
     className: 'all',
     school: 'all',
+    castingTime: 'all',
     legacyMode: 'all',
     source: 'all',
     isHomebrewOnly: false,
@@ -47,5 +48,26 @@ describe('FilterBar', () => {
     expect(homebrewBtn).toBeInTheDocument();
     fireEvent.click(homebrewBtn);
     expect(handleChange).toHaveBeenCalledWith(expect.objectContaining({ isHomebrewOnly: true }));
+  });
+
+  it('renders casting time dropdown, updates filter on change, and shows Reset when active', () => {
+    const handleChange = vi.fn();
+    render(<FilterBar filters={{ ...defaultFilters, castingTime: 'reaction' }} onChange={handleChange} />);
+    fireEvent.click(screen.getByRole('button', { name: /expand filters/i }));
+
+    const select = screen.getByLabelText('Filter by Casting Time');
+    expect(select).toHaveValue('reaction');
+    expect(screen.getByRole('option', { name: 'All Casting Times' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Action' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Bonus Action' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Reaction' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Other' })).toBeInTheDocument();
+
+    fireEvent.change(select, { target: { value: 'bonus' } });
+    expect(handleChange).toHaveBeenCalledWith(expect.objectContaining({ castingTime: 'bonus' }));
+
+    const resetBtn = screen.getByRole('button', { name: 'Reset' });
+    fireEvent.click(resetBtn);
+    expect(handleChange).toHaveBeenCalledWith(expect.objectContaining({ castingTime: 'all' }));
   });
 });

@@ -356,6 +356,36 @@ describe('SpellSlotTracker', () => {
     const doneBtn = screen.getByRole('button', { name: /Done editing max slots/i });
     expect(doneBtn).toBeInTheDocument();
   });
+
+  it('uses mobile-friendly pip tap targets and viewport-safe hint popovers', () => {
+    render(
+      <SpellSlotTracker
+        character={{
+          ...mockCharacter,
+          classes: [
+            { className: 'Wizard', level: 3 },
+            { className: 'Warlock', level: 2 },
+          ],
+        }}
+        onUseSlot={vi.fn()}
+        onRestoreSlot={vi.fn()}
+        onUpdateMaxSlot={vi.fn()}
+        onLongRest={vi.fn()}
+        onShortRest={vi.fn()}
+      />
+    );
+
+    const pip = screen.getAllByLabelText(/Use 1st Level slot/i)[0];
+    expect(pip).toHaveClass('w-7', 'h-7', 'sm:w-5', 'sm:h-5');
+
+    fireEvent.click(screen.getByLabelText(/Spell slots source breakdown/i));
+    const slotsPopover = screen.getByText(/Caster Level Breakdown/i).closest('div.absolute');
+    expect(slotsPopover).toHaveClass('max-w-[calc(100vw-3rem)]');
+
+    fireEvent.click(screen.getByLabelText(/Pact magic source breakdown/i));
+    const pactPopover = screen.getByText(/Pact Magic Slots/i).closest('div.absolute');
+    expect(pactPopover).toHaveClass('max-w-[calc(100vw-3rem)]');
+  });
 });
 
 

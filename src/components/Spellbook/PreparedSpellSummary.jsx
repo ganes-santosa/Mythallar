@@ -84,7 +84,7 @@ function SpellLimitBadge({ label, count, info, customKey, character, onUpdateCha
         </button>
       )}
       {showHint && (
-        <div className="absolute right-0 top-6 z-30 w-56 p-2 rounded-lg bg-dnd-card shadow-xl text-[11px] text-slate-200 ring-1 ring-white/10">
+        <div className="absolute right-0 max-sm:left-0 max-sm:right-auto top-6 z-30 w-56 max-w-[calc(100vw-3rem)] p-2 rounded-lg bg-dnd-card shadow-xl text-[11px] text-slate-200 ring-1 ring-white/10">
           <div className="font-semibold text-dnd-gold mb-1">{label} Limit per Class</div>
           {info.isCustom ? (
             <p className="text-amber-300">Manually set to {info.total} spells.</p>

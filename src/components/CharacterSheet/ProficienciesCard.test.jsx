@@ -68,4 +68,11 @@ describe('ProficienciesCard', () => {
     const chip = screen.getByText('Light Armor').closest('.group');
     expect(chip.className).toContain('bg-dnd-panel/70');
   });
+
+  it('uses min-w-0 on the add proficiency input so narrow mobile forms do not overflow', () => {
+    render(<ProficienciesCard proficiencies={mockProficiencies} isEditing={true} onUpdateProficiencies={() => {}} />);
+    fireEvent.click(screen.getByLabelText('Add armor proficiency'));
+    const input = screen.getByPlaceholderText('e.g. Shields');
+    expect(input).toHaveClass('min-w-0');
+  });
 });

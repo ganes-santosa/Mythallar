@@ -108,26 +108,27 @@ function SpellCard({
         tabIndex={0}
         onKeyDown={handleKeyDown}
         onClick={toggleExpand}
-        className="group flex items-center justify-between p-2 sm:px-2.5 sm:py-2 hover:bg-dnd-hover focus:outline-none focus:ring-1 focus:ring-white/20 transition-colors cursor-pointer"
+        className="group flex items-center justify-between gap-2 p-2.5 max-md:pl-5 sm:py-2 md:px-2.5 hover:bg-dnd-hover focus:outline-none focus:ring-1 focus:ring-white/20 transition-colors cursor-pointer"
       >
-        <div className="flex items-center space-x-2.5 overflow-hidden">
+        <div className="flex items-center gap-2.5 min-w-0 flex-1 overflow-hidden">
           <span
-            className="text-slate-500 group-hover:text-dnd-gold cursor-grab active:cursor-grabbing p-0.5"
+            data-testid="spell-drag-handle"
+            className="hidden md:inline-flex shrink-0 text-slate-500 group-hover:text-dnd-gold cursor-grab active:cursor-grabbing p-0.5"
             title="Drag to spellbook"
             onClick={(e) => e.stopPropagation()}
           >
             <GripVertical size={14} />
           </span>
 
-          <div className="min-w-0">
-            <div className="flex items-center space-x-1.5">
-              <span className="font-semibold text-sm text-slate-100 group-hover:text-dnd-gold-light transition-colors truncate">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+              <span className="font-semibold text-sm text-slate-100 group-hover:text-dnd-gold-light transition-colors break-words sm:truncate leading-snug">
                 {spell.name}
               </span>
 
               {spell.variantEra && (
                 <span
-                  className="flex items-center text-[11px] font-medium px-1.5 py-0.2 rounded bg-dnd-panel/80 text-dnd-pewter"
+                  className="shrink-0 whitespace-nowrap flex items-center text-[11px] font-medium px-1.5 py-0.2 rounded bg-dnd-panel/80 text-dnd-pewter"
                   title={spell.variantEra === 'Legacy' ? 'Pre-2024 version' : '2024 / 5.5e version'}
                 >
                   {spell.variantEra}
@@ -136,7 +137,7 @@ function SpellCard({
 
               {spell.variantSource && (
                 <span
-                  className="flex items-center text-[11px] font-medium px-1.5 py-0.2 rounded bg-dnd-panel/80 text-dnd-pewter"
+                  className="shrink-0 whitespace-nowrap flex items-center text-[11px] font-medium px-1.5 py-0.2 rounded bg-dnd-panel/80 text-dnd-pewter"
                   title={`From ${spell.variantSource}`}
                 >
                   {spell.variantSource}
@@ -145,7 +146,7 @@ function SpellCard({
 
               {(spell.source === 'Homebrew' || spell.source === 'Custom') && (
                 <span
-                  className="text-[10px] font-medium tracking-wide px-1.5 py-0.2 rounded bg-purple-500/20 text-purple-300"
+                  className="shrink-0 whitespace-nowrap text-[10px] font-medium tracking-wide px-1.5 py-0.2 rounded bg-purple-500/20 text-purple-300"
                   title="Homebrew spell"
                 >
                   Homebrew
@@ -153,28 +154,28 @@ function SpellCard({
               )}
 
               {isInSpellbook && (
-                <span className="flex items-center text-[11px] text-dnd-gold bg-dnd-gold/10 px-1.5 py-0.2 rounded">
-                  <BookOpenCheck size={11} className="mr-1 inline" /> In Book
+                <span className="shrink-0 whitespace-nowrap inline-flex items-center text-[11px] text-dnd-gold bg-dnd-gold/10 px-1.5 py-0.2 rounded">
+                  <BookOpenCheck size={11} className="mr-1 shrink-0" /> In Book
                 </span>
               )}
             </div>
 
-            <div className="flex items-center space-x-2.5 text-[11px] leading-4 text-slate-400 mt-0.5">
-              <span className="flex items-center">
-                <Clock size={11} className="mr-1" />
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] leading-4 text-slate-400 mt-0.5">
+              <span className="inline-flex items-center whitespace-nowrap">
+                <Clock size={11} className="mr-1 shrink-0" />
                 {spell.time}
               </span>
-              <span className="flex items-center">
-                <Compass size={11} className="mr-1" />
+              <span className="inline-flex items-center">
+                <Compass size={11} className="mr-1 shrink-0" />
                 {spell.range}
               </span>
               {spell.concentration && (
-                <span className="text-amber-400 font-medium" title="Concentration">
+                <span className="text-amber-400 font-medium whitespace-nowrap" title="Concentration">
                   [C]
                 </span>
               )}
               {spell.ritual && (
-                <span className="text-blue-400 font-medium" title="Ritual">
+                <span className="text-blue-400 font-medium whitespace-nowrap" title="Ritual">
                   [R]
                 </span>
               )}
@@ -186,15 +187,29 @@ function SpellCard({
           {isExpanded && spell.specializations?.map((specialization) => (
             <span
               key={specialization}
-              className="text-[8px] leading-tight px-1 py-0.5 rounded bg-purple-500/10 text-purple-300/70 tracking-wide"
+              className="hidden sm:inline text-[8px] leading-tight px-1 py-0.5 rounded bg-purple-500/10 text-purple-300/70 tracking-wide"
             >
               {specialization}
             </span>
           ))}
           {isExpanded ? (
-            <span className={`text-[11px] px-1.5 py-0.2 rounded font-medium ${schoolColor}`}>
-              {spell.school}
-            </span>
+            <>
+              <span className={`hidden sm:inline text-[11px] px-1.5 py-0.2 rounded font-medium ${schoolColor}`}>
+                {spell.school}
+              </span>
+              {schoolIcon && (
+                <span
+                  className={`sm:hidden inline-flex items-center justify-center w-6 h-6 rounded ${schoolColor}`}
+                  title={spell.school}
+                >
+                  <img
+                    src={schoolIcon}
+                    alt={spell.school}
+                    className="w-4 h-4 object-contain select-none pointer-events-none"
+                  />
+                </span>
+              )}
+            </>
           ) : schoolIcon ? (
             <span
               className={`inline-flex items-center justify-center w-6 h-6 rounded ${schoolColor}`}
@@ -211,7 +226,7 @@ function SpellCard({
               {spell.school}
             </span>
           )}
-          <span className="text-[11px] px-1.5 py-0.2 rounded bg-dnd-panel/80 text-slate-300 font-medium">
+          <span className="text-[11px] px-1.5 py-0.2 rounded bg-dnd-panel/80 text-slate-300 font-medium whitespace-nowrap">
             {spell.level === 0 ? 'Cantrip' : `Lvl ${spell.level}`}
           </span>
           <ChevronDown
@@ -229,7 +244,7 @@ function SpellCard({
           <div className="overflow-hidden">
             <div className="p-3 bg-dnd-panel/40 text-xs text-slate-300 space-y-2.5">
             {/* Quick stats strip */}
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 p-2 rounded bg-dnd-panel/60 text-[11px]">
+            <div className="grid grid-cols-2 lg:grid-cols-5 gap-2 p-2 rounded bg-dnd-panel/60 text-[11px]">
               <div>
                 <span className="text-slate-400 block font-medium">Casting Time</span>
                 <span className="text-slate-200 font-semibold">{spell.time}</span>
@@ -248,7 +263,7 @@ function SpellCard({
                   {spell.concentration ? `Conc, ${spell.duration}` : spell.duration}
                 </span>
               </div>
-              <div>
+              <div className="col-span-2 lg:col-span-1">
                 <span className="text-slate-400 block font-medium">Source</span>
                 <SourceHint source={spell.source} />
               </div>
@@ -286,49 +301,80 @@ function SpellCard({
               </div>
             )}
 
-            {/* Note Section */}
-            {onUpdateNote && (
+            {/* Note Section & Bottom Action Bar */}
+            {onUpdateNote ? (
               <SpellNoteSection
                 note={note}
                 spellName={spell.name}
                 onSaveNote={(text) => onUpdateNote(spell.id, text)}
+                trailingAction={
+                  <div className="flex items-center gap-2">
+                    {isHomebrew && onDeleteHomebrew && (
+                      <button
+                        type="button"
+                        aria-label={deleteArmed ? `Click again to delete ${spell.name}` : `Delete homebrew spell ${spell.name}`}
+                        onClick={(e) => { e.stopPropagation(); handleDeleteClick(); }}
+                        className={`p-1 rounded-md transition-colors ${deleteArmed ? 'text-red-500 bg-red-950/70 ring-1 ring-red-500/60' : 'text-slate-400 hover:text-red-400 hover:bg-red-950/30'}`}
+                        title={deleteArmed ? 'Click again to delete' : 'Delete this homebrew spell permanently'}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    )}
+                    {isInSpellbook ? (
+                      <span className="flex items-center text-[10px] font-medium bg-dnd-gold/15 text-dnd-gold px-1.5 py-0.5 rounded">
+                        <Check size={11} className="mr-0.5" /> In Spellbook
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onAddToSpellbook?.(spell.id);
+                        }}
+                        className="flex items-center px-1.5 py-0.5 rounded bg-dnd-gold hover:bg-dnd-gold-light text-slate-100 hover:text-slate-950 font-medium transition-colors text-[10px]"
+                      >
+                        <BookPlus size={11} className="mr-0.5" />
+                        Add to Spellbook
+                      </button>
+                    )}
+                  </div>
+                }
               />
+            ) : (
+              <div className="pt-1.5 flex items-center justify-between">
+                {isHomebrew && onDeleteHomebrew ? (
+                  <button
+                    type="button"
+                    aria-label={deleteArmed ? `Click again to delete ${spell.name}` : `Delete homebrew spell ${spell.name}`}
+                    onClick={(e) => { e.stopPropagation(); handleDeleteClick(); }}
+                    className={`p-1 rounded-md transition-colors ${deleteArmed ? 'text-red-500 bg-red-950/70 ring-1 ring-red-500/60' : 'text-slate-400 hover:text-red-400 hover:bg-red-950/30'}`}
+                    title={deleteArmed ? 'Click again to delete' : 'Delete this homebrew spell permanently'}
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                ) : (
+                  <div />
+                )}
+
+                {isInSpellbook ? (
+                  <span className="flex items-center text-[10px] font-medium bg-dnd-gold/15 text-dnd-gold px-1.5 py-0.5 rounded">
+                    <Check size={11} className="mr-0.5" /> In Spellbook
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onAddToSpellbook?.(spell.id);
+                    }}
+                    className="flex items-center px-1.5 py-0.5 rounded bg-dnd-gold hover:bg-dnd-gold-light text-slate-100 hover:text-slate-950 font-medium transition-colors text-[10px]"
+                  >
+                    <BookPlus size={11} className="mr-0.5" />
+                    Add to Spellbook
+                  </button>
+                )}
+              </div>
             )}
-
-            {/* Bottom Action Bar */}
-            <div className="pt-1.5 flex items-center justify-between">
-              {isHomebrew && onDeleteHomebrew ? (
-                 <button
-                   type="button"
-                   aria-label={deleteArmed ? `Click again to delete ${spell.name}` : `Delete homebrew spell ${spell.name}`}
-                   onClick={(e) => { e.stopPropagation(); handleDeleteClick(); }}
-                   className={`p-1 rounded-md transition-colors ${deleteArmed ? 'text-red-500 bg-red-950/70 ring-1 ring-red-500/60' : 'text-slate-400 hover:text-red-400 hover:bg-red-950/30'}`}
-                   title={deleteArmed ? 'Click again to delete' : 'Delete this homebrew spell permanently'}
-                 >
-                   <Trash2 size={14} />
-                 </button>
-              ) : (
-                <div />
-              )}
-
-              {isInSpellbook ? (
-                <span className="flex items-center text-[10px] font-medium bg-dnd-gold/15 text-dnd-gold px-1.5 py-0.5 rounded">
-                  <Check size={11} className="mr-0.5" /> In Spellbook
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onAddToSpellbook?.(spell.id);
-                  }}
-                  className="flex items-center px-1.5 py-0.5 rounded bg-dnd-gold hover:bg-dnd-gold-light text-slate-100 hover:text-slate-950 font-medium transition-colors text-[10px]"
-                >
-                  <BookPlus size={11} className="mr-0.5" />
-                  Add to Spellbook
-                </button>
-              )}
-            </div>
           </div>
         </div>
         </div>

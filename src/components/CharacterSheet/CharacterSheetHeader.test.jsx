@@ -3,6 +3,61 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import CharacterSheetHeader from './CharacterSheetHeader';
 
+vi.mock('../../utils/builderData', () => ({
+  loadBuilderData: vi.fn().mockResolvedValue({
+    classes: [
+      {
+        name: 'Wizard',
+        edition: '2024',
+        subclasses: [
+          {
+            name: 'Diviner',
+            shortName: 'Diviner',
+            source: 'XPHB',
+            features: [{ level: 3, name: 'Portent', description: 'Glimpse the future.' }],
+          },
+          {
+            name: 'Abjurer',
+            shortName: 'Abjurer',
+            source: 'XPHB',
+            features: [{ level: 3, name: 'Arcane Ward', description: 'Weave protective magic.' }],
+          },
+          {
+            name: 'School of Evocation',
+            shortName: 'Evocation',
+            source: 'PHB',
+            features: [{ level: 2, name: 'Sculpt Spells', description: 'Protect allies.' }],
+          },
+        ],
+      },
+      {
+        name: 'Cleric',
+        edition: '2024',
+        subclasses: [
+          {
+            name: 'Life Domain',
+            shortName: 'Life',
+            source: 'XPHB',
+            features: [{ level: 3, name: 'Disciple of Life', description: 'Healing spells restore extra HP.' }],
+          },
+          {
+            name: 'Life Domain',
+            shortName: 'Life',
+            source: 'PHB',
+            features: [{ level: 1, name: 'Disciple of Life (2014)', description: 'Legacy healing bonus.' }],
+          },
+          {
+            name: 'Light Domain',
+            shortName: 'Light',
+            source: 'XPHB',
+            features: [{ level: 3, name: 'Warding Flare', description: 'Interpose divine light.' }],
+          },
+        ],
+      },
+    ],
+  }),
+}));
+
 const mockCharacter = {
   id: 'char-test-1',
   name: 'Aethelgard',
@@ -42,18 +97,18 @@ describe('CharacterSheetHeader', () => {
     expect(screen.getByText(/Character Level/i)).toBeInTheDocument();
     expect(screen.getByText('5')).toBeInTheDocument();
 
-    // Multiclass pills
+    // Multiclass pills (primary class falls back to legacy identity.subclass)
     expect(screen.getByText('Wizard')).toBeInTheDocument();
+    expect(screen.getByText('(Divination)')).toBeInTheDocument();
     expect(screen.getByText(/Lvl 3/i)).toBeInTheDocument();
     expect(screen.getByText('Cleric')).toBeInTheDocument();
     expect(screen.getByText(/Lvl 2/i)).toBeInTheDocument();
 
-    // Identity metadata fields displayed as static text when not editing
+    // Row 3 displays Race / Species and Background (no duplicate Subclass / Tradition box)
     expect(screen.getByText('High Elf')).toBeInTheDocument();
-    expect(screen.getByText('Divination')).toBeInTheDocument();
-    // Background is inside Character Lore body, not duplicated in the pill title
-    expect(screen.queryByText('• Sage')).not.toBeInTheDocument();
     expect(screen.getByText('Sage')).toBeInTheDocument();
+    expect(screen.queryByText('Subclass / Tradition')).not.toBeInTheDocument();
+    expect(screen.queryByText('• Sage')).not.toBeInTheDocument();
   });
 
   it('renders placeholder avatar button when character has no portrait', () => {
@@ -324,7 +379,7 @@ describe('CharacterSheetHeader', () => {
     expect(screen.getByLabelText('Personality Traits')).toBeInTheDocument();
   });
 
-  it('renders background inside Character Lore section and updates background on edit', () => {
+  it('renders background on Row 3 (not duplicated inside Character Lore) and updates background on edit', () => {
     const handleUpdate = vi.fn();
     render(
       <CharacterSheetHeader
@@ -334,17 +389,23 @@ describe('CharacterSheetHeader', () => {
       />
     );
 
-    // Expand lore
+    // Background is visible directly on Row 3 without expanding Lore
+    expect(screen.getAllByText('Background')).toHaveLength(1);
+    expect(screen.getByText('Sage')).toBeInTheDocument();
+
+    // Expanding Lore does not duplicate Background
     const expandBtn = screen.getByLabelText('Expand Character Lore');
     fireEvent.click(expandBtn);
-
-    // Background label is inside lore
-    expect(screen.getByText('Background')).toBeInTheDocument();
-    expect(screen.getByText('Sage')).toBeInTheDocument();
+    expect(screen.getAllByText('Background')).toHaveLength(1);
 
     // Enter edit mode
     const editBtn = screen.getByLabelText('Edit Profile');
     fireEvent.click(editBtn);
+
+    // Inline class/level dropdowns and Add Class are removed from Edit mode
+    expect(screen.queryByLabelText('Character Class 1')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Level for Wizard')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Add Class/i })).not.toBeInTheDocument();
 
     const bgInput = screen.getByLabelText('Background');
     fireEvent.change(bgInput, { target: { value: 'Cloistered Scholar' } });
@@ -464,14 +525,14 @@ describe('CharacterSheetHeader', () => {
     );
   });
 
-  it('applies uniform Level 3 bg-dnd-panel/70 to race, subclass, and secondary speed chips', () => {
+  it('applies uniform Level 3 bg-dnd-panel/70 to race, background, and secondary speed chips', () => {
     const charWithDetails = {
       ...mockCharacter,
       sheet: {
         ...mockCharacter.sheet,
         identity: {
           race: 'Elf',
-          subclass: 'Evocation',
+          background: 'Sage',
         },
         vitals: {
           ...mockCharacter.sheet.vitals,
@@ -491,8 +552,8 @@ describe('CharacterSheetHeader', () => {
     const raceEl = screen.getByText('Elf');
     expect(raceEl.className).toContain('bg-dnd-panel/70');
 
-    const subclassEl = screen.getByText('Evocation');
-    expect(subclassEl.className).toContain('bg-dnd-panel/70');
+    const bgEl = screen.getByText('Sage');
+    expect(bgEl.className).toContain('bg-dnd-panel/70');
 
     const flyEl = screen.getByText('Fly:').closest('div');
     expect(flyEl.className).toContain('bg-dnd-panel/70');
@@ -639,14 +700,19 @@ describe('CharacterSheetHeader', () => {
     });
   });
 
-  it('renders per-class subclasses and allows inline editing of per-class subclass', () => {
+  it('renders per-class subclasses and links vanilla subclass selection to identity and notes', async () => {
     const handleUpdate = vi.fn();
     const multiSubChar = {
       ...mockCharacter,
+      ruleset: '2024',
       classes: [
         { className: 'Wizard', level: 3, subclass: 'Diviner' },
         { className: 'Cleric', level: 2, subclass: 'Life Domain' },
       ],
+      sheet: {
+        ...mockCharacter.sheet,
+        notes: [],
+      },
     };
 
     render(
@@ -661,12 +727,17 @@ describe('CharacterSheetHeader', () => {
     expect(screen.getByText('(Diviner)')).toBeInTheDocument();
     expect(screen.getByText('(Life Domain)')).toBeInTheDocument();
 
-    // Enter edit mode
+    // Enter edit mode and wait for vanilla subclasses to load
     fireEvent.click(screen.getByLabelText('Edit Profile'));
 
-    const wizardSubInput = screen.getByLabelText('Subclass for Wizard');
-    expect(wizardSubInput).toHaveValue('Diviner');
-    fireEvent.change(wizardSubInput, { target: { value: 'Abjurer' } });
+    const wizardSubSelect = await waitFor(() => {
+      const sel = screen.getByLabelText('Subclass for Wizard');
+      expect(sel.tagName).toBe('SELECT');
+      expect(sel).toHaveValue('Diviner');
+      return sel;
+    });
+
+    fireEvent.change(wizardSubSelect, { target: { value: 'Abjurer' } });
 
     expect(handleUpdate).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -674,7 +745,225 @@ describe('CharacterSheetHeader', () => {
           expect.objectContaining({ className: 'Wizard', subclass: 'Abjurer' }),
           expect.objectContaining({ className: 'Cleric', subclass: 'Life Domain' }),
         ],
+        sheet: expect.objectContaining({
+          identity: expect.objectContaining({
+            subclass: 'Abjurer',
+          }),
+          notes: expect.arrayContaining([
+            expect.objectContaining({ title: 'Abjurer' }),
+          ]),
+        }),
       })
     );
+  });
+
+  it('does not duplicate subclass note when re-selecting a vanilla subclass that already has a note', async () => {
+    const handleUpdate = vi.fn();
+    const charWithExistingNote = {
+      ...mockCharacter,
+      ruleset: '2024',
+      classes: [{ className: 'Wizard', level: 3, subclass: '' }],
+      sheet: {
+        ...mockCharacter.sheet,
+        identity: { ...mockCharacter.sheet.identity, subclass: '' },
+        notes: [{ id: 'existing-1', title: 'School of Evocation', content: 'Custom edited note' }],
+      },
+    };
+
+    render(
+      <CharacterSheetHeader
+        character={charWithExistingNote}
+        profiles={[charWithExistingNote]}
+        onUpdateCharacter={handleUpdate}
+      />
+    );
+
+    fireEvent.click(screen.getByLabelText('Edit Profile'));
+
+    const wizardSubSelect = await waitFor(() => {
+      const sel = screen.getByLabelText('Subclass for Wizard');
+      expect(sel.tagName).toBe('SELECT');
+      expect(screen.getByRole('option', { name: 'School of Evocation' })).toBeInTheDocument();
+      return sel;
+    });
+
+    fireEvent.change(wizardSubSelect, { target: { value: 'School of Evocation' } });
+
+    const updated = handleUpdate.mock.calls[0][0];
+    expect(updated.sheet.notes).toHaveLength(1);
+    expect(updated.sheet.notes[0].id).toBe('existing-1');
+  });
+
+  it('updates secondary multiclass subclass and adds its note without overwriting identity.subclass', async () => {
+    const handleUpdate = vi.fn();
+    const multiChar = {
+      ...mockCharacter,
+      ruleset: '2024',
+      classes: [
+        { className: 'Wizard', level: 3, subclass: 'Diviner' },
+        { className: 'Cleric', level: 3, subclass: '' },
+      ],
+      sheet: {
+        ...mockCharacter.sheet,
+        identity: { ...mockCharacter.sheet.identity, subclass: 'Diviner' },
+        notes: [],
+      },
+    };
+
+    render(
+      <CharacterSheetHeader
+        character={multiChar}
+        profiles={[multiChar]}
+        onUpdateCharacter={handleUpdate}
+      />
+    );
+
+    fireEvent.click(screen.getByLabelText('Edit Profile'));
+
+    const clericSubSelect = await waitFor(() => {
+      const sel = screen.getByLabelText('Subclass for Cleric');
+      expect(sel.tagName).toBe('SELECT');
+      expect(screen.getByRole('option', { name: 'Life Domain' })).toBeInTheDocument();
+      return sel;
+    });
+
+    fireEvent.change(clericSubSelect, { target: { value: 'Life Domain' } });
+
+    const updated = handleUpdate.mock.calls[0][0];
+    expect(updated.classes[1].subclass).toBe('Life Domain');
+    expect(updated.sheet.identity.subclass).toBe('Diviner');
+    expect(updated.sheet.notes).toEqual(
+      expect.arrayContaining([expect.objectContaining({ title: 'Life Domain' })])
+    );
+  });
+
+  it('pre-selects Custom / Homebrew for saved homebrew subclass and edits without touching notes', async () => {
+    const handleUpdate = vi.fn();
+    const homebrewChar = {
+      ...mockCharacter,
+      ruleset: '2024',
+      classes: [{ className: 'Wizard', level: 3, subclass: 'Blood Weaver' }],
+      sheet: {
+        ...mockCharacter.sheet,
+        identity: { ...mockCharacter.sheet.identity, subclass: 'Blood Weaver' },
+        notes: [],
+      },
+    };
+
+    render(
+      <CharacterSheetHeader
+        character={homebrewChar}
+        profiles={[homebrewChar]}
+        onUpdateCharacter={handleUpdate}
+      />
+    );
+
+    fireEvent.click(screen.getByLabelText('Edit Profile'));
+
+    const wizardSubSelect = await waitFor(() => {
+      const sel = screen.getByLabelText('Subclass for Wizard');
+      expect(sel.tagName).toBe('SELECT');
+      expect(sel).toHaveValue('__custom__');
+      return sel;
+    });
+
+    const customInput = screen.getByLabelText('Custom subclass for Wizard');
+    expect(customInput).toHaveValue('Blood Weaver');
+
+    fireEvent.change(customInput, { target: { value: 'Crimson Arcanist' } });
+
+    const updated = handleUpdate.mock.calls[0][0];
+    expect(updated.classes[0].subclass).toBe('Crimson Arcanist');
+    expect(updated.sheet.identity.subclass).toBe('Crimson Arcanist');
+    expect(updated.sheet.notes).toEqual([]);
+
+    // Selecting None clears subclass and hides custom input
+    fireEvent.change(wizardSubSelect, { target: { value: '' } });
+    const cleared = handleUpdate.mock.calls[1][0];
+    expect(cleared.classes[0].subclass).toBe('');
+    expect(cleared.sheet.identity.subclass).toBe('');
+    expect(screen.queryByLabelText('Custom subclass for Wizard')).not.toBeInTheDocument();
+  });
+
+  it('keeps custom subclass input mounted when user clears a saved homebrew subclass mid-edit', async () => {
+    function StatefulHarness() {
+      const [char, setChar] = React.useState({
+        ...mockCharacter,
+        ruleset: '2024',
+        classes: [{ className: 'Wizard', level: 3, subclass: 'Blood Weaver' }],
+        sheet: {
+          ...mockCharacter.sheet,
+          identity: { ...mockCharacter.sheet.identity, subclass: 'Blood Weaver' },
+          notes: [],
+        },
+      });
+      return (
+        <CharacterSheetHeader
+          character={char}
+          profiles={[char]}
+          onUpdateCharacter={setChar}
+        />
+      );
+    }
+
+    render(<StatefulHarness />);
+    fireEvent.click(screen.getByLabelText('Edit Profile'));
+
+    const customInput = await waitFor(() => screen.getByLabelText('Custom subclass for Wizard'));
+    expect(customInput).toHaveValue('Blood Weaver');
+
+    // Clearing the text mid-typing must keep the custom input mounted and dropdown on __custom__
+    fireEvent.change(customInput, { target: { value: '' } });
+    expect(screen.getByLabelText('Custom subclass for Wizard')).toHaveValue('');
+    expect(screen.getByLabelText('Subclass for Wizard')).toHaveValue('__custom__');
+  });
+
+  it('deduplicates identical subclass names across XPHB/PHB sources in the dropdown', async () => {
+    const clericChar = {
+      ...mockCharacter,
+      ruleset: '2024',
+      classes: [{ className: 'Cleric', level: 3, subclass: '' }],
+    };
+
+    render(
+      <CharacterSheetHeader
+        character={clericChar}
+        profiles={[clericChar]}
+        onUpdateCharacter={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByLabelText('Edit Profile'));
+
+    await waitFor(() => {
+      const lifeOptions = screen.getAllByRole('option', { name: 'Life Domain' });
+      expect(lifeOptions).toHaveLength(1);
+    });
+  });
+
+  it('pre-selects legacy sheet.identity.subclass in edit mode when classes[0].subclass is empty', async () => {
+    const legacyChar = {
+      ...mockCharacter,
+      ruleset: '2024',
+      classes: [{ className: 'Wizard', level: 3 }],
+      sheet: {
+        ...mockCharacter.sheet,
+        identity: { ...mockCharacter.sheet.identity, subclass: 'Diviner' },
+      },
+    };
+
+    render(
+      <CharacterSheetHeader
+        character={legacyChar}
+        profiles={[legacyChar]}
+        onUpdateCharacter={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByLabelText('Edit Profile'));
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('Subclass for Wizard')).toHaveValue('Diviner');
+    });
   });
 });

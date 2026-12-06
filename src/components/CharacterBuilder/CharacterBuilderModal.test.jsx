@@ -199,11 +199,15 @@ describe('CharacterBuilderModal', () => {
     expect(await screen.findByRole('heading', { name: /Choose your species/i })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Continue/i }));
 
-    // Step 6: Ability Scores
+    // Step 6: Languages
+    expect(await screen.findByRole('heading', { name: /Choose your languages/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Continue/i }));
+
+    // Step 7: Ability Scores
     expect(await screen.findByRole('heading', { name: /Determine your ability scores/i })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Continue/i }));
 
-    // Step 7: Equipment (final step)
+    // Step 8: Equipment (final step)
     expect(await screen.findByRole('heading', { name: /Prepare your equipment/i })).toBeInTheDocument();
 
     // Final Create
@@ -318,15 +322,16 @@ describe('CharacterBuilderModal', () => {
     expect(container.querySelector('#builder-section-class')).toBeInTheDocument();
     expect(container.querySelector('#builder-section-background')).toBeInTheDocument();
     expect(container.querySelector('#builder-section-species')).toBeInTheDocument();
+    expect(container.querySelector('#builder-section-languages')).toBeInTheDocument();
     expect(container.querySelector('#builder-section-abilities')).toBeInTheDocument();
     expect(container.querySelector('#builder-section-equipment')).toBeInTheDocument();
 
     // Click on Equipment pill in top pill bar
-    const equipPill = screen.getByRole('button', { name: /7\.\s*Equipment/i });
+    const equipPill = screen.getByRole('button', { name: /8\.\s*Equipment/i });
     fireEvent.click(equipPill);
 
-    // Header subtitle updates to section 7
-    expect(screen.getByText(/Section 7 of 7 — Equipment/i)).toBeInTheDocument();
+    // Header subtitle updates to section 8
+    expect(screen.getByText(/Section 8 of 8 — Equipment/i)).toBeInTheDocument();
 
     // Footer button changes to Create Character
     expect(screen.getByRole('button', { name: /Create Character/i })).toBeInTheDocument();
@@ -411,7 +416,7 @@ describe('CharacterBuilderModal', () => {
     expect(await screen.findByRole('heading', { name: /Choose your ruleset/i })).toBeInTheDocument();
 
     // Navigate to Abilities (section 6 in 2024 ruleset)
-    const abilitiesPill = screen.getByRole('button', { name: /6\.\s*Abilities/i });
+    const abilitiesPill = screen.getByRole('button', { name: /7\.\s*Abilities/i });
     fireEvent.click(abilitiesPill);
 
     expect(screen.getByRole('heading', { name: /Determine your ability scores/i })).toBeInTheDocument();
@@ -445,7 +450,7 @@ describe('CharacterBuilderModal', () => {
     expect(await screen.findByRole('heading', { name: /Choose your ruleset/i })).toBeInTheDocument();
 
     // Navigate to Abilities
-    const abilitiesPill = screen.getByRole('button', { name: /6\.\s*Abilities/i });
+    const abilitiesPill = screen.getByRole('button', { name: /7\.\s*Abilities/i });
     fireEvent.click(abilitiesPill);
 
     // Switch to Custom (methods: Stat Roll - Custom - Standard Array - Point Buy)
@@ -573,7 +578,7 @@ describe('CharacterBuilderModal', () => {
     expect(await screen.findByRole('heading', { name: /Choose your ruleset/i })).toBeInTheDocument();
 
     // Navigate to Abilities section
-    fireEvent.click(screen.getByRole('button', { name: /6\.\s*Abilities/i }));
+    fireEvent.click(screen.getByRole('button', { name: /7\.\s*Abilities/i }));
     expect(await screen.findByRole('heading', { name: /Determine your ability scores/i })).toBeInTheDocument();
 
     // Default method is Standard Array
@@ -642,7 +647,7 @@ describe('CharacterBuilderModal', () => {
     expect(speciesDetail).toBeInTheDocument();
 
     // 3. Ability Score Cards
-    fireEvent.click(screen.getByRole('button', { name: /6\.\s*Abilities/i }));
+    fireEvent.click(screen.getByRole('button', { name: /7\.\s*Abilities/i }));
     expect(await screen.findByRole('heading', { name: /Determine your ability scores/i })).toBeInTheDocument();
     const strLabel = screen.getByText('Strength');
     const strCard = strLabel.closest('.rounded-xl');
@@ -936,7 +941,7 @@ describe('CharacterBuilderModal', () => {
     expect(featDescriptionEl).toHaveTextContent('Origin Feat Initiative Proficiency.');
 
     // Navigate to final step and click Create Character
-    fireEvent.click(screen.getByRole('button', { name: /7\.\s*Equipment/i }));
+    fireEvent.click(screen.getByRole('button', { name: /8\.\s*Equipment/i }));
     const finishBtn = screen.getByRole('button', { name: /Create Character/i });
     fireEvent.click(finishBtn);
 
@@ -950,5 +955,72 @@ describe('CharacterBuilderModal', () => {
     expect(created.sheet.trackedResources[0].name).toBe('Lucky');
     expect(created.sheet.trackedResources[0].max).toBe(3);
     expect(created.sheet.trackedResources[0].linkedFeatId).toBe(created.sheet.feats[0].id);
+  });
+
+  it('2024: lets user pick 2 Standard Languages from Origin and saves them to sheet.proficiencies.languages', async () => {
+    const onCreate = vi.fn();
+    render(<CharacterBuilderModal isOpen={true} onClose={vi.fn()} onCreate={onCreate} />);
+
+    expect(await screen.findByRole('heading', { name: /Choose your languages/i })).toBeInTheDocument();
+    expect(screen.getByText(/Choose 2 Standard Languages \(0\/2\)/i)).toBeInTheDocument();
+
+    // Pick 2 standard languages
+    fireEvent.click(screen.getByRole('button', { name: /^Elvish$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Draconic$/i }));
+    expect(screen.getByText(/Choose 2 Standard Languages \(2\/2\)/i)).toBeInTheDocument();
+
+    // Trying to pick a 3rd does not exceed 2
+    fireEvent.click(screen.getByRole('button', { name: /^Dwarvish$/i }));
+    expect(screen.getByText(/Choose 2 Standard Languages \(2\/2\)/i)).toBeInTheDocument();
+
+    // Finish character
+    fireEvent.click(screen.getByRole('button', { name: /8\.\s*Equipment/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Create Character/i }));
+
+    expect(onCreate).toHaveBeenCalledTimes(1);
+    const created = onCreate.mock.calls[0][0];
+    expect(created.sheet.proficiencies.languages).toEqual(['Common', 'Elvish', 'Draconic']);
+  });
+
+  it('2014: derives automatic languages and pick budget from race, background, and class', async () => {
+    const onCreate = vi.fn();
+    render(<CharacterBuilderModal isOpen={true} onClose={vi.fn()} onCreate={onCreate} />);
+
+    expect(await screen.findByRole('heading', { name: /Choose your ruleset/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByText(/D&D 5th Edition 2014 \(Legacy\)/i));
+
+    // Default 2014 species in mockSpecies is Tabaxi (+1 additional language of choice) + Soldier (0) + Fighter (0)
+    expect(await screen.findByText(/Choose 1 Additional Language \(0\/1\)/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Sylvan$/i }));
+    expect(screen.getByText(/Choose 1 Additional Language \(1\/1\)/i)).toBeInTheDocument();
+
+    // Switching to Dwarf (Common + Dwarvish, 0 picks with Soldier) updates known languages and clears extra picks
+    fireEvent.click(screen.getByRole('button', { name: /^Dwarf\b/i }));
+    expect(screen.getByText(/do not grant additional language choices/i)).toBeInTheDocument();
+
+    // Finish character -> Common + Dwarvish
+    fireEvent.click(screen.getByRole('button', { name: /8\.\s*Equipment/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Create Character/i }));
+
+    expect(onCreate).toHaveBeenCalledTimes(1);
+    const created = onCreate.mock.calls[0][0];
+    expect(created.sheet.proficiencies.languages).toEqual(['Common', 'Dwarvish']);
+  });
+
+  it('2024: renders Ability Score Boost and full detailed Origin Feat as separate inner cards inside the Background detail container', async () => {
+    render(<CharacterBuilderModal isOpen={true} onClose={vi.fn()} onCreate={vi.fn()} />);
+
+    expect(await screen.findByRole('heading', { name: /Choose your background/i })).toBeInTheDocument();
+
+    const asiCard = screen.getByTestId('background-asi-card');
+    expect(asiCard).toHaveClass('bg-dnd-card');
+    expect(asiCard).toHaveTextContent(/Ability Score Boost/i);
+
+    const featCard = screen.getByTestId('background-origin-feat-card');
+    expect(featCard).toHaveClass('bg-dnd-card');
+    expect(featCard).toHaveTextContent(/Origin Feat:/i);
+
+    const featDesc = screen.getByTestId('background-origin-feat-description');
+    expect(featDesc).toHaveTextContent(/Reroll weapon damage dice once per turn\.|You have Luck Points\./);
   });
 });

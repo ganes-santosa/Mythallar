@@ -1,15 +1,15 @@
 # HANDOFF
 
-## Release v3.2.9 - Resilient split into per-ability catalogue entries
+## Release v3.2.9 (unreleased changes on master)
 
 ## Current state (master)
-- Resilient feat: `scripts/fetch-feats.mjs` now emits `Resilient (STR|DEX|CON|INT|WIS|CHA)` (XPHB + PHB) with a fixed `+1 <ability>` typeLine and ability-named description, instead of a single `+1 Any Ability` entry that defaulted to `+1 STR`. Feats already saved on characters keep their old text.
-- Initiative in edit mode: split into `Base` (override, placeholder = DEX mod) and gold `Bonus` (`vitals.initiativeBonus`, default 0), matching the AC and Spellcasting chips.
-- Character Lore editor: shared `SteppedTextarea` (4/8/12/16 stepped height, scrolls past 16 lines) for parity with the feat Description / Notes field. No auto-focus on open.
-- Builder Proficiencies: `buildLevel1Character` normalizes armor, weapon and tool entries (`Light Armor`, `Shield`, `Simple Weapons`, `Calligrapher's Supplies`).
-- Full suite green: 68 test files, 623 tests passed. Production build clean.
+- **Header Subclass & Edit Mode Cleanup**: Removed unsafe inline class/level/`+ Add Class`/remove controls from `CharacterSheetHeader` and `CharacterHeader` (progression lives exclusively in `LevelUpModal`). Moved `Background` to Row 3 (removing duplicate `Subclass / Tradition` and Lore `Background`). Added hybrid vanilla + `Custom / Homebrew...` subclass picker per class chip linked to `classes.json` (deduped across `XPHB`/`PHB`) and `autoAddSubclassNote`.
+- **Character Builder**: Added 2014 & 2024 language selection (`src/utils/languageRules.js`) and Background detail viewer (Origin Feat + Ability Score Boost inner cards).
+- **Casting Time Filter & UI Polish**: Added Casting Time filter (`Action`, `Bonus`, `Reaction`, `Other`) to Catalog and Spellbook filters; refined mobile/tablet padding, toast anchoring, and flat/borderless UI uniformity.
+- **Verification**: Full suite green (69 test files, 650 tests passed). Production build clean.
 
 ## Next up
+- Character recovery / soft-delete / level-up undo system.
 - Deeper subclass feature integration into character sheet traits/features.
 - Optional catalogue offline sync or progressive download for lower bundle footprint.
 

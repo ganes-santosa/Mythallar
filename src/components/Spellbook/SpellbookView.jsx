@@ -8,6 +8,7 @@ import useTwoClickConfirm from '../../hooks/useTwoClickConfirm';
 import useClickOutside from '../../hooks/useClickOutside';
 import useAutoScrollOnExpand from '../../hooks/useAutoScrollOnExpand';
 import useAccordionMount from '../../hooks/useAccordionMount';
+import { matchesCastingTime } from '../../hooks/useSpellFilter';
 
 const CLASSES = [
   'Artificer',
@@ -40,6 +41,7 @@ const INITIAL_FILTERS = {
   level: 'all',
   className: 'all',
   school: 'all',
+  castingTime: 'all',
   prepared: false,
   copying: false,
   concentration: false,
@@ -121,6 +123,7 @@ function SpellbookView({
     filters.level !== 'all' ||
       filters.className !== 'all' ||
       filters.school !== 'all' ||
+      filters.castingTime !== 'all' ||
       filters.prepared ||
       filters.copying ||
       filters.concentration ||
@@ -214,6 +217,7 @@ function SpellbookView({
           if (filters.level !== 'all' && lvl !== filters.level) continue;
           if (filters.className !== 'all' && (!Array.isArray(spell.classes) || !spell.classes.includes(filters.className))) continue;
           if (filters.school !== 'all' && spell.school !== filters.school && (!Array.isArray(spell.specializations) || !spell.specializations.includes(filters.school))) continue;
+          if (!matchesCastingTime(spell.time, filters.castingTime)) continue;
           if (filters.prepared && !effectivePrepared) continue;
           if (filters.copying && !copying) continue;
           if (filters.concentration && !spell.concentration) continue;
@@ -313,7 +317,7 @@ function SpellbookView({
               className={`relative flex items-center space-x-1 rounded-lg px-2 py-0.5 text-xs font-semibold transition-colors ${
                 finishAllArmed
                   ? 'text-green-400 bg-green-950/70 ring-1 ring-green-400/70'
-                  : 'bg-dnd-card text-slate-300 hover:text-slate-100'
+                  : 'bg-dnd-card text-slate-200 hover:text-slate-100'
               }`}
               title={finishAllArmed ? 'Click again to confirm all copying spells are complete' : 'Finish copying all spells currently in progress'}
             >
@@ -326,7 +330,7 @@ function SpellbookView({
             aria-label="Toggle Spellbook Filters"
             onClick={() => setShowFilters((prev) => !prev)}
             className={`relative flex items-center space-x-1 bg-dnd-card rounded-lg px-2 py-0.5 text-xs transition-colors ${
-              isFiltered ? 'ring-1 ring-dnd-gold/50 text-slate-100' : 'text-slate-400 hover:text-dnd-gold'
+              isFiltered ? 'text-slate-100' : 'text-slate-400 hover:text-dnd-gold'
             }`}
             title="Filter spells in spellbook"
           >
@@ -392,7 +396,7 @@ function SpellbookView({
             }`}
           >
             <div className="overflow-hidden min-h-0 space-y-2 pb-2 mb-2 border-b border-white/5">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <select
               value={filters.level}
               onChange={(e) => updateFilter('level', e.target.value === 'all' ? 'all' : Number(e.target.value))}
@@ -437,6 +441,19 @@ function SpellbookView({
               <option disabled>────────────</option>
               <option value="Chronurgy">Chronurgy</option>
               <option value="Graviturgy">Graviturgy</option>
+            </select>
+
+            <select
+              value={filters.castingTime}
+              onChange={(e) => updateFilter('castingTime', e.target.value)}
+              className="bg-dnd-card rounded px-2 py-1.5 text-xs text-slate-200 focus:outline-none focus:ring-1 focus:ring-white/20"
+              aria-label="Filter Spellbook by Casting Time"
+            >
+              <option value="all">All Casting Times</option>
+              <option value="action">Action</option>
+              <option value="bonus">Bonus Action</option>
+              <option value="reaction">Reaction</option>
+              <option value="other">Other</option>
             </select>
           </div>
 

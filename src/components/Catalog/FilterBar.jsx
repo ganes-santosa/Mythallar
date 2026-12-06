@@ -41,6 +41,7 @@ function FilterBar({ filters, onChange, onOpenHomebrewSpellModal, availableSourc
       (filters.level !== undefined && filters.level !== 'all') ||
       (filters.className && filters.className !== 'all') ||
       (filters.school && filters.school !== 'all') ||
+      (filters.castingTime && filters.castingTime !== 'all') ||
       (filters.legacyMode && filters.legacyMode !== 'all') ||
       (filters.source && filters.source !== 'all') ||
       filters.isHomebrewOnly ||
@@ -61,7 +62,7 @@ function FilterBar({ filters, onChange, onOpenHomebrewSpellModal, availableSourc
             type="text"
             value={filters.search || ''}
             onChange={(e) => update('search', e.target.value)}
-            placeholder="Search spells, text, school, book..."
+            placeholder="Search spells..."
             className="w-full bg-dnd-card rounded-lg pl-9 pr-9 py-2 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-white/20 transition-shadow"
           />
           {filters.search && (
@@ -159,16 +160,18 @@ function FilterBar({ filters, onChange, onOpenHomebrewSpellModal, availableSourc
            <option value="Graviturgy">Graviturgy</option>
          </select>
 
-        {/* 2024 / Legacy Version Filter */}
+        {/* Casting Time */}
         <select
-          value={filters.legacyMode || 'all'}
-          onChange={(e) => update('legacyMode', e.target.value)}
-          className="bg-dnd-card rounded px-2 py-1.5 text-xs text-slate-200 focus:outline-none focus:ring-1 focus:ring-white/20 font-medium"
-          aria-label="Filter 2024 or Legacy"
+          value={filters.castingTime || 'all'}
+          onChange={(e) => update('castingTime', e.target.value)}
+          className="bg-dnd-card rounded px-2 py-1.5 text-xs text-slate-200 focus:outline-none focus:ring-1 focus:ring-white/20"
+          aria-label="Filter by Casting Time"
         >
-          <option value="all">All Editions</option>
-          <option value="modern">2024 Modern</option>
-          <option value="legacy">2014 Legacy</option>
+          <option value="all">All Casting Times</option>
+          <option value="action">Action</option>
+          <option value="bonus">Bonus Action</option>
+          <option value="reaction">Reaction</option>
+          <option value="other">Other</option>
         </select>
 
         {/* Source Material Filter */}
@@ -189,6 +192,18 @@ function FilterBar({ filters, onChange, onOpenHomebrewSpellModal, availableSourc
 
       {/* Filter Chips Toggles */}
       <div className="flex items-center flex-wrap gap-1.5 text-xs">
+        {/* 2024 / Legacy Version Filter */}
+        <select
+          value={filters.legacyMode || 'all'}
+          onChange={(e) => update('legacyMode', e.target.value)}
+          className="bg-dnd-card rounded px-2 py-1 text-xs text-slate-200 focus:outline-none focus:ring-1 focus:ring-white/20 font-medium"
+          aria-label="Filter 2024 or Legacy"
+        >
+          <option value="all">All Editions</option>
+          <option value="modern">2024 Modern</option>
+          <option value="legacy">2014 Legacy</option>
+        </select>
+
         {/* Homebrew Only Filter Button */}
         <button
           type="button"
@@ -292,7 +307,9 @@ function FilterBar({ filters, onChange, onOpenHomebrewSpellModal, availableSourc
                 level: 'all',
                 className: 'all',
                 school: 'all',
+                castingTime: 'all',
                 legacyMode: 'all',
+                source: 'all',
                 isHomebrewOnly: false,
                 concentration: false,
                 ritual: false,

@@ -5,10 +5,10 @@ Status: Active Standard for Left & Right Panes
 
 ## 1. Core Visual Principles
 1. **Symmetric Consistency**: The left pane (Character Sheet & Grimoire) and right pane (Character Header, Spell Slot Tracker, Spellbook) share identical panel containers, accordion mechanics, typography, and icon treatment.
-2. **Minimalism & Zero Outlines Rule for Nested Containers (MANDATORY)**:
-   - Sub-accordions, child cards, nested blocks, and inner inputs inside main accordion panels must **NEVER have outline borders** (`border`, `border-white/*`, etc.).
-   - Rely solely on background tone contrast (e.g. `bg-dnd-card` on `bg-dnd-panel`) and gentle soft shadow (`shadow-sm`) to define secondary containers.
-   - Absolutely no bulky border outlines around nested sub-cards or sub-accordions. Flat, seamless, minimal is the permanent default for all future development.
+2. **Minimalism & Zero Outlines Rule for Nested Containers & Controls (MANDATORY)**:
+   - Sub-accordions, child cards, nested blocks, inner inputs, **buttons, filter toggles, and active pills** inside main accordion panels must **NEVER have outline borders** (`border`, `border-white/*`, `ring-1`, etc.) unless explicitly part of `useTwoClickConfirm` armed state or keyboard `:focus` rings.
+   - Rely solely on background tone contrast (e.g. `bg-dnd-card` on `bg-dnd-panel`), text/icon color, and gentle soft shadow (`shadow-sm`) to define secondary containers and active states.
+   - Absolutely no bulky border outlines or colored rings around nested sub-cards, sub-accordions, or toggle buttons. Flat, seamless, minimal is the permanent default for all future development.
 3. **Capitalization Hierarchy (Title Case Standard)**:
    - **Section Titles & Accordion Headers**: Strictly use Title Case (e.g. *Combat Stats*, *Spell Slots*, *Ability Scores & Saving Throws*).
    - **Internal Card Labels, Fields, Trackers & Controls**: Strictly use Title Case (e.g. *Hit Points*, *Hit Dice*, *Death Saves*, *Max HP Buff*, *Base Max*, *Temp HP*, *Damage*, *Heal*, *Passive Perception*, *Defenses & Resistances*, *+ Add Condition*, *+ Add Defense*).

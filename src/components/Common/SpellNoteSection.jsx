@@ -6,6 +6,7 @@ export default function SpellNoteSection({
   spellName = 'spell',
   onSaveNote,
   disabled = false,
+  trailingAction = null,
 }) {
   const [isEditing, setIsEditing] = useState(false);
   const [text, setText] = useState(note || '');
@@ -14,7 +15,11 @@ export default function SpellNoteSection({
     setText(note || '');
   }, [note]);
 
-  if (disabled) return null;
+  if (disabled) {
+    return trailingAction ? (
+      <div className="pt-2 flex justify-end">{trailingAction}</div>
+    ) : null;
+  }
 
   if (isEditing) {
     return (
@@ -24,7 +29,7 @@ export default function SpellNoteSection({
         onKeyDown={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-1">
-          <span className="text-[11px] font-semibold text-dnd-gold-light">
+          <span className="text-[11px] font-semibold text-dnd-gold">
             Note:
           </span>
         </div>
@@ -34,29 +39,32 @@ export default function SpellNoteSection({
           placeholder="Add a note for this spell..."
           rows={2}
           autoFocus
-          className="w-full bg-dnd-panel rounded-md p-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-dnd-gold transition-colors resize-none"
+          className="w-full bg-dnd-panel rounded-md p-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-white/20 transition-colors resize-none"
         />
-        <div className="flex items-center justify-end space-x-1.5 mt-1">
-          <button
-            type="button"
-            onClick={() => {
-              setIsEditing(false);
-              setText(note || '');
-            }}
-            className="px-2 py-0.5 rounded text-[11px] text-slate-400 hover:text-slate-200 hover:bg-white/5 transition-colors"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              onSaveNote?.(text.trim());
-              setIsEditing(false);
-            }}
-            className="px-2.5 py-0.5 rounded bg-dnd-gold hover:bg-dnd-gold-light text-slate-950 font-semibold text-[11px] transition-colors"
-          >
-            Save Note
-          </button>
+        <div className="flex items-center justify-between gap-2 mt-1">
+          <div className="flex items-center space-x-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setIsEditing(false);
+                setText(note || '');
+              }}
+              className="px-2 py-0.5 rounded text-[11px] text-slate-400 hover:text-slate-200 hover:bg-white/5 transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onSaveNote?.(text.trim());
+                setIsEditing(false);
+              }}
+              className="px-2.5 py-0.5 rounded bg-dnd-gold hover:bg-dnd-gold-light text-slate-950 font-semibold text-[11px] transition-colors"
+            >
+              Save Note
+            </button>
+          </div>
+          {trailingAction}
         </div>
       </div>
     );
@@ -70,7 +78,7 @@ export default function SpellNoteSection({
         onKeyDown={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-0.5">
-          <span className="text-[11px] font-semibold text-dnd-gold-light">
+          <span className="text-[11px] font-semibold text-dnd-gold">
             Note:
           </span>
           <div className="flex items-center space-x-1">
@@ -97,16 +105,19 @@ export default function SpellNoteSection({
             </button>
           </div>
         </div>
-        <p className="text-slate-300 text-xs whitespace-pre-wrap bg-dnd-panel/40 rounded p-1.5 border border-white/5">
+        <p className="text-slate-300 text-xs whitespace-pre-wrap bg-dnd-panel/40 rounded p-1.5">
           {note}
         </p>
+        {trailingAction && (
+          <div className="pt-2 flex justify-end">{trailingAction}</div>
+        )}
       </div>
     );
   }
 
   return (
     <div
-      className="pt-2 flex justify-end"
+      className={`pt-2 flex items-center ${trailingAction ? 'justify-between gap-2' : 'justify-start'}`}
       onClick={(e) => e.stopPropagation()}
       onKeyDown={(e) => e.stopPropagation()}
     >
@@ -123,6 +134,7 @@ export default function SpellNoteSection({
         <Plus size={10} />
         <span>Add Note</span>
       </button>
+      {trailingAction}
     </div>
   );
 }

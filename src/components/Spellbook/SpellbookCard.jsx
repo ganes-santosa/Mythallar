@@ -87,6 +87,15 @@ function SpellbookCard({
   }
   const formatText = (val, seed = 0) => (isCopying ? obfuscateMagicalText(val, seed) : val);
 
+  const isHomebrew = spell.source === 'Homebrew' || spell.source === 'Custom';
+  const primaryBadge = isHomebrew
+    ? 'homebrew'
+    : spell.variantEra
+      ? 'era'
+      : spell.variantSource
+        ? 'source'
+        : null;
+
   return (
     <div
       ref={cardRef}
@@ -110,118 +119,118 @@ function SpellbookCard({
             toggleExpand();
           }
         }}
-        className="flex items-center justify-between py-2 pr-2 sm:pr-2.5 pl-5 sm:pl-6 hover:bg-dnd-hover transition-colors cursor-pointer group"
+        className="flex items-center justify-between gap-2 py-2 pr-2.5 pl-5 sm:pl-6 hover:bg-dnd-hover transition-colors cursor-pointer group"
       >
-        <div className="flex items-center space-x-2">
-          <div>
-            <div className="flex items-center space-x-1.5 flex-wrap">
-              <span
-                className={`font-semibold text-sm transition-colors truncate ${
-                  isGreyedOut
-                    ? 'text-slate-500 group-hover:text-slate-400'
-                    : 'text-slate-100 group-hover:text-white'
-                }`}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span
+              className={`font-semibold text-sm transition-colors truncate leading-snug ${
+                isGreyedOut
+                  ? 'text-slate-500 group-hover:text-slate-400'
+                  : 'text-slate-100 group-hover:text-white'
+              }`}
+            >
+              {spell.name}
+            </span>
+
+            {isCopying && spell.level > 0 && (
+              <div
+                ref={copyHintRef}
+                className="relative inline-flex items-center space-x-0.5 shrink-0"
+                onClick={(e) => e.stopPropagation()}
+                onKeyDown={(e) => e.stopPropagation()}
               >
-                {spell.name}
-              </span>
-
-              {isCopying && spell.level > 0 && (
-                <div
-                  ref={copyHintRef}
-                  className="relative inline-flex items-center space-x-0.5"
-                  onClick={(e) => e.stopPropagation()}
-                  onKeyDown={(e) => e.stopPropagation()}
+                <span
+                  className="text-[10px] font-medium tracking-wide px-1.5 py-0.2 rounded bg-dnd-panel text-slate-300 whitespace-nowrap"
+                  title="Spell is currently being copied into your spellbook"
                 >
-                  <span
-                    className="text-[10px] font-medium tracking-wide px-1.5 py-0.2 rounded bg-dnd-panel text-slate-300"
-                    title="Spell is currently being copied into your spellbook"
-                  >
-                    Copying
-                  </span>
-                  <button
-                    type="button"
-                    aria-label={`Copying requirements for ${spell.name}`}
-                    onClick={() => setShowCopyHint((prev) => !prev)}
-                    className="p-0.5 text-slate-400 hover:text-dnd-gold transition-colors"
-                    title="View copying time and cost"
-                  >
-                    <HelpCircle size={11} />
-                  </button>
-                  {showCopyHint && (
-                    <div className="absolute left-0 top-6 z-40 w-48 max-w-[calc(100vw-2rem)] p-2 rounded-lg bg-dnd-card shadow-xl text-[11px] text-slate-200 ring-1 ring-white/10">
-                      <div className="flex items-center justify-between pb-1 mb-1 border-b border-white/5">
-                        <span className="font-semibold text-dnd-gold">Copying Requirements</span>
-                        <button
-                          type="button"
-                          aria-label={`Close copying requirements for ${spell.name}`}
-                          onClick={() => setShowCopyHint(false)}
-                          className="text-slate-400 hover:text-slate-200"
-                        >
-                          <X size={11} />
-                        </button>
-                      </div>
-                      <div className="space-y-0.5 text-slate-300">
-                        <div>Time: <span className="font-semibold text-slate-100">{spell.level * 2} hours</span></div>
-                        <div>Cost: <span className="font-semibold text-slate-100">{spell.level * 50} gp</span></div>
-                      </div>
+                  Copying
+                </span>
+                <button
+                  type="button"
+                  aria-label={`Copying requirements for ${spell.name}`}
+                  onClick={() => setShowCopyHint((prev) => !prev)}
+                  className="p-0.5 text-slate-400 hover:text-dnd-gold transition-colors"
+                  title="View copying time and cost"
+                >
+                  <HelpCircle size={11} />
+                </button>
+                {showCopyHint && (
+                  <div className="absolute left-0 top-6 z-40 w-48 max-w-[calc(100vw-2rem)] p-2 rounded-lg bg-dnd-card shadow-xl text-[11px] text-slate-200 ring-1 ring-white/10">
+                    <div className="flex items-center justify-between pb-1 mb-1 border-b border-white/5">
+                      <span className="font-semibold text-dnd-gold">Copying Requirements</span>
+                      <button
+                        type="button"
+                        aria-label={`Close copying requirements for ${spell.name}`}
+                        onClick={() => setShowCopyHint(false)}
+                        className="text-slate-400 hover:text-slate-200"
+                      >
+                        <X size={11} />
+                      </button>
                     </div>
-                  )}
-                </div>
-              )}
+                    <div className="space-y-0.5 text-slate-300">
+                      <div>Time: <span className="font-semibold text-slate-100">{spell.level * 2} hours</span></div>
+                      <div>Cost: <span className="font-semibold text-slate-100">{spell.level * 50} gp</span></div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
-              {isExpanded && spell.specializations?.map((specialization) => (
-                    <span key={specialization} className="text-[8px] leading-tight tracking-wide px-1 py-0.5 rounded bg-purple-500/10 text-purple-300/70">
-                      {specialization}
-                    </span>
-                  ))}
+            {isExpanded && spell.specializations?.map((specialization) => (
+              <span key={specialization} className="shrink-0 whitespace-nowrap text-[8px] leading-tight tracking-wide px-1 py-0.5 rounded bg-purple-500/10 text-purple-300/70">
+                {specialization}
+              </span>
+            ))}
 
-                  {spell.variantEra && (
-                <span
-                  className="flex items-center text-[11px] font-medium px-1.5 py-0.2 rounded bg-dnd-panel/80 text-dnd-pewter"
-                  title={spell.variantEra === 'Legacy' ? 'Pre-2024 version' : '2024 / 5.5e version'}
-                >
-                  {spell.variantEra}
-                </span>
-              )}
+            {spell.variantEra && (
+              <span
+                className={`${!isExpanded && primaryBadge !== 'era' ? 'hidden sm:flex' : 'flex'} shrink-0 whitespace-nowrap items-center text-[11px] font-medium px-1.5 py-0.2 rounded bg-dnd-panel/80 text-dnd-pewter`}
+                title={spell.variantEra === 'Legacy' ? 'Pre-2024 version' : '2024 / 5.5e version'}
+              >
+                {spell.variantEra}
+              </span>
+            )}
 
-              {spell.variantSource && (
-                <span
-                  className="flex items-center text-[11px] font-medium px-1.5 py-0.2 rounded bg-dnd-panel/80 text-dnd-pewter"
-                  title={`From ${spell.variantSource}`}
-                >
-                  {spell.variantSource}
-                </span>
-              )}
+            {spell.variantSource && (
+              <span
+                className={`${!isExpanded && primaryBadge !== 'source' ? 'hidden sm:flex' : 'flex'} shrink-0 whitespace-nowrap items-center text-[11px] font-medium px-1.5 py-0.2 rounded bg-dnd-panel/80 text-dnd-pewter`}
+                title={`From ${spell.variantSource}`}
+              >
+                {spell.variantSource}
+              </span>
+            )}
 
-              {(spell.source === 'Homebrew' || spell.source === 'Custom') && (
-                <span
-                  className="text-[9px] font-medium tracking-wide px-1 py-0.2 rounded bg-purple-500/20 text-purple-300"
-                  title="Homebrew spell"
-                >
-                  Homebrew
-                </span>
-              )}
-            </div>
+            {isHomebrew && (
+              <span
+                className="shrink-0 whitespace-nowrap text-[9px] font-medium tracking-wide px-1 py-0.2 rounded bg-purple-500/20 text-purple-300"
+                title="Homebrew spell"
+              >
+                Homebrew
+              </span>
+            )}
+          </div>
 
-            <div className={`flex items-center space-x-2 text-[11px] leading-4 mt-0.5 ${isGreyedOut ? 'text-slate-500' : 'text-slate-400'}`}>
-              <span>{isCopying ? '???' : spell.time}</span>
-              <span>•</span>
-              <span>{isCopying ? '???' : spell.range}</span>
-              {!isCopying && spell.concentration && (
-                <span className={isUnderlevel ? 'text-slate-500' : 'text-amber-400 font-medium'} title="Concentration">
-                  [C]
-                </span>
-              )}
-              {!isCopying && spell.ritual && (
-                <span className={isUnderlevel ? 'text-slate-500' : 'text-blue-400 font-medium'} title="Ritual">
-                  [R]
-                </span>
-              )}
-            </div>
+          <div className={`flex items-center gap-1.5 text-[11px] leading-4 mt-0.5 min-w-0 ${isGreyedOut ? 'text-slate-500' : 'text-slate-400'}`}>
+            <span className="truncate">{isCopying ? '???' : `${spell.time} • ${spell.range}`}</span>
+            {!isCopying && spell.concentration && (
+              <span className={`shrink-0 whitespace-nowrap ${isUnderlevel ? 'text-slate-500' : 'text-amber-400 font-medium'}`} title="Concentration">
+                [C]
+              </span>
+            )}
+            {!isCopying && spell.ritual && (
+              <span className={`shrink-0 whitespace-nowrap ${isUnderlevel ? 'text-slate-500' : 'text-blue-400 font-medium'}`} title="Ritual">
+                [R]
+              </span>
+            )}
           </div>
         </div>
 
-        <div className="flex items-center space-x-1.5 flex-shrink-0" onClick={(e) => e.stopPropagation()}>
+        <div
+          data-testid={`spellbook-card-actions-${spell.id}`}
+          className="flex items-center space-x-1 sm:space-x-1.5 flex-shrink-0"
+          onClick={(e) => e.stopPropagation()}
+        >
           {/* Finish Copying Button */}
           {spell.level > 0 && isCopying && (
             <button
@@ -235,8 +244,8 @@ function SpellbookCard({
               }`}
               title={finishArmed ? `Click again to confirm ${spell.name} is copied` : 'Finish copying spell into spellbook'}
             >
-              <Feather size={12} className="mr-1" />
-              Finish Copying
+              <Feather size={12} className="sm:mr-1" />
+              <span className="hidden sm:inline">Finish Copying</span>
             </button>
           )}
 
@@ -249,12 +258,12 @@ function SpellbookCard({
               className={`flex items-center px-2 py-1 rounded text-xs font-semibold transition-colors ${
                 isPrepared
                   ? 'bg-white/10 text-white shadow-[0_0_8px_rgba(255,255,255,0.12)] ring-1 ring-white/20'
-                  : 'bg-dnd-panel/60 text-slate-400 hover:text-slate-100'
+                  : 'bg-dnd-panel hover:bg-white/10 text-slate-300 hover:text-white'
               }`}
               title={isPrepared ? 'Click to unprepare spell' : 'Click to prepare spell'}
             >
-              <BookCheck size={12} className="mr-1" />
-              {isPrepared ? 'Prepared' : 'Prepare'}
+              <BookCheck size={12} className="sm:mr-1" />
+              <span className="hidden sm:inline">{isPrepared ? 'Prepared' : 'Prepare'}</span>
             </button>
           )}
 
@@ -267,24 +276,17 @@ function SpellbookCard({
               className="flex items-center px-2 py-1 rounded text-xs font-semibold bg-dnd-panel hover:bg-white/10 text-slate-300 hover:text-white transition-colors"
               title={`Cast ${spell.name}`}
             >
-              <Wand2 size={12} className="mr-1" />
-              Cast
+              <Wand2 size={12} className="sm:mr-1" />
+              <span className="hidden sm:inline">Cast</span>
             </button>
           )}
 
-           {/* Remove Spell Button */}
-           <button
-             type="button"
-             aria-label={removeArmed ? `Click again to remove ${spell.name}` : `Remove ${spell.name} from spellbook`}
-             onClick={handleRemoveClick}
-             className={`p-1 rounded transition-colors ${removeArmed ? 'text-red-500 bg-red-950/70 ring-1 ring-red-500/60' : 'text-slate-400 hover:text-red-400 hover:bg-red-500/10'}`}
-             title={removeArmed ? 'Click again to remove' : 'Remove from spellbook'}
-           >
-             <Trash2 size={14} />
-           </button>
           <button
             type="button"
-            onClick={toggleExpand}
+            onClick={(e) => {
+              e.stopPropagation();
+              toggleExpand();
+            }}
             className="p-1 text-slate-400 hover:text-dnd-gold-light transition-colors"
             title={isExpanded ? 'Collapse' : 'Expand'}
           >
@@ -303,7 +305,7 @@ function SpellbookCard({
         <div className={isClosing ? 'animate-accordion-up' : 'animate-accordion-down'}>
           <div className="overflow-hidden">
             <div className={`py-3 pr-3 pl-5 sm:pl-6 bg-dnd-panel/40 text-xs space-y-2.5 ${isCopying ? 'text-slate-500' : 'text-slate-300'}`}>
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 p-2 rounded text-[11px] bg-dnd-panel/60 text-slate-300">
+            <div className="grid grid-cols-2 lg:grid-cols-5 gap-2 p-2 rounded text-[11px] bg-dnd-panel/60 text-slate-300">
               <div>
                 <span className="block font-medium text-slate-400">Casting Time</span>
                 <span className={`font-semibold ${isCopying ? 'text-slate-400' : 'text-slate-200'}`}>{isCopying ? '???' : spell.time}</span>
@@ -322,7 +324,7 @@ function SpellbookCard({
                   {isCopying ? '???' : (spell.concentration ? `Conc, ${spell.duration}` : spell.duration)}
                 </span>
               </div>
-              <div>
+              <div className="col-span-2 lg:col-span-1">
                 <span className="block font-medium text-slate-400">Source</span>
                 <SourceHint source={spell.source} />
               </div>
@@ -362,13 +364,38 @@ function SpellbookCard({
               </div>
             )}
 
-            {onUpdateNote && (
-              <SpellNoteSection
-                note={note}
-                spellName={spell.name}
-                onSaveNote={(newNote) => onUpdateNote(spell.id, newNote)}
-              />
-            )}
+            {(() => {
+              const removeButton = onRemove ? (
+                <button
+                  type="button"
+                  aria-label={removeArmed ? `Click again to remove ${spell.name}` : `Remove ${spell.name} from spellbook`}
+                  onClick={handleRemoveClick}
+                  className={`p-1 rounded transition-colors ${
+                    removeArmed
+                      ? 'text-red-500 bg-red-950/70 ring-1 ring-red-500/60'
+                      : 'text-slate-400 hover:text-red-400 hover:bg-red-500/10'
+                  }`}
+                  title={removeArmed ? 'Click again to remove' : 'Remove from spellbook'}
+                >
+                  <Trash2 size={14} />
+                </button>
+              ) : null;
+
+              if (onUpdateNote) {
+                return (
+                  <SpellNoteSection
+                    note={note}
+                    spellName={spell.name}
+                    onSaveNote={(newNote) => onUpdateNote(spell.id, newNote)}
+                    trailingAction={removeButton}
+                  />
+                );
+              }
+
+              return removeButton ? (
+                <div className="pt-2 flex justify-end">{removeButton}</div>
+              ) : null;
+            })()}
           </div>
         </div>
         </div>

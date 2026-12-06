@@ -54,12 +54,16 @@ describe('CharacterHeader', () => {
     expect(handleUpdate).toHaveBeenCalledWith(expect.objectContaining({ name: 'Bigby' }));
   });
 
-  it('allows editing class and level when card edit button is clicked', () => {
+  it('keeps class and level read-only in edit mode and displays legacy identity.subclass fallback', () => {
     const handleUpdate = vi.fn();
+    const charWithLegacySub = {
+      ...mockProfiles[0],
+      sheet: { identity: { subclass: 'School of Evocation' } },
+    };
     render(
       <CharacterHeader
-        activeCharacter={mockProfiles[0]}
-        profiles={mockProfiles}
+        activeCharacter={charWithLegacySub}
+        profiles={[charWithLegacySub, mockProfiles[1]]}
         onUpdateCharacter={handleUpdate}
         onSelectProfile={vi.fn()}
         onCreateProfile={vi.fn()}
@@ -68,27 +72,22 @@ describe('CharacterHeader', () => {
       />
     );
 
+    expect(screen.getByText('(School of Evocation)')).toBeInTheDocument();
+
     // Click single Edit Profile button
     fireEvent.click(screen.getByLabelText('Edit Profile'));
 
-    // Class dropdown is now visible
-    const classSelect = screen.getByLabelText('Character Class 1');
-    fireEvent.change(classSelect, { target: { value: 'Sorcerer' } });
-    expect(handleUpdate).toHaveBeenCalledWith(expect.objectContaining({ className: 'Sorcerer' }));
-
-    // Level dropdown is now visible
-    const levelSelect = screen.getByLabelText('Level for Wizard');
-    fireEvent.change(levelSelect, { target: { value: '8' } });
-    expect(handleUpdate).toHaveBeenCalledWith(
-      expect.objectContaining({
-        level: 8,
-        classes: [{ className: 'Wizard', level: 8 }],
-      })
-    );
+    // Name input is visible, but class/level dropdowns and Add Class are removed
+    expect(screen.getByPlaceholderText('Character Name')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Character Class 1')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Level for Wizard')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Add Class/i })).not.toBeInTheDocument();
+    expect(screen.getByText('Wizard')).toBeInTheDocument();
+    expect(screen.getByText('(School of Evocation)')).toBeInTheDocument();
 
     // Click Done to finish editing
     fireEvent.click(screen.getByLabelText('Save Profile'));
-    expect(screen.queryByLabelText('Level for Wizard')).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText('Character Name')).not.toBeInTheDocument();
   });
 
   it('levels up character using Level Up modal popup', () => {
@@ -182,7 +181,7 @@ describe('CharacterHeader', () => {
     );
   });
 
-  it('supports adding and removing multiclass entries in edit mode', () => {
+  it('renders multiclass entries as read-only badges in edit mode without remove or add controls', () => {
     const handleUpdate = vi.fn();
     const multiclassChar = {
       id: 'c3',
@@ -190,12 +189,12 @@ describe('CharacterHeader', () => {
       className: 'Wizard',
       level: 6,
       classes: [
-        { className: 'Wizard', level: 4 },
-        { className: 'Cleric', level: 2 },
+        { className: 'Wizard', level: 4, subclass: 'Evoker' },
+        { className: 'Cleric', level: 2, subclass: 'Light Domain' },
       ],
     };
 
-    const { rerender } = render(
+    render(
       <CharacterHeader
         activeCharacter={multiclassChar}
         profiles={[multiclassChar]}
@@ -207,56 +206,14 @@ describe('CharacterHeader', () => {
       />
     );
 
-    // Click single Edit Profile button
     fireEvent.click(screen.getByLabelText('Edit Profile'));
 
-    // Remove button uses two-click confirmation
-    const removeBtn = screen.getByLabelText('Remove Cleric');
-    fireEvent.click(removeBtn);
-    expect(handleUpdate).not.toHaveBeenCalled();
-    const armedBtn = screen.getByLabelText('Click again to remove Cleric');
-    expect(armedBtn).toHaveClass('text-red-500', 'bg-red-950/70', 'ring-1', 'ring-red-500/60');
-    fireEvent.click(armedBtn);
-    expect(handleUpdate).toHaveBeenCalledWith(
-      expect.objectContaining({
-        level: 4,
-        classes: [{ className: 'Wizard', level: 4 }],
-      })
-    );
-
-    // Test add class button
-    const singleClassChar = {
-      id: 'c4',
-      name: 'Single',
-      className: 'Wizard',
-      level: 4,
-      classes: [{ className: 'Wizard', level: 4 }],
-    };
-
-    rerender(
-      <CharacterHeader
-        activeCharacter={singleClassChar}
-        profiles={[singleClassChar]}
-        onUpdateCharacter={handleUpdate}
-        onSelectProfile={vi.fn()}
-        onCreateProfile={vi.fn()}
-        onExport={vi.fn()}
-        onImport={vi.fn()}
-      />
-    );
-
-    fireEvent.click(screen.getByLabelText('Edit Profile'));
-    const addClassBtn = screen.getByRole('button', { name: /Add Class/i });
-    fireEvent.click(addClassBtn);
-    expect(handleUpdate).toHaveBeenCalledWith(
-      expect.objectContaining({
-        level: 5,
-        classes: expect.arrayContaining([
-          { className: 'Wizard', level: 4 },
-          expect.objectContaining({ level: 1 }),
-        ]),
-      })
-    );
+    expect(screen.getByText('Wizard')).toBeInTheDocument();
+    expect(screen.getByText('(Evoker)')).toBeInTheDocument();
+    expect(screen.getByText('Cleric')).toBeInTheDocument();
+    expect(screen.getByText('(Light Domain)')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Remove Cleric')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Add Class/i })).not.toBeInTheDocument();
   });
 
   it('wires onExport and onImport to CharacterManagerModal', () => {

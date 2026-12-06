@@ -844,4 +844,26 @@ describe('App End-to-End Integration', () => {
     expect(screen.getByText('Simulacrum Combat Stats')).toBeInTheDocument();
     expect(screen.getByTestId('simulacrum-combat-stats-accordion')).toHaveClass('animate-accordion-down');
   });
+
+  it('uses symmetrical mobile padding on left pane and bottom-anchors toasts on mobile', async () => {
+    const { container } = render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Fireball')).toBeInTheDocument();
+    });
+
+    const leftPane = screen.getByTestId('left-pane-section');
+    expect(leftPane).toHaveClass('p-3', 'md:p-4', 'md:pl-0');
+    expect(leftPane).not.toHaveClass('pl-0');
+
+    const headerContainer = container.querySelector('.catalog-header-container');
+    expect(headerContainer).toHaveClass('md:pl-5');
+    expect(headerContainer).not.toHaveClass('pl-4');
+
+    // Trigger toast via Long Rest
+    fireEvent.click(screen.getByRole('button', { name: /^Long Rest$/i }));
+    fireEvent.click(screen.getByLabelText(/Confirm Long Rest/i));
+    const banner = await screen.findByRole('status');
+    expect(banner).toHaveClass('max-md:bottom-4', 'max-md:top-auto');
+  });
 });

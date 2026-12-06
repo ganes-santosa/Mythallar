@@ -14,6 +14,7 @@ import {
   statChoiceToModifiers,
   getActiveSpeciesTraits,
 } from './featsCatalogue';
+import { getLanguageGrants } from './languageRules';
 
 export function buildLevel1Character({
   name = 'New Adventurer',
@@ -29,6 +30,7 @@ export function buildLevel1Character({
   bgBonusChoice = {}, // 2024 background ASI
   racialChoice = {}, // 2014 racial custom choice (e.g. Half-Elf)
   chosenSkills = [], // array of skill keys (e.g. 'athletics', 'perception')
+  chosenLanguages = [], // array of chosen language names
   startingWealthMode = 'gear', // 2014: 'gear' | 'wealth'
   rolledGold = 0, // 2014 rolled starting wealth
   classEquipmentOption = 'A', // 2024 class package key (or gold option)
@@ -287,7 +289,25 @@ export function buildLevel1Character({
         armor: (selectedClass?.armorProficiencies || []).map(cleanArmor),
         weapons: (selectedClass?.weaponProficiencies || []).map(cleanWeapon),
         tools: (selectedBackground?.toolProficiencies || []).map(titleCase),
-        languages: ['Common'],
+        languages: (() => {
+          const grants = getLanguageGrants({
+            ruleset,
+            selectedClass,
+            selectedSpecies,
+            selectedSubrace,
+            selectedBackground,
+          });
+          const seen = new Set();
+          const list = [];
+          for (const lang of [...grants.automatic, ...(chosenLanguages || [])]) {
+            const clean = typeof lang === 'string' ? lang.trim() : '';
+            if (clean && !seen.has(clean)) {
+              seen.add(clean);
+              list.push(clean);
+            }
+          }
+          return list;
+        })(),
       },
       trackedResources,
       featuresNotes,

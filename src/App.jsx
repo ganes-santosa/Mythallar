@@ -655,6 +655,7 @@ export default function App() {
     level: 'all',
     className: 'all',
     school: 'all',
+    castingTime: 'all',
     legacyMode: 'all', // 'all', 'modern', 'legacy'
     source: 'all',
     isHomebrewOnly: false,
@@ -1646,7 +1647,7 @@ export default function App() {
         <ToastBanner
           toast={toast}
           onDismiss={() => setToast(null)}
-          className="fixed top-3 right-4 z-50 animate-in fade-in slide-in-from-top-2"
+          className="fixed top-3 right-4 z-50 animate-in fade-in slide-in-from-top-2 max-md:top-auto max-md:bottom-4 max-md:left-3 max-md:right-3"
         />
       )}
 
@@ -1655,7 +1656,7 @@ export default function App() {
         {/* Left Pane: Spell Catalog with Integrated Branding Header */}
         <section
           data-testid="left-pane-section"
-          className={`w-full md:w-1/2 flex flex-col min-h-0 p-3 sm:p-4 pl-0 sm:pl-0 overflow-hidden bg-dnd-panel/10 relative ${
+          className={`w-full md:w-1/2 flex flex-col min-h-0 p-3 md:p-4 md:pl-0 overflow-hidden bg-dnd-panel/10 relative ${
             mobileView === 'spellbook' ? 'flex-shrink-0 pb-0 md:pb-4 md:flex-none' : 'flex-1 md:flex-none'
           }`}
         >
@@ -1664,12 +1665,12 @@ export default function App() {
             <ToastBanner
               toast={leftToast}
               onDismiss={() => setLeftToast(null)}
-              className="absolute top-3 right-4 z-50 animate-in fade-in slide-in-from-top-2"
+              className="absolute top-3 right-4 z-50 animate-in fade-in slide-in-from-top-2 max-md:fixed max-md:top-auto max-md:bottom-4 max-md:left-3 max-md:right-3"
             />
           )}
 
           {/* Integrated Header */}
-          <div className="catalog-header-container pl-4 sm:pl-5 pb-2 mb-2 flex-shrink-0">
+          <div className="catalog-header-container md:pl-5 pb-2 mb-2 flex-shrink-0">
             <div className="catalog-header-grid">
               {/* 1. Branding */}
               <div className="catalog-header-branding flex items-center space-x-2 min-w-0">
@@ -1905,7 +1906,7 @@ export default function App() {
             }
           >
             <div
-              className={`pl-4 sm:pl-5 max-md:grid max-md:transition-[grid-template-rows,opacity] max-md:duration-300 max-md:ease-out ${
+              className={`md:pl-5 max-md:grid max-md:transition-[grid-template-rows,opacity] max-md:duration-300 max-md:ease-out ${
                 isFilterHidden ? 'max-md:grid-rows-[0fr] max-md:opacity-0' : 'max-md:grid-rows-[1fr] max-md:opacity-100'
               }`}
             >

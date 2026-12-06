@@ -109,4 +109,31 @@ describe('SpellCard', () => {
     fireEvent.click(armedBtn);
     expect(handleDelete).toHaveBeenCalledWith('hb_spell_1');
   });
+
+  it('hides drag grip on mobile and keeps In Book and title badges non-cramped', () => {
+    render(
+      <SpellCard
+        spell={{ ...mockSpell, name: 'Dimension Door', variantEra: 'Legacy', variantSource: 'PHB' }}
+        onSelect={vi.fn()}
+        isInSpellbook={true}
+      />
+    );
+    const grip = screen.getByTestId('spell-drag-handle');
+    expect(grip).toHaveClass('hidden', 'md:inline-flex');
+
+    const inBook = screen.getByText(/In Book/i);
+    expect(inBook).toHaveClass('whitespace-nowrap', 'shrink-0');
+
+    const title = screen.getByText('Dimension Door');
+    expect(title.parentElement).toHaveClass('flex-wrap');
+  });
+
+  it('keeps school icon visible on mobile when expanded so header does not squeeze', () => {
+    render(<SpellCard spell={mockSpell} onSelect={vi.fn()} isInSpellbook={false} />);
+    fireEvent.click(screen.getByText('Fireball'));
+
+    const schoolText = screen.getByText('Evocation');
+    expect(schoolText).toHaveClass('hidden', 'sm:inline');
+    expect(screen.getByRole('img', { name: 'Evocation' }).parentElement).toHaveClass('sm:hidden');
+  });
 });

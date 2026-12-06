@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { UserPen, Check, X, Plus, Trash2, ArrowUpCircle, ChevronDown, UserRound, Users, Camera, User, FingerprintPattern, Footprints, AlertCircle, Snowflake, Pencil, Shell } from 'lucide-react';
+import { UserPen, Check, X, Plus, ArrowUpCircle, ChevronDown, UserRound, Users, Camera, User, FingerprintPattern, Footprints, AlertCircle, Snowflake, Pencil, Shell } from 'lucide-react';
 import CharacterManagerModal from '../Header/CharacterManagerModal';
 import NumericDraftInput from '../Common/NumericDraftInput';
 import SmoothSize from '../Common/SmoothSize';
@@ -9,43 +9,26 @@ import { getCharacterClasses, getTotalCharacterLevel } from '../../utils/spellSl
 import { getPendingLevelUpTasks } from '../../utils/levelUpRules';
 import { normalizeSpeeds } from '../../utils/storage';
 import { OPTIONAL_SPEED_TYPES } from '../../utils/dndCalculations';
-import useTwoClickConfirm from '../../hooks/useTwoClickConfirm';
+import { loadBuilderData } from '../../utils/builderData';
+import { autoAddSubclassNote } from '../../utils/subclassNotes';
 import useAutoScrollOnExpand from '../../hooks/useAutoScrollOnExpand';
 import ImageCropModal from '../Modal/ImageCropModal';
 
-// ponytail: extracted so useTwoClickConfirm hook works per-row inside .map()
-function ClassDeleteButton({ className, onRemove }) {
-  const { armed, handleClick } = useTwoClickConfirm(onRemove);
-  return (
-    <button
-      type="button"
-      aria-label={armed ? `Click again to remove ${className}` : `Remove ${className}`}
-      onClick={handleClick}
-      className={`p-0.5 rounded transition-colors ml-0.5 ${
-        armed ? 'text-red-500 bg-red-950/70 ring-1 ring-red-500/60' : 'text-slate-500 hover:text-red-400'
-      }`}
-      title={armed ? `Click again to remove ${className}` : `Remove ${className}`}
-    >
-      <Trash2 size={11} />
-    </button>
-  );
+function getDisplaySubclass(clsItem, idx, identity) {
+  return clsItem?.subclass || (idx === 0 ? identity?.subclass || '' : '');
 }
 
-const CASTER_CLASSES = [
-  'Artificer',
-  'Barbarian',
-  'Bard',
-  'Cleric',
-  'Druid',
-  'Fighter',
-  'Monk',
-  'Paladin',
-  'Ranger',
-  'Rogue',
-  'Sorcerer',
-  'Warlock',
-  'Wizard',
-];
+function dedupeSubclassesByName(subclasses, ruleset) {
+  const byName = new Map();
+  for (const sub of subclasses || []) {
+    if (!sub?.name) continue;
+    const existing = byName.get(sub.name);
+    if (!existing || (ruleset === '2024' && sub.source === 'XPHB' && existing.source !== 'XPHB')) {
+      byName.set(sub.name, sub);
+    }
+  }
+  return Array.from(byName.values());
+}
 
 function CharacterSheetHeader({
   character,
@@ -62,6 +45,8 @@ function CharacterSheetHeader({
 
   const [isEditing, setIsEditing] = useState(false);
   const [nameDraft, setNameDraft] = useState(character?.name || '');
+  const [allClasses, setAllClasses] = useState([]);
+  const [customSubclassMode, setCustomSubclassMode] = useState({});
   const [showManagerModal, setShowManagerModal] = useState(false);
   const [showLevelUpModal, setShowLevelUpModal] = useState(false);
   const [levelUpModalMode, setLevelUpModalMode] = useState('levelup');
@@ -79,10 +64,6 @@ function CharacterSheetHeader({
   const totalLevel = Number.isFinite(getTotalCharacterLevel(character))
     ? getTotalCharacterLevel(character)
     : 0;
-
-  const unselectedClasses = CASTER_CLASSES.filter(
-    (cls) => !classes.some((c) => c.className === cls)
-  );
 
   const pendingTasks = getPendingLevelUpTasks(character);
   const pendingCount = pendingTasks.length;
@@ -295,10 +276,6 @@ function CharacterSheetHeader({
         },
       },
     };
-    if (field === 'subclass') {
-      const newClasses = classes.map((c, i) => (i === 0 ? { ...c, subclass: value } : c));
-      nextChar.classes = newClasses;
-    }
     onUpdateCharacter?.(nextChar);
   };
 
@@ -393,73 +370,69 @@ function CharacterSheetHeader({
     return () => observer.disconnect();
   }, [character?.name, totalLevel, isCollapsed, isEditing, showButtonText, levelMode]);
 
-  const handleClassChange = (index, newClassName) => {
-    const newClasses = classes.map((c, i) => (i === index ? { ...c, className: newClassName } : c));
-    const newTotal = newClasses.reduce((sum, c) => sum + c.level, 0);
-    onUpdateCharacter?.({
-      ...character,
-      className: newClasses[0].className,
-      level: newTotal,
-      classes: newClasses,
-    });
-  };
+  useEffect(() => {
+    setCustomSubclassMode({});
+  }, [character?.id]);
 
-  const handleSetClassLevel = (index, val) => {
-    const parsed = Number(val);
-    const num = Number.isFinite(parsed) ? Math.max(1, Math.min(20, parsed)) : 1;
-    const newClasses = classes.map((c, i) => (i === index ? { ...c, level: num } : c));
-    const newTotal = newClasses.reduce((sum, c) => sum + (Number(c.level) || 0), 0);
-    if (newTotal > 20) return;
-    onUpdateCharacter?.({
-      ...character,
-      className: newClasses[0].className,
-      level: newTotal,
-      classes: newClasses,
-    });
-  };
+  useEffect(() => {
+    if (!isEditing) {
+      setCustomSubclassMode({});
+      return;
+    }
+    if (allClasses.length > 0) return;
+    let active = true;
+    loadBuilderData()
+      .then((data) => {
+        if (!active) return;
+        if (data?.classes && data.classes.length > 0) {
+          setAllClasses(data.classes);
+        } else {
+          import('../../../public/data/classes.json')
+            .then((m) => {
+              if (active && m.default) setAllClasses(m.default);
+            })
+            .catch(() => {});
+        }
+      })
+      .catch(() => {
+        if (active) {
+          import('../../../public/data/classes.json')
+            .then((m) => {
+              if (active && m.default) setAllClasses(m.default);
+            })
+            .catch(() => {});
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [isEditing, allClasses.length]);
 
-  const handleSetClassSubclass = (index, val) => {
+  const handleSetClassSubclass = (index, val, subclassObj = null) => {
+    const targetClass = classes[index];
     const newClasses = classes.map((c, i) => (i === index ? { ...c, subclass: val } : c));
-    const nextChar = {
+    let nextChar = {
       ...character,
       classes: newClasses,
     };
-    if (index === 0 && nextChar.sheet) {
+    if (index === 0) {
       nextChar.sheet = {
-        ...nextChar.sheet,
+        ...sheet,
         identity: {
-          ...(nextChar.sheet.identity || {}),
+          ...identity,
           subclass: val,
         },
       };
     }
+    if (subclassObj && val && targetClass) {
+      nextChar = autoAddSubclassNote({
+        character: nextChar,
+        className: targetClass.className,
+        subclassName: val,
+        subclassObj,
+      });
+    }
     onUpdateCharacter?.(nextChar);
-  };
-
-  const handleAddClass = () => {
-    const existing = new Set(classes.map((c) => c.className));
-    const nextAvailable = CASTER_CLASSES.find((cls) => !existing.has(cls)) || 'Fighter';
-    const newClasses = [...classes, { className: nextAvailable, level: 1 }];
-    const newTotal = newClasses.reduce((sum, c) => sum + c.level, 0);
-    if (newTotal > 20) return;
-    onUpdateCharacter?.({
-      ...character,
-      className: newClasses[0].className,
-      level: newTotal,
-      classes: newClasses,
-    });
-  };
-
-  const handleRemoveClass = (index) => {
-    if (classes.length <= 1) return;
-    const newClasses = classes.filter((_, i) => i !== index);
-    const newTotal = newClasses.reduce((sum, c) => sum + c.level, 0);
-    onUpdateCharacter?.({
-      ...character,
-      className: newClasses[0].className,
-      level: newTotal,
-      classes: newClasses,
-    });
   };
 
   const handleOpenLevelUpModal = () => {
@@ -661,7 +634,7 @@ function CharacterSheetHeader({
                           aria-label="Edit Profile"
                           onClick={() => setIsEditing(true)}
                           className="p-1 rounded-md bg-dnd-panel/80 hover:bg-dnd-panel text-slate-400 hover:text-dnd-gold transition-colors flex items-center justify-center cursor-pointer shadow-sm max-md:bg-dnd-hover max-md:hover:bg-dnd-hover/70"
-                          title="Edit character name and classes"
+                          title="Edit character profile"
                         >
                           <UserPen size={13} />
                         </button>
@@ -690,91 +663,94 @@ function CharacterSheetHeader({
                 {/* Row 2: Multiclass Rows */}
                 <div className="flex flex-wrap items-center gap-1.5">
                   {isEditing ? (
-                    <>
-                      {classes.map((clsItem, idx) => {
-                        const maxLvlForThisClass = 20 - (totalLevel - clsItem.level);
-                        return (
-                          <div
-                            key={idx}
-                            className="flex items-center space-x-1 bg-dnd-panel/70 rounded-md px-1.5 py-0.5 text-xs animate-in fade-in"
+                    classes.map((clsItem, idx) => {
+                      const displaySubclass = getDisplaySubclass(clsItem, idx, identity);
+                      const ruleset = character?.ruleset || '2024';
+                      const classRecord =
+                        allClasses.find((c) => c.name === clsItem.className && c.edition === ruleset) ||
+                        allClasses.find((c) => c.name === clsItem.className);
+                      const availableSubclasses = dedupeSubclassesByName(classRecord?.subclasses, ruleset);
+                      const matchesVanilla = availableSubclasses.some((s) => s.name === displaySubclass);
+                      const isCustom =
+                        customSubclassMode[idx] !== undefined
+                          ? customSubclassMode[idx]
+                          : Boolean(displaySubclass) && allClasses.length > 0 && !matchesVanilla;
+                      const selectValue = isCustom ? '__custom__' : matchesVanilla ? displaySubclass : '';
+
+                      return (
+                        <div
+                          key={idx}
+                          className="flex flex-wrap items-center gap-1.5 bg-dnd-panel/70 rounded-md px-2 py-0.5 text-xs animate-in fade-in"
+                        >
+                          <span className="font-normal text-slate-200">{clsItem.className}</span>
+                          <span className="text-[11px] text-dnd-gold font-normal">Lvl {clsItem.level}</span>
+                          <select
+                            value={selectValue}
+                            onChange={(e) => {
+                              const nextVal = e.target.value;
+                              if (nextVal === '__custom__') {
+                                setCustomSubclassMode((prev) => ({ ...prev, [idx]: true }));
+                                return;
+                              }
+                              setCustomSubclassMode((prev) => ({ ...prev, [idx]: false }));
+                              if (!nextVal) {
+                                handleSetClassSubclass(idx, '');
+                                return;
+                              }
+                              const subObj = availableSubclasses.find((s) => s.name === nextVal) || null;
+                              handleSetClassSubclass(idx, nextVal, subObj);
+                            }}
+                            className="max-w-[155px] bg-dnd-panel/70 rounded px-1.5 py-0.5 text-[11px] text-slate-100 font-normal focus:outline-none focus:ring-1 focus:ring-white/20 cursor-pointer"
+                            aria-label={`Subclass for ${clsItem.className}`}
                           >
-                            <select
-                              value={clsItem.className}
-                              onChange={(e) => handleClassChange(idx, e.target.value)}
-                              className="bg-transparent border-0 text-slate-200 font-normal focus:outline-none cursor-pointer pr-1"
-                              aria-label={`Character Class ${idx + 1}`}
-                            >
-                              {CASTER_CLASSES.map((cls) => (
-                                <option key={cls} value={cls} className="bg-dnd-panel">
-                                  {cls}
-                                </option>
-                              ))}
-                            </select>
-
-                            <div className="flex items-center space-x-1 pl-1">
-                              <span className="text-[11px] text-slate-400">Lvl</span>
-                              <select
-                                value={clsItem.level}
-                                onChange={(e) => handleSetClassLevel(idx, e.target.value)}
-                                className="bg-dnd-panel/70 rounded px-1 py-0.5 text-[11px] text-slate-100 font-normal focus:outline-none focus:ring-1 focus:ring-white/20 cursor-pointer"
-                                aria-label={`Level for ${clsItem.className}`}
-                              >
-                                {Array.from({ length: maxLvlForThisClass }, (_, i) => i + 1).map((lvl) => (
-                                  <option key={lvl} value={lvl} className="bg-dnd-panel">
-                                    {lvl}
-                                  </option>
-                                ))}
-                              </select>
-                            </div>
-
+                            <option value="" className="bg-dnd-panel text-slate-400">
+                              None
+                            </option>
+                            {availableSubclasses.map((sub) => (
+                              <option key={`${sub.name}-${sub.source || ''}`} value={sub.name} className="bg-dnd-panel text-slate-100">
+                                {sub.name}
+                              </option>
+                            ))}
+                            <option value="__custom__" className="bg-dnd-panel text-dnd-gold">
+                              Custom / Homebrew...
+                            </option>
+                          </select>
+                          {isCustom && (
                             <input
                               type="text"
-                              placeholder="Subclass..."
-                              value={clsItem.subclass || ''}
-                              onChange={(e) => handleSetClassSubclass(idx, e.target.value)}
-                              className="w-20 bg-dnd-panel/70 rounded px-1.5 py-0.5 text-[11px] text-slate-100 placeholder:text-slate-500 font-normal focus:outline-none focus:ring-1 focus:ring-white/20 ml-1"
-                              aria-label={`Subclass for ${clsItem.className}`}
+                              placeholder="Custom subclass..."
+                              value={displaySubclass}
+                              onChange={(e) => {
+                                setCustomSubclassMode((prev) => ({ ...prev, [idx]: true }));
+                                handleSetClassSubclass(idx, e.target.value);
+                              }}
+                              className="w-28 bg-dnd-panel/70 rounded px-1.5 py-0.5 text-[11px] text-slate-100 placeholder:text-slate-500 font-normal focus:outline-none focus:ring-1 focus:ring-white/20"
+                              aria-label={`Custom subclass for ${clsItem.className}`}
                             />
-
-                            {classes.length > 1 && (
-                              <ClassDeleteButton
-                                className={clsItem.className}
-                                onRemove={() => handleRemoveClass(idx)}
-                              />
-                            )}
-                          </div>
-                        );
-                      })}
-
-                      {classes.length < CASTER_CLASSES.length && totalLevel < 20 && (
-                        <button
-                          type="button"
-                          onClick={handleAddClass}
-                          className="flex items-center px-2 py-0.5 rounded-md bg-dnd-panel/70 hover:bg-dnd-panel text-slate-400 hover:text-dnd-gold text-xs transition-colors cursor-pointer"
-                          title="Add another class for multiclassing"
-                        >
-                          <Plus size={12} className="mr-1" />
-                          Add Class
-                        </button>
-                      )}
-                    </>
+                          )}
+                        </div>
+                      );
+                    })
                   ) : (
-                    classes.map((clsItem, idx) => (
-                      <div
-                        key={idx}
-                        className="flex items-center space-x-1.5 bg-dnd-panel/70 rounded-md px-2 py-0.5 text-xs text-slate-200"
-                      >
-                        <span className="font-normal text-slate-200">{clsItem.className}</span>
-                        {clsItem.subclass ? (
-                          <span className="text-[11px] text-slate-300 font-normal">({clsItem.subclass})</span>
-                        ) : null}
-                        <span className="text-[11px] text-dnd-gold font-normal">Lvl {clsItem.level}</span>
-                      </div>
-                    ))
+                    classes.map((clsItem, idx) => {
+                      const displaySubclass = getDisplaySubclass(clsItem, idx, identity);
+                      return (
+                        <div
+                          key={idx}
+                          className="flex items-center space-x-1.5 bg-dnd-panel/70 rounded-md px-2 py-0.5 text-xs text-slate-200"
+                        >
+                          <span className="font-normal text-slate-200">{clsItem.className}</span>
+                          {displaySubclass ? (
+                            <span className="text-[11px] text-slate-300 font-normal">({displaySubclass})</span>
+                          ) : null}
+                          <span className="text-[11px] text-dnd-gold font-normal">Lvl {clsItem.level}</span>
+                        </div>
+                      );
+                    })
                   )}
                 </div>
 
-                {/* Row 3: Identity Metadata Fields (Race & Subclass on one line) */}
+                {/* Row 3: Identity Metadata Fields (Race & Background on one line) */}
                 <div className="grid grid-cols-2 gap-2 pt-2 border-t border-white/5 text-[11px]">
                   <div>
                     <label htmlFor="sheet-id-race" className="block text-[9px] text-slate-400 mb-0.5">
@@ -797,21 +773,21 @@ function CharacterSheetHeader({
                   </div>
 
                   <div>
-                    <label htmlFor="sheet-id-subclass" className="block text-[9px] text-slate-400 mb-0.5">
-                      Subclass / Tradition
+                    <label htmlFor="sheet-id-background" className="block text-[9px] text-slate-400 mb-0.5">
+                      Background
                     </label>
                     {isEditing ? (
                       <input
-                        id="sheet-id-subclass"
+                        id="sheet-id-background"
                         type="text"
-                        placeholder="e.g. Chronurgy"
-                        value={identity.subclass || ''}
-                        onChange={(e) => handleIdentityChange('subclass', e.target.value)}
+                        placeholder="e.g. Sage"
+                        value={identity.background || ''}
+                        onChange={(e) => handleIdentityChange('background', e.target.value)}
                         className="w-full px-2 py-0.5 rounded-lg bg-dnd-panel/70 text-slate-200 text-xs focus:outline-none focus:ring-1 focus:ring-white/20"
                       />
                     ) : (
                       <div className="w-full px-2 py-0.5 rounded-lg bg-dnd-panel/70 text-slate-200 text-xs truncate min-h-[24px] flex items-center">
-                        {identity.subclass || <span className="text-slate-500 italic">None</span>}
+                        {identity.background || <span className="text-slate-500 italic">None</span>}
                       </div>
                     )}
                   </div>
@@ -1130,27 +1106,6 @@ function CharacterSheetHeader({
                     <div className="bg-dnd-card px-3 pt-2 pb-2.5 shadow-sm rounded-b-lg rounded-t-none">
                       {displayedSubPanel === 'lore' ? (
                         <div key="lore" className="space-y-2 animate-fade-in">
-                          {/* Background Field */}
-                          <div>
-                            <label htmlFor="sheet-id-background" className="block text-[9px] text-slate-400 mb-0.5">
-                              Background
-                            </label>
-                            {isEditing || isEditingLore ? (
-                              <input
-                                id="sheet-id-background"
-                                type="text"
-                                placeholder="e.g. Sage"
-                                value={identity.background || ''}
-                                onChange={(e) => handleIdentityChange('background', e.target.value)}
-                                className="w-full px-2 py-0.5 rounded-lg bg-dnd-panel/70 text-slate-200 text-xs focus:outline-none focus:ring-1 focus:ring-white/20"
-                              />
-                            ) : (
-                              <div className="w-full px-2 py-0.5 rounded-lg bg-dnd-panel/70 text-slate-200 text-xs truncate min-h-[24px] flex items-center">
-                                {identity.background || <span className="text-slate-500 italic">None</span>}
-                              </div>
-                            )}
-                          </div>
-
                           {isEditingLore ? (
                             <div className="space-y-1.5">
                               <SteppedTextarea

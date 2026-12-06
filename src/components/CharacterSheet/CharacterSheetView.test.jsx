@@ -81,7 +81,7 @@ describe('CharacterSheetView', () => {
 
     // Identity metadata (rendered as static text when not editing)
     expect(screen.getByText('Half-Elf')).toBeInTheDocument();
-    expect(screen.getByText('Chronurgy')).toBeInTheDocument();
+    expect(screen.getByText('(Chronurgy)')).toBeInTheDocument();
     expect(screen.getByText('Sage')).toBeInTheDocument();
 
     // Skills Card & Senses

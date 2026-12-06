@@ -320,4 +320,39 @@ describe('characterGenerator', () => {
       expect(char.sheet.trackedResources[0].linkedFeatId).toBe(char.sheet.feats[1].id);
     });
   });
+
+  describe('languages', () => {
+    it('stores chosenLanguages deduplicated with automatic grants on sheet.proficiencies.languages', () => {
+      const char = buildLevel1Character({
+        ruleset: '2024',
+        selectedClass: { name: 'Druid', hitDie: 8 },
+        selectedSpecies: { name: 'Human' },
+        selectedBackground: { name: 'Sage' },
+        chosenLanguages: ['Common', 'Elvish', 'Draconic', 'Elvish'],
+      });
+
+      expect(char.sheet.proficiencies.languages).toEqual([
+        'Common',
+        'Druidic',
+        'Elvish',
+        'Draconic',
+      ]);
+    });
+
+    it('falls back to rules-accurate automatic languages when chosenLanguages is omitted', () => {
+      const char2014 = buildLevel1Character({
+        ruleset: '2014',
+        selectedClass: { name: 'Rogue', hitDie: 8 },
+        selectedSpecies: { name: 'Elf' },
+        selectedSubrace: { name: 'High Elf', subraceName: 'High' },
+        selectedBackground: { name: 'Sage' },
+      });
+
+      expect(char2014.sheet.proficiencies.languages).toEqual([
+        'Common',
+        'Elvish',
+        "Thieves' Cant",
+      ]);
+    });
+  });
 });

@@ -127,13 +127,13 @@ function SlotLevelRow({
                 : `Restore ${getLevelLabel(level)} slot`
             }
             onClick={() => handlePipClick(idx, isAvailable)}
-            className="w-[18px] h-[18px] sm:w-5 sm:h-5 flex items-center justify-center rounded hover:bg-slate-800/80 active:scale-95 flex-shrink-0"
+            className="w-7 h-7 sm:w-5 sm:h-5 flex items-center justify-center rounded hover:bg-slate-800/80 active:scale-95 flex-shrink-0"
             title={`Set ${getLevelLabel(level)} slots to ${idx + 1}`}
           >
             {/* Four-pointed star SVG: follows theme palette stars token */}
             <svg
               viewBox="0 0 24 24"
-              className={`w-3 h-3 sm:w-3.5 sm:h-3.5 transition-colors ${
+              className={`w-3.5 h-3.5 transition-colors ${
                 isAvailable
                   ? 'text-dnd-stars drop-shadow-[0_0_6px_currentColor]'
                   : 'text-slate-600 hover:text-slate-400'

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { filterSpells } from './useSpellFilter';
+import { filterSpells, matchesCastingTime } from './useSpellFilter';
 
 const MOCK_SPELLS = [
   {
@@ -159,5 +159,33 @@ describe('filterSpells', () => {
   it('returns all spells when filters are empty or default', () => {
     const res = filterSpells(MOCK_SPELLS, {});
     expect(res.length).toBe(4);
+  });
+
+  it('filters by castingTime (all, action, bonus, reaction, other)', () => {
+    const timedSpells = [
+      { id: 'fireball', name: 'Fireball', time: '1 action' },
+      { id: 'misty-step', name: 'Misty Step', time: '1 bonus' },
+      { id: 'healing-word', name: 'Healing Word', time: '1 bonus action' },
+      { id: 'shield', name: 'Shield', time: '1 reaction' },
+      { id: 'counterspell', name: 'Counterspell', time: '1 reaction, which you take when you see a creature' },
+      { id: 'find-familiar', name: 'Find Familiar', time: '1 hour' },
+      { id: 'detect-magic', name: 'Detect Magic', time: '10 minute' },
+      { id: 'custom-ritual', name: 'Custom Ritual', time: 'Special' },
+      { id: 'blank-time', name: 'Blank Time' },
+    ];
+
+    expect(filterSpells(timedSpells, { castingTime: 'all' })).toHaveLength(9);
+    expect(filterSpells(timedSpells, { castingTime: 'action' }).map(s => s.id)).toEqual(['fireball']);
+    expect(filterSpells(timedSpells, { castingTime: 'bonus' }).map(s => s.id)).toEqual(['misty-step', 'healing-word']);
+    expect(filterSpells(timedSpells, { castingTime: 'reaction' }).map(s => s.id)).toEqual(['shield', 'counterspell']);
+    expect(filterSpells(timedSpells, { castingTime: 'other' }).map(s => s.id)).toEqual([
+      'find-familiar',
+      'detect-magic',
+      'custom-ritual',
+      'blank-time',
+    ]);
+    expect(matchesCastingTime('1 bonus action', 'action')).toBe(false);
+    expect(matchesCastingTime(undefined, 'other')).toBe(true);
+    expect(matchesCastingTime(undefined, 'all')).toBe(true);
   });
 });

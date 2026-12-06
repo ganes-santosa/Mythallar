@@ -146,7 +146,7 @@ function SpellSlotTracker({
               </button>
 
               {showSlotsHint && (
-                <div className="absolute left-0 top-6 z-30 w-64 p-2.5 rounded-lg bg-dnd-card shadow-xl text-xs text-slate-200 animate-in fade-in ring-1 ring-white/10">
+                <div className="absolute left-0 top-6 z-30 w-64 max-w-[calc(100vw-3rem)] p-2.5 rounded-lg bg-dnd-card shadow-xl text-xs text-slate-200 animate-in fade-in ring-1 ring-white/10">
                   <div className="flex items-center justify-between pb-1 mb-1.5 border-b border-white/5">
                     <span className="font-semibold text-dnd-gold text-[11px]">
                       Caster Level Breakdown
@@ -185,7 +185,7 @@ function SpellSlotTracker({
             </div>
           </div>
 
-          <div className="flex items-center space-x-2 text-xs">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs">
             {/* Edit Max Slots Toggle / Done (Icon-only) */}
             {isEditingMax ? (
               <button
@@ -221,10 +221,10 @@ function SpellSlotTracker({
                 type="button"
                 aria-label="Short Rest"
                 onClick={onShortRest}
-                className="flex items-center px-2 py-0.5 rounded bg-dnd-card hover:bg-dnd-hover text-amber-200/80 hover:text-amber-100 transition-colors font-medium text-xs cursor-pointer"
+                className="flex items-center px-1.5 sm:px-2 py-1 sm:py-0.5 rounded bg-dnd-card hover:bg-dnd-hover text-amber-200/80 hover:text-amber-100 transition-colors font-medium text-[11px] sm:text-xs cursor-pointer whitespace-nowrap"
                 title="Take a Short Rest"
               >
-                <Sun size={12} className="mr-1 text-amber-400" />
+                <Sun size={12} className="mr-1 text-amber-400 shrink-0" />
                 Short Rest
               </button>
             )}
@@ -235,14 +235,14 @@ function SpellSlotTracker({
                 type="button"
                 aria-label={longRestArmed ? 'Click again to confirm Long Rest' : 'Long Rest'}
                 onClick={handleLongRestClick}
-                className={`flex items-center px-2 py-0.5 rounded transition-colors font-medium ${
+                className={`flex items-center px-1.5 sm:px-2 py-1 sm:py-0.5 rounded transition-colors font-medium text-[11px] sm:text-xs whitespace-nowrap ${
                   longRestArmed
                     ? 'text-green-400 bg-green-950/70 ring-1 ring-green-400/70'
                     : 'bg-blue-950/40 hover:bg-blue-900/60 text-blue-300'
                 }`}
                 title={longRestArmed ? 'Click again to confirm Long Rest' : 'Reset all spell slots on Long Rest'}
               >
-                <Moon size={12} className={`mr-1 ${longRestArmed ? 'text-green-400' : 'text-blue-400'}`} />
+                <Moon size={12} className={`mr-1 shrink-0 ${longRestArmed ? 'text-green-400' : 'text-blue-400'}`} />
                 Long Rest
               </button>
             )}
@@ -331,7 +331,7 @@ function SpellSlotTracker({
                 </button>
 
                 {showPactHint && (
-                  <div className="absolute left-0 top-6 z-30 w-56 p-2.5 rounded-lg bg-dnd-card shadow-xl text-xs text-slate-200 animate-in fade-in ring-1 ring-white/10">
+                  <div className="absolute left-0 top-6 z-30 w-56 max-w-[calc(100vw-3rem)] p-2.5 rounded-lg bg-dnd-card shadow-xl text-xs text-slate-200 animate-in fade-in ring-1 ring-white/10">
                     <div className="flex items-center justify-between pb-1 mb-1.5 border-b border-white/5">
                       <span className="font-semibold text-purple-300 text-[11px]">
                         Pact Magic Slots

@@ -1,6 +1,31 @@
 import { useMemo } from 'react';
 
 /**
+ * Matches a spell's casting time string against a filter bucket
+ * ('all' | 'action' | 'bonus' | 'reaction' | 'other').
+ */
+export function matchesCastingTime(time, castingTime = 'all') {
+  if (!castingTime || castingTime === 'all') return true;
+  const normalized = (time || '').trim().toLowerCase();
+  const isBonus = normalized.includes('bonus');
+  const isReaction = normalized.includes('reaction');
+  const isAction = normalized.includes('action') && !isBonus && !isReaction;
+
+  switch (castingTime) {
+    case 'action':
+      return isAction;
+    case 'bonus':
+      return isBonus;
+    case 'reaction':
+      return isReaction;
+    case 'other':
+      return !isAction && !isBonus && !isReaction;
+    default:
+      return true;
+  }
+}
+
+/**
  * Pure filter function used by the hook and testable directly.
  */
 export function filterSpells(spells = [], filters = {}) {
@@ -9,6 +34,7 @@ export function filterSpells(spells = [], filters = {}) {
     level,
     school,
     className,
+    castingTime = 'all',
     concentration,
     ritual,
     compV,
@@ -84,6 +110,11 @@ export function filterSpells(spells = [], filters = {}) {
       if (!Array.isArray(spell.classes) || !spell.classes.some((c) => c.toLowerCase() === className.toLowerCase())) {
         return false;
       }
+    }
+
+    // 4b. Casting Time
+    if (!matchesCastingTime(spell.time, castingTime)) {
+      return false;
     }
 
     // 5. Concentration
