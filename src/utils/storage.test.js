@@ -14,6 +14,8 @@ import {
   saveDeletedId,
   removeDeletedId,
   isDeletedId,
+  normalizeItems,
+  normalizeWeaponBlock,
 } from './storage';
 
 describe('storage', () => {
@@ -46,11 +48,100 @@ describe('storage', () => {
     expect(char.sheet.vitals.hpMaxBuff).toBe(0);
     expect(char.sheet.proficiencies.languages).toEqual(['Common']);
     expect(char.sheet.identity.race).toBe('');
-    expect(char.sheet.weaponMasteries).toEqual([]);
+    expect(char.sheet.weaponMastery).toEqual({ kinds: [], maxOverride: null });
+    expect(char.sheet.weaponsPanel).toEqual({ hideUnequipped: false });
+    expect(char.sheet).not.toHaveProperty('weaponMasteries');
     expect(char.sheet.notes).toEqual([]);
   });
 
-  it('normalizes missing weaponMasteries and vitals.speedNotes while preserving existing values on load', () => {
+  describe('weapon items', () => {
+    it('normalizes weapon blocks with defaults and defaults equipped to true', () => {
+      const items = normalizeItems([
+        { id: 'i1', name: 'Rapier', category: 'gear', quantity: 1, weapon: { kind: 'Rapier', damage: '1d8', properties: ['finesse'], mastery: 'vex' } },
+      ]);
+      expect(items[0].equipped).toBe(true);
+      expect(items[0].weapon).toEqual({
+        baseItem: null,
+        kind: 'Rapier',
+        category: 'simple',
+        attackType: 'melee',
+        damage: '1d8',
+        versatileDamage: '',
+        damageType: 'bludgeoning',
+        range: null,
+        properties: ['finesse'],
+        mastery: 'vex',
+        magicBonus: 0,
+        ability: 'auto',
+        proficient: 'auto',
+        miscToHit: 0,
+        miscDamage: 0,
+        save: null,
+      });
+    });
+
+    it('keeps an explicit unequipped state and clamps magic bonus', () => {
+      const [item] = normalizeItems([
+        { id: 'i1', name: 'Dagger', equipped: false, weapon: { baseItem: 'Dagger', magicBonus: 9, range: { normal: 20, long: 60 } } },
+      ]);
+      expect(item.equipped).toBe(false);
+      expect(item.weapon.kind).toBe('Dagger');
+      expect(item.weapon.magicBonus).toBe(3);
+      expect(item.weapon.range).toEqual({ normal: 20, long: 60 });
+    });
+
+    it('leaves non-weapon items untouched and drops invalid weapon values', () => {
+      const rope = { id: 'i2', name: 'Rope', category: 'gear', quantity: 1 };
+      const [cleanRope, broken] = normalizeItems([rope, { id: 'i3', name: 'Stick', weapon: 'yes', equipped: true }]);
+      expect(cleanRope).toEqual(rope);
+      expect(broken).toEqual({ id: 'i3', name: 'Stick' });
+      expect(normalizeWeaponBlock(null)).toBeNull();
+      expect(normalizeItems(undefined)).toEqual([]);
+    });
+  });
+
+  it('loads weapon fields: items, weaponMastery, weaponsPanel and ruleset, and drops weaponMasteries', () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      profiles: [
+        {
+          id: 'char_old',
+          name: 'Old Hero',
+          className: 'Fighter',
+          level: 2,
+          sheet: { items: [{ id: 'i1', name: 'Rope', quantity: 1 }] },
+        },
+        {
+          id: 'char_new',
+          name: 'New Hero',
+          className: 'Fighter',
+          level: 2,
+          sheet: {
+            ruleset: '2024',
+            items: [{ id: 'i2', name: 'Rapier', weapon: { kind: 'Rapier' } }],
+            weaponMastery: { kinds: ['Rapier', 'rapier', '', 'Longbow'], maxOverride: 2.7 },
+            weaponsPanel: { hideUnequipped: true },
+            weaponMasteries: [{ id: 'wm_1', name: 'Nick' }],
+          },
+        },
+      ],
+      activeId: 'char_old',
+    }));
+
+    const [oldChar, newChar] = loadCharacterProfiles().profiles;
+    expect(oldChar.sheet.items).toEqual([{ id: 'i1', name: 'Rope', quantity: 1 }]);
+    expect(oldChar.sheet.weaponMastery).toEqual({ kinds: [], maxOverride: null });
+    expect(oldChar.sheet.weaponsPanel).toEqual({ hideUnequipped: false });
+    expect(oldChar.sheet).not.toHaveProperty('ruleset');
+
+    expect(newChar.sheet.ruleset).toBe('2024');
+    expect(newChar.sheet.items[0].equipped).toBe(true);
+    expect(newChar.sheet.items[0].weapon.kind).toBe('Rapier');
+    expect(newChar.sheet.weaponMastery).toEqual({ kinds: ['Rapier', 'Longbow'], maxOverride: 2 });
+    expect(newChar.sheet.weaponsPanel).toEqual({ hideUnequipped: true });
+    expect(newChar.sheet).not.toHaveProperty('weaponMasteries');
+  });
+
+  it('normalizes missing vitals.speedNotes while preserving existing values on load', () => {
     const profileMissing = {
       id: 'char_old',
       name: 'Old Hero',
@@ -72,9 +163,6 @@ describe('storage', () => {
           speeds: { walk: 30, fly: 30 },
           speedNotes: { fly: 'Cannot wear heavy armor.' },
         },
-        weaponMasteries: [
-          { id: 'wm_1', name: 'Nick', weapons: 'Scimitar', note: 'Light property attack', color: 'amber' },
-        ],
       },
     };
 
@@ -84,12 +172,7 @@ describe('storage', () => {
     }));
 
     const loaded = loadCharacterProfiles();
-    expect(loaded.profiles[0].sheet.weaponMasteries).toEqual([]);
     expect(loaded.profiles[0].sheet.vitals.speedNotes).toEqual({});
-
-    expect(loaded.profiles[1].sheet.weaponMasteries).toEqual([
-      { id: 'wm_1', name: 'Nick', weapons: 'Scimitar', note: 'Light property attack', color: 'amber' },
-    ]);
     expect(loaded.profiles[1].sheet.vitals.speedNotes).toEqual({
       fly: 'Cannot wear heavy armor.',
     });

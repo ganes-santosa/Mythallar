@@ -94,7 +94,7 @@ describe('characterGenerator', () => {
 
     // Features & Background Feature routing
     expect(char.sheet.featuresNotes).toBe('');
-    expect(char.sheet.weaponMasteries).toEqual([]);
+    expect(char.sheet).not.toHaveProperty('weaponMasteries');
     expect(char.sheet.notes).toHaveLength(1);
     expect(char.sheet.notes[0].title).toBe('Military Rank');
     expect(char.sheet.notes[0].content).toContain('Soldiers recognize your authority');

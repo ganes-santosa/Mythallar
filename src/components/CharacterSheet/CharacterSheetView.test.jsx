@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import CharacterSheetView from './CharacterSheetView';
 
@@ -388,60 +388,5 @@ describe('CharacterSheetView', () => {
     // Done button closes edit mode
     fireEvent.click(doneBtn);
     expect(screen.getByRole('button', { name: 'Edit simulacrum vitals' })).toBeInTheDocument();
-  });
-
-  it('passes sheet.weaponMasteries to ResourcesCard and updates sheet.weaponMasteries when a mastery is added or updated', () => {
-    const handleUpdate = vi.fn();
-    const charWithMasteries = {
-      ...mockCharacter,
-      sheet: {
-        ...mockCharacter.sheet,
-        weaponMasteries: [
-          { id: 'wm_1', name: 'Vex', weapons: 'Rapier', note: 'Advantage on next attack.', color: 'none' },
-        ],
-      },
-    };
-
-    render(<CharacterSheetView character={charWithMasteries} onUpdateCharacter={handleUpdate} />);
-
-    expect(screen.getByText('Weapon Masteries:')).toBeInTheDocument();
-    expect(screen.getByText('Vex')).toBeInTheDocument();
-    expect(screen.getByText('Rapier')).toBeInTheDocument();
-
-    // Add Nick mastery
-    const masterySection = screen.getByTestId('weapon-masteries-subdivision');
-    const addMasteryBtn = within(masterySection).getByRole('button', { name: /^\+ Add$/i });
-    fireEvent.click(addMasteryBtn);
-
-    fireEvent.change(screen.getByLabelText('Mastery Preset'), { target: { value: 'nick' } });
-    fireEvent.change(screen.getByLabelText('Weapons (Optional)'), { target: { value: 'Scimitar' } });
-    fireEvent.click(screen.getByRole('button', { name: /^Save Mastery$/i }));
-
-    expect(handleUpdate).toHaveBeenCalledWith(
-      expect.objectContaining({
-        sheet: expect.objectContaining({
-          weaponMasteries: [
-            expect.objectContaining({ id: 'wm_1', name: 'Vex', weapons: 'Rapier' }),
-            expect.objectContaining({ name: 'Nick', weapons: 'Scimitar' }),
-          ],
-        }),
-      })
-    );
-
-    // Edit Vex mastery
-    fireEvent.click(screen.getByTestId('mastery-chip-wm_1'));
-    fireEvent.click(screen.getByLabelText('Edit Vex'));
-    fireEvent.change(screen.getByLabelText('Weapons (Optional)'), { target: { value: 'Rapier, Shortbow' } });
-    fireEvent.click(screen.getByRole('button', { name: /^Update Mastery$/i }));
-
-    expect(handleUpdate).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        sheet: expect.objectContaining({
-          weaponMasteries: expect.arrayContaining([
-            expect.objectContaining({ id: 'wm_1', name: 'Vex', weapons: 'Rapier, Shortbow' }),
-          ]),
-        }),
-      })
-    );
   });
 });

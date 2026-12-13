@@ -363,7 +363,6 @@ export function buildLevel1Character({
       trackedResources,
       featuresNotes,
       feats,
-      weaponMasteries: [],
       currency: { cp: 0, sp: 0, ep: 0, gp: startingGold, pp: 0 },
       items,
       notes,

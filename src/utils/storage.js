@@ -1,11 +1,82 @@
 import { getClassHitDie } from './dndCalculations';
-import { normalizeWeaponMasteries } from './weaponMasteries';
 
 export const STORAGE_KEY = 'dnd_spellbook_data';
 export const HOMEBREW_SPELLS_KEY = 'dnd_homebrew_spells';
 export const LEGACY_CUSTOM_SPELLS_KEY = 'dnd_custom_spells';
 export const SETTINGS_KEY = 'dnd_spellbook_settings';
 export const DELETED_IDS_STORAGE_KEY = 'mythallar_deleted_ids_v1';
+
+const ABILITY_IDS = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
+const toInt = (value, fallback = 0) => {
+  const n = Math.trunc(Number(value));
+  return Number.isFinite(n) ? n : fallback;
+};
+const toText = (value) => (typeof value === 'string' ? value : '');
+
+/**
+ * Normalizes an inventory item's optional weapon block, filling defaults.
+ * Returns null for anything that isn't a weapon object.
+ */
+export function normalizeWeaponBlock(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const baseItem = toText(raw.baseItem).trim() || null;
+  const range = raw.range && typeof raw.range === 'object' && Number(raw.range.normal) > 0
+    ? { normal: toInt(raw.range.normal), long: Math.max(0, toInt(raw.range.long)) }
+    : null;
+  const save = raw.save && typeof raw.save === 'object' && ABILITY_IDS.includes(raw.save.ability)
+    ? { ability: raw.save.ability }
+    : null;
+
+  return {
+    baseItem,
+    kind: toText(raw.kind).trim() || baseItem || '',
+    category: ['simple', 'martial', 'improvised'].includes(raw.category) ? raw.category : 'simple',
+    attackType: raw.attackType === 'ranged' ? 'ranged' : 'melee',
+    damage: toText(raw.damage),
+    versatileDamage: toText(raw.versatileDamage),
+    damageType: toText(raw.damageType) || 'bludgeoning',
+    range,
+    properties: Array.isArray(raw.properties) ? raw.properties.filter((p) => typeof p === 'string') : [],
+    mastery: toText(raw.mastery) || null,
+    magicBonus: Math.max(0, Math.min(3, toInt(raw.magicBonus))),
+    ability: ABILITY_IDS.includes(raw.ability) ? raw.ability : 'auto',
+    proficient: ['yes', 'no'].includes(raw.proficient) ? raw.proficient : 'auto',
+    miscToHit: toInt(raw.miscToHit),
+    miscDamage: toInt(raw.miscDamage),
+    save,
+  };
+}
+
+/**
+ * Normalizes inventory items: weapon items get a full weapon block and an
+ * equipped flag (default true); other items are returned unchanged.
+ */
+export function normalizeItems(items) {
+  if (!Array.isArray(items)) return [];
+  return items.map((item) => {
+    if (!item || typeof item !== 'object' || !('weapon' in item)) return item;
+    const { weapon: rawWeapon, equipped, ...rest } = item;
+    const weapon = normalizeWeaponBlock(rawWeapon);
+    if (!weapon) return rest;
+    return { ...rest, weapon, equipped: equipped !== false };
+  });
+}
+
+function normalizeWeaponMastery(raw) {
+  const kinds = [];
+  const seen = new Set();
+  for (const kind of Array.isArray(raw?.kinds) ? raw.kinds : []) {
+    const trimmed = toText(kind).trim();
+    if (!trimmed || seen.has(trimmed.toLowerCase())) continue;
+    seen.add(trimmed.toLowerCase());
+    kinds.push(trimmed);
+  }
+  const override = raw?.maxOverride;
+  const maxOverride = typeof override === 'number' && Number.isFinite(override) && override >= 0
+    ? Math.trunc(override)
+    : null;
+  return { kinds, maxOverride };
+}
 
 /**
  * Normalizes vitals movement speeds supporting both legacy numeric speed
@@ -351,7 +422,8 @@ export function createDefaultSheet(className = 'Wizard') {
     trackedResources: [],
     featuresNotes: '',
     feats: [],
-    weaponMasteries: [],
+    weaponMastery: { kinds: [], maxOverride: null },
+    weaponsPanel: { hideUnequipped: false },
     currency: { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 },
     items: [],
     maxAttunement: 3,
@@ -406,11 +478,16 @@ export function loadCharacterProfiles() {
           sheet: defaultSheet,
         };
       }
+      // weaponMasteries was an unreleased pre-3.3.0 field; mastery now lives in weaponMastery.
+      const { weaponMasteries: _droppedMasteries, ...savedSheet } = p.sheet;
       return {
         ...p,
         sheet: {
           ...defaultSheet,
-          ...p.sheet,
+          ...savedSheet,
+          items: normalizeItems(p.sheet.items),
+          weaponMastery: normalizeWeaponMastery(p.sheet.weaponMastery),
+          weaponsPanel: { hideUnequipped: p.sheet.weaponsPanel?.hideUnequipped === true },
           vitals: {
             ...defaultSheet.vitals,
             ...(p.sheet.vitals || {}),
@@ -432,7 +509,6 @@ export function loadCharacterProfiles() {
             bonuses: { ...defaultSheet.senses.bonuses, ...(p.sheet.senses?.bonuses || {}) },
           },
           proficiencies: { ...defaultSheet.proficiencies, ...(p.sheet.proficiencies || {}) },
-          weaponMasteries: normalizeWeaponMasteries(p.sheet.weaponMasteries),
           currency: { ...defaultSheet.currency, ...(p.sheet.currency || {}) },
           identity: { ...defaultSheet.identity, ...(p.sheet.identity || {}) },
         },
