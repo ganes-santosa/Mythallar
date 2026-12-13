@@ -7,6 +7,8 @@ import useItemFormState from '../Items/useItemFormState';
 import { getColorConfig } from '../Items/itemConfig';
 import { WeaponEquipButton, WeaponStatsLine, getWeaponIcon } from '../Items/WeaponDetailExtras';
 import useAccordionMount from '../../hooks/useAccordionMount';
+import useFlipList from '../../hooks/useFlipList';
+import Expandable from '../Common/Expandable';
 import useAutoScrollOnExpand from '../../hooks/useAutoScrollOnExpand';
 import { getCharacterClasses, getTotalCharacterLevel } from '../../utils/spellSlots';
 import { findStandardMastery } from '../../utils/weaponMasteries';
@@ -129,7 +131,7 @@ function MasteryBadge({ itemId, mastery, isMastered }) {
   );
 }
 
-function WeaponRow({ item, attack, isViewing, isMasteryMode, showMastery, isMastered, onActivate, onToggleEquip }) {
+function WeaponRow({ rowRef, item, attack, isViewing, isMasteryMode, showMastery, isMastered, onActivate, onToggleEquip }) {
   const weapon = item.weapon;
   const colorCfg = getColorConfig(item.color || item.rarity);
   const isEquipped = item.equipped !== false;
@@ -143,6 +145,7 @@ function WeaponRow({ item, attack, isViewing, isMasteryMode, showMastery, isMast
 
   return (
     <div
+      ref={rowRef}
       role="button"
       tabIndex={isClickable ? 0 : -1}
       aria-label={isMasteryMode ? `Toggle Mastery for ${item.name}` : `View ${item.name}`}
@@ -251,9 +254,10 @@ function AttackCells({ attack }) {
   );
 }
 
-function UnarmedStrikeRow({ attack }) {
+function UnarmedStrikeRow({ rowRef, attack }) {
   return (
     <div
+      ref={rowRef}
       data-testid="weapon-row-unarmed"
       className={`relative ${GRID_COLS} ${ROW_PADDING} rounded-lg text-xs select-none shadow-sm bg-dnd-card`}
     >
@@ -316,6 +320,7 @@ export default function WeaponsCard({ character, onUpdateCharacter }) {
   const [isMasteryMode, setIsMasteryMode] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
   const [viewingItemId, setViewingItemId] = useState(null);
+  const { containerRef: rowsRef, register: registerRow } = useFlipList();
 
   const updateSheet = (patch) => {
     onUpdateCharacter?.({ ...character, sheet: { ...sheet, ...patch } });
@@ -478,13 +483,13 @@ export default function WeaponsCard({ character, onUpdateCharacter }) {
       }
     >
       <div className="space-y-1.5">
-        {isMasteryMode && (
-          <p className="text-[11px] text-slate-500 italic px-0.5 animate-fadeIn">
+        <Expandable open={isMasteryMode}>
+          <p className="text-[11px] text-slate-500 italic px-0.5">
             Click any weapon below to master or unmaster its kind.
           </p>
-        )}
+        </Expandable>
 
-        {isAdding && !editingItemId && (
+        <Expandable open={isAdding && !editingItemId} className="-mx-0.5 -mb-0.5" innerClassName="p-0.5">
           <ItemForm
             {...itemForm.formProps}
             canMasterWeapons={showMastery}
@@ -493,7 +498,7 @@ export default function WeaponsCard({ character, onUpdateCharacter }) {
             onSubmit={handleSave}
             onCancel={closeForm}
           />
-        )}
+        </Expandable>
 
         <WeaponDetailPanel
           viewingItem={isMasteryMode ? null : viewingItem}
@@ -530,7 +535,7 @@ export default function WeaponsCard({ character, onUpdateCharacter }) {
         </div>
 
         {weaponItems.length === 0 && (
-          <div className="flex items-center gap-2 px-0.5">
+          <div className="flex items-center gap-2 px-0.5 animate-fadeIn">
             <p className="text-[10px] text-slate-500 italic">No weapons in inventory</p>
             <button
               type="button"
@@ -544,7 +549,7 @@ export default function WeaponsCard({ character, onUpdateCharacter }) {
         )}
 
         {allHidden && (
-          <div className="flex items-center gap-2 px-0.5">
+          <div className="flex items-center gap-2 px-0.5 animate-fadeIn">
             <p className="text-[10px] text-slate-500 italic">All weapons are unequipped</p>
             <button
               type="button"
@@ -556,9 +561,12 @@ export default function WeaponsCard({ character, onUpdateCharacter }) {
           </div>
         )}
 
+        {/* Rows slide to their new place when equipping or renaming reorders them */}
+        <div ref={rowsRef} className="relative space-y-1.5">
         {visibleWeapons.map((item) => (
           <WeaponRow
             key={item.id}
+            rowRef={registerRow(item.id)}
             item={item}
             attack={computeWeaponAttack(item, sheet, totalLevel)}
             isViewing={!isMasteryMode && viewingItemId === item.id}
@@ -570,7 +578,8 @@ export default function WeaponsCard({ character, onUpdateCharacter }) {
           />
         ))}
 
-        <UnarmedStrikeRow attack={unarmed} />
+        <UnarmedStrikeRow rowRef={registerRow('__unarmed')} attack={unarmed} />
+        </div>
       </div>
     </AccordionSection>
   );

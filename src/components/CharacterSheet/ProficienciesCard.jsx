@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { Shield, Sword, Wrench, Languages, X, Link2 } from 'lucide-react';
 import useClickOutside from '../../hooks/useClickOutside';
 import SuggestionInput from '../Common/SuggestionInput';
+import Expandable from '../Common/Expandable';
+import useFlipList from '../../hooks/useFlipList';
 import { loadItemsCatalogue } from '../../utils/itemsCatalogue';
 import { buildProficiencySuggestions, filterProficiencySuggestions } from '../../utils/proficiencySuggestions';
 import { getFeatWeaponProficiencies } from '../../utils/weaponProficiency';
@@ -62,6 +64,7 @@ function ProficiencyCategoryCard({
     [newVal, suggestions, items, granted]
   );
   const isEmpty = items.length === 0 && granted.length === 0;
+  const { containerRef: chipsRef, register: registerChip } = useFlipList();
 
   return (
     <div
@@ -92,7 +95,7 @@ function ProficiencyCategoryCard({
         )}
       </div>
 
-      {isEditing && isAdding && (
+      <Expandable open={Boolean(isEditing && isAdding)} className="-mx-0.5 -mb-0.5" innerClassName="px-0.5 pb-0.5">
         <form
           noValidate
           onSubmit={handleSubmit}
@@ -127,15 +130,17 @@ function ProficiencyCategoryCard({
             Cancel
           </button>
         </form>
-      )}
+      </Expandable>
 
-      <div className="flex flex-wrap gap-1 min-h-[22px]">
+      {/* Chips slide aside and fade in as entries are added or removed */}
+      <div ref={chipsRef} className="relative flex flex-wrap gap-1 min-h-[22px]">
         {isEmpty && !isAdding && (
           <span className="text-[10px] text-slate-500 italic">None</span>
         )}
         {items.map((item) => (
           <span
             key={item}
+            ref={registerChip(item)}
             className="group inline-flex items-center px-2 py-0.5 rounded-md bg-dnd-panel/70 text-[11px] text-slate-300"
           >
             <span>{item}</span>
@@ -155,6 +160,7 @@ function ProficiencyCategoryCard({
         {granted.map(({ entry, source }) => (
           <span
             key={`granted-${entry}`}
+            ref={registerChip(`granted:${entry}`)}
             data-testid="granted-proficiency"
             title={`From ${source}`}
             className="inline-flex items-center px-2 py-0.5 rounded-md bg-dnd-panel/70 text-[11px] text-slate-300"

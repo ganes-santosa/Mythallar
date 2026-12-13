@@ -6,6 +6,7 @@ import SuggestionInput from '../Common/SuggestionInput';
 import FloatingLayer, { DROPDOWN_SURFACE_CLASS } from '../Common/FloatingLayer';
 import { ITEM_COLORS, getColorConfig } from './itemConfig';
 import WeaponFields from './WeaponFields';
+import Expandable from '../Common/Expandable';
 
 export function ColorDropdown({
   color,
@@ -328,20 +329,23 @@ export default function ItemForm({
         )}
       </div>
 
-      {/* Weapon stats: more fields of the same item, shown while it is a weapon */}
-      {weapon && (
-        <WeaponFields
-          key={editingItemId || 'new'}
-          idPrefix={idPrefix}
-          weapon={weapon}
-          updateWeapon={updateWeapon}
-          weaponCatalogue={weaponCatalogue}
-          pickBaseWeapon={pickBaseWeapon}
-          requiresBaseWeapon={requiresBaseWeapon}
-          weaponBaseError={weaponBaseError}
-          canMasterWeapons={canMasterWeapons}
-        />
-      )}
+      {/* Weapon stats: more fields of the same item, shown while it is a weapon.
+          The -m/p pair keeps focus rings visible inside the clipped, animating box. */}
+      <Expandable open={Boolean(weapon)} className="-mx-0.5 -mb-0.5" innerClassName="px-0.5 pb-0.5">
+        {weapon && (
+          <WeaponFields
+            key={editingItemId || 'new'}
+            idPrefix={idPrefix}
+            weapon={weapon}
+            updateWeapon={updateWeapon}
+            weaponCatalogue={weaponCatalogue}
+            pickBaseWeapon={pickBaseWeapon}
+            requiresBaseWeapon={requiresBaseWeapon}
+            weaponBaseError={weaponBaseError}
+            canMasterWeapons={canMasterWeapons}
+          />
+        )}
+      </Expandable>
 
       {/* Description / Notes */}
       <div className={weapon ? 'pt-2 border-t border-white/5' : ''}>

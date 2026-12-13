@@ -1,6 +1,8 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { X, ChevronDown } from 'lucide-react';
 import SuggestionInput from '../Common/SuggestionInput';
+import Expandable from '../Common/Expandable';
+import useFlipList from '../../hooks/useFlipList';
 import { matchItemSuggestions } from '../../utils/itemsCatalogue';
 import { WEAPON_PROPERTIES, DAMAGE_TYPES } from '../../utils/weaponCatalogue';
 import { STANDARD_WEAPON_MASTERIES } from '../../utils/weaponMasteries';
@@ -75,6 +77,9 @@ export default function WeaponFields({
     () => matchItemSuggestions(baseQuery, weaponCatalogue, 8),
     [baseQuery, weaponCatalogue]
   );
+
+  // Property pills slide aside and fade in as they're added or removed.
+  const { containerRef: propertiesRef, register: registerProperty } = useFlipList();
 
   if (!weapon) return null;
 
@@ -245,12 +250,13 @@ export default function WeaponFields({
               {/* Properties: only the ones the weapon has, plus a picker */}
               <div>
                 <span className={labelClass}>Properties</span>
-                <div className="flex flex-wrap items-center gap-1">
+                <div ref={propertiesRef} className="relative flex flex-wrap items-center gap-1">
                   {properties.map((id) => {
                     const label = PROPERTY_OPTIONS.find((p) => p.id === id)?.label || id;
                     return (
                       <button
                         key={id}
+                        ref={registerProperty(id)}
                         type="button"
                         aria-label={`Remove ${label}`}
                         title={`Remove ${label}`}
@@ -264,6 +270,7 @@ export default function WeaponFields({
                   })}
                   {availableProperties.length > 0 && (
                     <select
+                      ref={registerProperty('__add')}
                       aria-label="Add Property"
                       value=""
                       onChange={(e) => {
@@ -296,8 +303,8 @@ export default function WeaponFields({
                   {!showAdjustments && hint && <span className="text-dnd-gold font-normal">{hint}</span>}
                 </button>
 
-                {showAdjustments && (
-                  <div className="flex flex-wrap items-start gap-2 mt-1.5 animate-fadeIn">
+                <Expandable open={showAdjustments} className="-mx-0.5" innerClassName="px-0.5 pb-0.5">
+                  <div className="flex flex-wrap items-start gap-2 mt-1.5">
                     <div className="w-14 shrink-0">
                       <label htmlFor={`${idPrefix}-wpn-bonus`} className={labelClass}>Bonus</label>
                       <select
@@ -380,7 +387,7 @@ export default function WeaponFields({
                       />
                     </div>
                   </div>
-                )}
+                </Expandable>
               </div>
     </div>
   );

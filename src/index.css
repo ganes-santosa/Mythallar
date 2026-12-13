@@ -291,6 +291,59 @@ textarea {
   contain: layout paint;
 }
 
+/* Fade-ins. animate-fadeIn and animate-in/fade-in/slide-in-from-top-2 are used across
+   the app (hints, filters, popovers, modals) but had no keyframes, so they never ran. */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes enterFade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes enterSlideFromTop {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5rem);
+  }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 200ms ease-out both;
+}
+
+.animate-in {
+  animation-duration: 200ms;
+  animation-timing-function: ease-out;
+  animation-fill-mode: both;
+}
+
+.animate-in.fade-in {
+  animation-name: enterFade;
+}
+
+.animate-in.fade-in.slide-in-from-top-2 {
+  animation-name: enterSlideFromTop;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fadeIn,
+  .animate-in,
+  .animate-accordion-down,
+  .animate-accordion-up {
+    animation-duration: 1ms;
+  }
+}
+
 .catalog-spell-card {
   content-visibility: auto;
   contain-intrinsic-size: auto 54px;

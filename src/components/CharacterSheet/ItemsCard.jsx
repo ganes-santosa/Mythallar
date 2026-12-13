@@ -14,6 +14,8 @@ import useTwoClickConfirm from '../../hooks/useTwoClickConfirm';
 import { normalizeIntegerDraft } from '../../hooks/useNumericDraft';
 import useAutoScrollOnExpand from '../../hooks/useAutoScrollOnExpand';
 import useAccordionMount from '../../hooks/useAccordionMount';
+import useFlipList from '../../hooks/useFlipList';
+import Expandable from '../Common/Expandable';
 import ItemForm from '../Items/ItemForm';
 import ItemDetailViewer from '../Items/ItemDetailViewer';
 import useItemFormState from '../Items/useItemFormState';
@@ -450,6 +452,8 @@ export default function ItemsCard({
   const addFormRef = useAutoScrollOnExpand(Boolean(isAdding && !editingItemId));
   const editFormRef = useAutoScrollOnExpand(Boolean(editingItemId));
   const filtersRef = useAutoScrollOnExpand(Boolean(showFilters));
+  // Chips and category headers slide when items are added, removed, filtered or move category.
+  const { containerRef: inventoryRef, register: registerEntry } = useFlipList();
 
   const toggleAttune = (itemId) => {
     const updated = safeItems.map((item) => {
@@ -668,14 +672,14 @@ export default function ItemsCard({
       )}
 
       {/* Attunement Mode Subtle Tip */}
-      {isAttuneMode && (
-        <p className="text-[11px] text-slate-500 italic px-0.5 animate-fadeIn">
+      <Expandable open={isAttuneMode}>
+        <p className="text-[11px] text-slate-500 italic px-0.5">
           Click any attunable item chip below to attune or unattune.
         </p>
-      )}
+      </Expandable>
 
       {/* Inline Add Item Form (New items only) */}
-      {isAdding && !editingItemId && (
+      <Expandable open={Boolean(isAdding && !editingItemId)} className="-mx-0.5 -mb-0.5" innerClassName="p-0.5">
         <ItemForm
           {...itemForm.formProps}
           canMasterWeapons={canMasterWeapons}
@@ -684,11 +688,11 @@ export default function ItemsCard({
           onSubmit={handleSaveItem}
           onCancel={handleCancel}
         />
-      )}
+      </Expandable>
 
       {/* Expandable Items Filter Accordion */}
-      {showFilters && (
-        <div ref={filtersRef} className="flex flex-wrap items-center justify-between gap-1.5 text-xs py-1 px-1.5 rounded-lg bg-dnd-card shadow-sm animate-fadeIn">
+      <Expandable open={Boolean(showFilters)} className="-mx-0.5 -mb-0.5" innerClassName="p-0.5">
+        <div ref={filtersRef} className="flex flex-wrap items-center justify-between gap-1.5 text-xs py-1 px-1.5 rounded-lg bg-dnd-card shadow-sm">
           {/* Category Filters */}
           <div className="flex items-center gap-1">
             <button
@@ -779,10 +783,10 @@ export default function ItemsCard({
             })}
           </div>
         </div>
-      )}
+      </Expandable>
 
       {/* Items Inventory List */}
-      <div className="space-y-2.5 min-h-[22px]">
+      <div ref={inventoryRef} className="relative space-y-2.5 min-h-[22px]">
         {/* Currency Category */}
         {isCurrencyVisible && (
           <CurrencyTracker currency={currency} onUpdateCurrency={onUpdateCurrency} />
@@ -825,7 +829,10 @@ export default function ItemsCard({
               className={`space-y-1.5 ${(isCurrencyVisible || groupIdx > 0) ? 'pt-1.5 border-t border-white/5' : ''}`}
             >
               {/* Category Header */}
-              <div className="flex items-center justify-between text-xs px-1 text-slate-400 font-medium">
+              <div
+                ref={registerEntry(`group:${group.category}`)}
+                className="flex items-center justify-between text-xs px-1 text-slate-400 font-medium"
+              >
                 <div className="flex items-center space-x-1.5">
                   <CategoryIcon size={12} className="text-dnd-gold opacity-90" />
                   <span className="text-[11px] font-semibold text-slate-300 tracking-wide">
@@ -870,6 +877,7 @@ export default function ItemsCard({
                   return (
                     <div
                       key={item.id}
+                      ref={registerEntry(item.id)}
                       role="button"
                       tabIndex={0}
                       aria-label={`View ${item.name}`}

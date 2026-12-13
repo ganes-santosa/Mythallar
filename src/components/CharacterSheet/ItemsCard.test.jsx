@@ -540,8 +540,10 @@ describe('ItemsCard', () => {
       const wrapper = screen.getByTestId('item-viewer-wrapper');
       expect(wrapper.className).toContain('animate-accordion-down');
 
-      // Card element has animated height transition
-      expect(viewer.className).toContain('transition-[height]');
+      // The card sits in a SmoothSize box that animates its height between items
+      const sizer = viewer.parentElement;
+      expect(sizer).toHaveClass('p-0.5', 'pb-2');
+      expect(sizer.parentElement).toHaveClass('overflow-hidden');
       expect(viewer.style.height).toBe('142px'); // 64px header/paddings + 4 lines * 19.5px
 
       // Header does not have redundant color dot

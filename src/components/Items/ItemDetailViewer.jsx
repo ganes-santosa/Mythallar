@@ -4,6 +4,7 @@ import useTwoClickConfirm from '../../hooks/useTwoClickConfirm';
 import ItemForm, { estimateLinesFromText, getLineBucket } from './ItemForm';
 import { getColorConfig, getCategoryConfig } from './itemConfig';
 import { getWeaponIcon } from './WeaponDetailExtras';
+import SmoothSize from '../Common/SmoothSize';
 
 function ItemViewerDeleteButton({ itemName, onDelete }) {
   const { armed, handleClick } = useTwoClickConfirm(onDelete);
@@ -46,19 +47,45 @@ export default function ItemDetailViewer({
 }) {
   if (!viewingItem) return null;
 
-  if (isEditing && editFormProps) {
-    return (
-      <div
-        data-testid="item-viewer-wrapper"
-        className={isClosing ? 'animate-accordion-up' : 'animate-accordion-down'}
-      >
-        <div className="overflow-hidden p-0.5 pb-2">
-          <ItemForm {...editFormProps} />
-        </div>
-      </div>
-    );
-  }
+  const showForm = Boolean(isEditing && editFormProps);
+  // Any change that resizes the card: another item, view/edit, notes or weapon stats.
+  const sizeKey = [
+    viewingItem.id,
+    showForm ? 'edit' : 'view',
+    viewingItem.note || viewingItem.description || '',
+    viewingItem.quantity,
+    viewingItem.weapon ? JSON.stringify(viewingItem.weapon) : '',
+  ];
 
+  return (
+    <div
+      data-testid="item-viewer-wrapper"
+      className={isClosing ? 'animate-accordion-up' : 'animate-accordion-down'}
+    >
+      <div className="overflow-hidden">
+        {/* Padding sits inside so rings aren't clipped while the height animates */}
+        <SmoothSize watchKey={sizeKey} className="p-0.5 pb-2">
+          {showForm ? (
+            <ItemForm {...editFormProps} />
+          ) : (
+            <ItemViewerCard
+              viewingItem={viewingItem}
+              onClose={onClose}
+              onStartEdit={onStartEdit}
+              onToggleAttune={onToggleAttune}
+              onDelete={onDelete}
+              extraActions={extraActions}
+            >
+              {children}
+            </ItemViewerCard>
+          )}
+        </SmoothSize>
+      </div>
+    </div>
+  );
+}
+
+function ItemViewerCard({ viewingItem, onClose, onStartEdit, onToggleAttune, onDelete, extraActions, children }) {
   const viewerColorCfg = getColorConfig(viewingItem.color || viewingItem.rarity);
   const viewerCatCfg = getCategoryConfig(viewingItem.category);
   // A weapon's own icon takes the place of its category icon, so the card shows one icon.
@@ -72,11 +99,6 @@ export default function ItemDetailViewer({
   const totalViewerHeight = Math.round(64 + bucket * 19.5);
 
   return (
-    <div
-      data-testid="item-viewer-wrapper"
-      className={isClosing ? 'animate-accordion-up' : 'animate-accordion-down'}
-    >
-      <div className="overflow-hidden p-0.5 pb-2">
         <div
           data-testid="item-viewer-card"
           // Standard nested-card tone; the item's colour shows as the same right-side glow as its chip.
@@ -84,7 +106,7 @@ export default function ItemDetailViewer({
             backgroundImage: viewerColorCfg.glow,
             ...(children ? {} : { height: `${totalViewerHeight}px` }),
           }}
-          className={`p-3 rounded-lg flex flex-col justify-between text-xs shadow-sm bg-dnd-card ${viewerColorCfg.text} transition-[height] duration-300 ease-in-out overflow-hidden`}
+          className={`p-3 rounded-lg flex flex-col justify-between text-xs shadow-sm bg-dnd-card ${viewerColorCfg.text} overflow-hidden`}
         >
           <div className="flex items-center justify-between gap-2 shrink-0">
             <div className="flex items-center space-x-2 min-w-0">
@@ -180,7 +202,5 @@ export default function ItemDetailViewer({
             )}
           </div>
         </div>
-      </div>
-    </div>
   );
 }
