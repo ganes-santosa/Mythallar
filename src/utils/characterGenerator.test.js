@@ -439,6 +439,47 @@ describe('characterGenerator', () => {
     });
   });
 
+  describe('weapon proficiencies', () => {
+    it('adds species weapon training to the class weapon proficiencies', () => {
+      const dwarf = buildLevel1Character({
+        name: 'Thorin',
+        ruleset: '2014',
+        selectedClass: { name: 'Wizard', hitDie: 6, level1Features: [], weaponProficiencies: ['dagger', 'quarterstaff'] },
+        selectedSpecies: {
+          name: 'Dwarf',
+          speed: 25,
+          traits: [
+            { name: 'Dwarven Combat Training', description: 'You have proficiency with the battleaxe, handaxe, light hammer, and warhammer.' },
+          ],
+        },
+      });
+      expect(dwarf.sheet.proficiencies.weapons).toEqual([
+        'Dagger',
+        'Quarterstaff',
+        'Battleaxe',
+        'Handaxe',
+        'Light Hammer',
+        'Warhammer',
+      ]);
+    });
+
+    it('does not repeat a weapon the class already grants', () => {
+      const elf = buildLevel1Character({
+        name: 'Lia',
+        ruleset: '2014',
+        selectedClass: { name: 'Rogue', hitDie: 8, level1Features: [], weaponProficiencies: ['simple', 'longsword', 'shortsword'] },
+        selectedSpecies: {
+          name: 'Elf',
+          speed: 30,
+          traits: [
+            { name: 'Elf Weapon Training', description: 'You have proficiency with the longsword, shortsword, shortbow, and longbow.' },
+          ],
+        },
+      });
+      expect(elf.sheet.proficiencies.weapons).toEqual(['Simple Weapons', 'Longsword', 'Shortsword', 'Shortbow', 'Longbow']);
+    });
+  });
+
   describe('smart trait and feature routing', () => {
     it('routes Aven/Aarakocra Flight trait to vitals.speeds.fly and vitals.speedNotes.fly without adding to features or featuresNotes', () => {
       const flightDesc =

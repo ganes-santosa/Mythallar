@@ -1,6 +1,17 @@
-import React, { useState, useRef } from 'react';
-import { Shield, Sword, Wrench, Languages, X } from 'lucide-react';
+import React, { useEffect, useMemo, useState, useRef } from 'react';
+import { Shield, Sword, Wrench, Languages, X, Link2 } from 'lucide-react';
 import useClickOutside from '../../hooks/useClickOutside';
+import SuggestionInput from '../Common/SuggestionInput';
+import { loadItemsCatalogue } from '../../utils/itemsCatalogue';
+import { buildProficiencySuggestions, filterProficiencySuggestions } from '../../utils/proficiencySuggestions';
+import { getFeatWeaponProficiencies } from '../../utils/weaponProficiency';
+
+const NO_GRANTS = [];
+
+const hasEntry = (list, value) => {
+  const wanted = String(value || '').trim().toLowerCase();
+  return list.some((entry) => String(entry).trim().toLowerCase() === wanted);
+};
 
 const CATEGORIES = [
   { key: 'armor', label: 'Armor', icon: Shield, placeholder: 'e.g. Shields' },
@@ -12,6 +23,8 @@ const CATEGORIES = [
 function ProficiencyCategoryCard({
   category: { key, label, icon: Icon, placeholder },
   items = [],
+  granted = [],
+  suggestions = [],
   isEditing,
   isAdding,
   onOpenAdd,
@@ -26,20 +39,29 @@ function ProficiencyCategoryCard({
     onCloseAdd();
   });
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (!newVal.trim()) return;
-    onAdd(key, newVal.trim());
+  const close = () => {
+    setNewVal('');
+    onCloseAdd();
+  };
+
+  const addValue = (value) => {
+    const trimmed = String(value || '').trim();
+    if (!trimmed) return;
+    if (!hasEntry(items, trimmed)) onAdd(key, trimmed);
     setNewVal('');
     inputRef.current?.focus();
   };
 
-  const handleKeyDown = (e) => {
-    if (e.key === 'Escape') {
-      setNewVal('');
-      onCloseAdd();
-    }
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    addValue(newVal);
   };
+
+  const matches = useMemo(
+    () => filterProficiencySuggestions(newVal, suggestions, [...items, ...granted.map((g) => g.entry)]),
+    [newVal, suggestions, items, granted]
+  );
+  const isEmpty = items.length === 0 && granted.length === 0;
 
   return (
     <div
@@ -76,16 +98,21 @@ function ProficiencyCategoryCard({
           onSubmit={handleSubmit}
           className="flex items-center space-x-1 pt-1"
         >
-          <input
-            ref={inputRef}
-            type="text"
-            placeholder={placeholder}
-            value={newVal}
-            onChange={(e) => setNewVal(e.target.value)}
-            onKeyDown={handleKeyDown}
-            autoFocus
-            className="flex-1 min-w-0 px-2.5 py-1 rounded-lg bg-dnd-panel/70 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-white/20"
-          />
+          <div className="flex-1 min-w-0">
+            <SuggestionInput
+              inputRef={inputRef}
+              aria-label={`New ${label} Proficiency`}
+              placeholder={placeholder}
+              value={newVal}
+              onChange={(e) => setNewVal(e.target.value)}
+              suggestions={matches}
+              onSelectSuggestion={(suggestion) => addValue(suggestion.name)}
+              onEnter={addValue}
+              onEscape={close}
+              autoFocus
+              className="w-full min-w-0 px-2.5 py-1 rounded-lg bg-dnd-panel/70 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-white/20"
+            />
+          </div>
           <button
             type="submit"
             className="px-2 py-0.5 rounded bg-dnd-gold text-slate-950 font-bold text-[11px]"
@@ -94,10 +121,7 @@ function ProficiencyCategoryCard({
           </button>
           <button
             type="button"
-            onClick={() => {
-              setNewVal('');
-              onCloseAdd();
-            }}
+            onClick={close}
             className="px-1 py-0.5 rounded text-slate-400 hover:text-white text-[11px]"
           >
             Cancel
@@ -106,7 +130,7 @@ function ProficiencyCategoryCard({
       )}
 
       <div className="flex flex-wrap gap-1 min-h-[22px]">
-        {items.length === 0 && !isAdding && (
+        {isEmpty && !isAdding && (
           <span className="text-[10px] text-slate-500 italic">None</span>
         )}
         {items.map((item) => (
@@ -127,6 +151,18 @@ function ProficiencyCategoryCard({
             )}
           </span>
         ))}
+        {/* Granted by a feat: shown for reference, removed by removing the feat */}
+        {granted.map(({ entry, source }) => (
+          <span
+            key={`granted-${entry}`}
+            data-testid="granted-proficiency"
+            title={`From ${source}`}
+            className="inline-flex items-center px-2 py-0.5 rounded-md bg-dnd-panel/70 text-[11px] text-slate-300"
+          >
+            <span>{entry}</span>
+            <Link2 size={9} aria-hidden="true" className="ml-1 text-dnd-gold/70" />
+          </span>
+        ))}
       </div>
     </div>
   );
@@ -134,6 +170,7 @@ function ProficiencyCategoryCard({
 
 export default function ProficienciesCard({
   proficiencies = {},
+  feats = [],
   isEditing = false,
   onUpdateProficiencies,
 }) {
@@ -145,6 +182,35 @@ export default function ProficienciesCard({
   };
 
   const [activeCategory, setActiveCategory] = useState(null);
+  const [itemsCatalogue, setItemsCatalogue] = useState([]);
+
+  // The weapon and tool suggestions come from the item catalogue, loaded on first edit.
+  useEffect(() => {
+    if (!isEditing || itemsCatalogue.length > 0) return undefined;
+    let cancelled = false;
+    loadItemsCatalogue()
+      .then((items) => {
+        if (!cancelled && Array.isArray(items) && items.length > 0) setItemsCatalogue(items);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isEditing, itemsCatalogue.length]);
+
+  const suggestionLists = useMemo(() => buildProficiencySuggestions(itemsCatalogue), [itemsCatalogue]);
+
+  // Feat grants the list doesn't already cover, e.g. Improvised Weapons from Tavern Brawler.
+  const grantedWeapons = useMemo(() => {
+    const manual = currentProf.weapons || [];
+    const seen = new Set();
+    return getFeatWeaponProficiencies({ feats }).filter(({ entry }) => {
+      const key = entry.toLowerCase();
+      if (hasEntry(manual, entry) || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, [feats, currentProf.weapons]);
 
   const handleAdd = (catKey, value) => {
     const existing = currentProf[catKey] || [];
@@ -170,6 +236,8 @@ export default function ProficienciesCard({
             key={category.key}
             category={category}
             items={currentProf[category.key] || []}
+            granted={category.key === 'weapons' ? grantedWeapons : NO_GRANTS}
+            suggestions={suggestionLists[category.key] || []}
             isEditing={isEditing}
             isAdding={activeCategory === category.key}
             onOpenAdd={(key) => setActiveCategory(key)}

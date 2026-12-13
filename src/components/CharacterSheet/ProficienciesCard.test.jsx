@@ -1,7 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import React from 'react';
 import ProficienciesCard from './ProficienciesCard';
+
+vi.mock('../../utils/itemsCatalogue', () => ({
+  loadItemsCatalogue: () => Promise.resolve([]),
+}));
 
 describe('ProficienciesCard', () => {
   const mockProficiencies = {
@@ -67,6 +71,74 @@ describe('ProficienciesCard', () => {
     render(<ProficienciesCard proficiencies={mockProficiencies} onUpdateProficiencies={() => {}} />);
     const chip = screen.getByText('Light Armor').closest('.group');
     expect(chip.className).toContain('bg-dnd-panel/70');
+  });
+
+  it('suggests weapon groups while typing and adds the picked one', () => {
+    const handleUpdate = vi.fn();
+    render(<ProficienciesCard proficiencies={mockProficiencies} isEditing={true} onUpdateProficiencies={handleUpdate} />);
+    fireEvent.click(screen.getByLabelText('Add weapons proficiency'));
+    fireEvent.change(screen.getByPlaceholderText('e.g. Simple Weapons'), { target: { value: 'mart' } });
+
+    const listbox = screen.getByRole('listbox');
+    expect(within(listbox).getByText('Martial Weapons')).toBeInTheDocument();
+    expect(within(listbox).getByText('Martial Weapons with the Finesse or Light Property')).toBeInTheDocument();
+
+    fireEvent.mouseDown(within(listbox).getByText('Martial Weapons'));
+    expect(handleUpdate).toHaveBeenCalledWith(expect.objectContaining({
+      weapons: ['Simple Weapons', 'Martial Weapons'],
+    }));
+    expect(screen.getByPlaceholderText('e.g. Simple Weapons').value).toBe('');
+  });
+
+  it('does not suggest entries the character already has', () => {
+    render(<ProficienciesCard proficiencies={mockProficiencies} isEditing={true} onUpdateProficiencies={() => {}} />);
+    fireEvent.click(screen.getByLabelText('Add weapons proficiency'));
+    fireEvent.change(screen.getByPlaceholderText('e.g. Simple Weapons'), { target: { value: 'simple' } });
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+
+  it('adds typed text with Enter and keeps the input open', () => {
+    const handleUpdate = vi.fn();
+    render(<ProficienciesCard proficiencies={mockProficiencies} isEditing={true} onUpdateProficiencies={handleUpdate} />);
+    fireEvent.click(screen.getByLabelText('Add languages proficiency'));
+    const input = screen.getByPlaceholderText('e.g. Draconic');
+    fireEvent.change(input, { target: { value: 'Aquan' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(handleUpdate).toHaveBeenCalledWith(expect.objectContaining({
+      languages: ['Common', 'Elvish', 'Aquan'],
+    }));
+    expect(screen.getByPlaceholderText('e.g. Draconic')).toBeInTheDocument();
+  });
+
+  it('does not add a duplicate entry', () => {
+    const handleUpdate = vi.fn();
+    render(<ProficienciesCard proficiencies={mockProficiencies} isEditing={true} onUpdateProficiencies={handleUpdate} />);
+    fireEvent.click(screen.getByLabelText('Add languages proficiency'));
+    const input = screen.getByPlaceholderText('e.g. Draconic');
+    fireEvent.change(input, { target: { value: 'elvish' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(handleUpdate).not.toHaveBeenCalled();
+  });
+
+  it('shows feat-granted weapon proficiencies as chips that cannot be removed', () => {
+    const feats = [{ name: 'Tavern Brawler', description: 'Improvised Weaponry: You have proficiency with improvised weapons.' }];
+    render(<ProficienciesCard proficiencies={mockProficiencies} feats={feats} isEditing={true} onUpdateProficiencies={() => {}} />);
+    const chip = screen.getByText('Improvised Weapons').closest('[data-testid="granted-proficiency"]');
+    expect(chip).toHaveAttribute('title', 'From Tavern Brawler');
+    expect(screen.queryByLabelText('Remove Improvised Weapons weapon')).not.toBeInTheDocument();
+  });
+
+  it('skips a feat grant the list already has', () => {
+    const feats = [{ name: 'Martial Weapon Training', description: 'You gain proficiency with Martial weapons.' }];
+    render(
+      <ProficienciesCard
+        proficiencies={{ ...mockProficiencies, weapons: ['Martial Weapons'] }}
+        feats={feats}
+        onUpdateProficiencies={() => {}}
+      />
+    );
+    expect(screen.getAllByText('Martial Weapons')).toHaveLength(1);
+    expect(screen.queryByTestId('granted-proficiency')).not.toBeInTheDocument();
   });
 
   it('uses min-w-0 on the add proficiency input so narrow mobile forms do not overflow', () => {

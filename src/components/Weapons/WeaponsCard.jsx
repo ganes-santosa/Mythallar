@@ -47,6 +47,15 @@ const formatToHit = (value) => (value >= 0 ? `+${value}` : String(value));
 
 const titleCase = (value) => String(value || '').replace(/\b\w/g, (c) => c.toUpperCase());
 
+// Hover text for the Hit / DC cell: says why the Proficiency Bonus is or isn't added.
+function proficiencyTitle(attack) {
+  if (attack.saveDc !== null) return undefined;
+  if (attack.proficient) {
+    return attack.proficiencySource ? `Proficient (${attack.proficiencySource})` : 'Proficient';
+  }
+  return 'Not Proficient: add this weapon or its category in Proficiencies & Training';
+}
+
 /**
  * Notes column: category, then property labels, with distances after Thrown or Ammunition.
  */
@@ -216,14 +225,17 @@ function AttackCells({ attack }) {
       </div>
 
       {/* Hit / DC: the roll you make, so it keeps the gold accent */}
-      <div data-testid="weapon-col-hit" className={CELL}>
+      <div data-testid="weapon-col-hit" className={CELL} title={proficiencyTitle(attack)}>
         {attack.saveDc !== null ? (
           <>
             <div className="font-bold text-dnd-gold leading-tight">{`DC ${attack.saveDc}`}</div>
             <div className={SUB_LABEL}>{attack.ability.toUpperCase()}</div>
           </>
         ) : (
-          <div className="font-bold text-dnd-gold leading-tight">{formatToHit(attack.toHit)}</div>
+          <>
+            <div className="font-bold text-dnd-gold leading-tight">{formatToHit(attack.toHit)}</div>
+            {!attack.proficient && <div className={SUB_LABEL}>Not Proficient</div>}
+          </>
         )}
       </div>
 

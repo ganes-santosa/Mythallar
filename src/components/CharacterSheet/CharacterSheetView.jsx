@@ -573,6 +573,7 @@ function CharacterSheetView({
         >
           <ProficienciesCard
             proficiencies={sheet.proficiencies}
+            feats={sheet.feats}
             isEditing={isEditingProficiencies}
             onUpdateProficiencies={(proficiencies) => updateSheet({ proficiencies })}
           />

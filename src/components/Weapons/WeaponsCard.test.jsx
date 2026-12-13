@@ -202,6 +202,32 @@ describe('WeaponsCard', () => {
     expect(within(row).getByText('Martial, Finesse')).toBeInTheDocument();
   });
 
+  it('explains where the to-hit proficiency comes from', () => {
+    renderCard();
+    const hit = within(screen.getByTestId('weapon-row-itm_rapier')).getByTestId('weapon-col-hit');
+    expect(hit).toHaveAttribute('title', expect.stringContaining('Proficient (Martial Weapons)'));
+    expect(within(hit).queryByText('Not Proficient')).not.toBeInTheDocument();
+  });
+
+  it('flags weapons the character is not proficient with', () => {
+    renderCard({ sheet: { proficiencies: { weapons: ['Simple Weapons'] } } });
+    const hit = within(screen.getByTestId('weapon-row-itm_rapier')).getByTestId('weapon-col-hit');
+    expect(within(hit).getByText('+3')).toBeInTheDocument();
+    expect(within(hit).getByText('Not Proficient')).toHaveClass('text-[10px]', 'font-medium');
+    expect(hit).toHaveAttribute('title', expect.stringContaining('Not Proficient'));
+  });
+
+  it('applies the 2024 Rogue conditional proficiency to finesse weapons', () => {
+    renderCard({
+      className: 'Rogue',
+      sheet: { proficiencies: { weapons: ['Simple Weapons', 'Martial Weapons That Have the Finesse or Light Property'] } },
+    });
+    const rapierHit = within(screen.getByTestId('weapon-row-itm_rapier')).getByTestId('weapon-col-hit');
+    expect(within(rapierHit).getByText('+5')).toBeInTheDocument();
+    const longswordHit = within(screen.getByTestId('weapon-row-itm_longsword')).getByTestId('weapon-col-hit');
+    expect(within(longswordHit).getByText('Not Proficient')).toBeInTheDocument();
+  });
+
   it('shows ranged distances and a versatile damage line', () => {
     renderCard();
     const bow = screen.getByTestId('weapon-row-itm_shortbow');

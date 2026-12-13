@@ -7,6 +7,7 @@ import { getAbilityModifier, getProficiencyBonus } from './dndCalculations';
 import { calculateFinalAbilities } from './abilityScoreGenerator';
 import { createDefaultSheet, normalizeWeaponBlock } from './storage';
 import { findBaseWeapon } from './weaponCatalogue';
+import { parseWeaponProficiencyGrants, mergeProficiencyEntries } from './weaponProficiency';
 import { parseEquipmentOptions2024, parseBackgroundGp2014, itemFromString } from './startingWealth';
 import {
   getCachedFeatsCatalogue,
@@ -211,9 +212,12 @@ export function buildLevel1Character({
   // 8. Smart Feature, Speed & Background Trait Routing
   const speeds = { walk: speed };
   const speedNotes = {};
+  // Species weapon training (Dwarven Combat Training, Elf Weapon Training) goes into Proficiencies.
+  const speciesWeaponGrants = [];
 
   for (const t of getActiveSpeciesTraits(selectedSpecies, selectedSubrace)) {
     if (selectedSpeciesFeat && traitGrantsFeat(t)) continue;
+    speciesWeaponGrants.push(...parseWeaponProficiencyGrants(t.description));
     if (isRedundantSpeciesTrait(t, darkvision)) continue;
 
     const speedTrait = extractSpeedTrait(t, speed);
@@ -356,7 +360,10 @@ export function buildLevel1Character({
       },
       proficiencies: {
         armor: (selectedClass?.armorProficiencies || []).map(cleanArmor),
-        weapons: (selectedClass?.weaponProficiencies || []).map(cleanWeapon),
+        weapons: mergeProficiencyEntries(
+          (selectedClass?.weaponProficiencies || []).map(cleanWeapon),
+          speciesWeaponGrants
+        ),
         tools: (selectedBackground?.toolProficiencies || []).map(titleCase),
         languages: (() => {
           const grants = getLanguageGrants({

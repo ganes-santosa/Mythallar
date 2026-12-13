@@ -18,10 +18,17 @@ export default function SuggestionInput({
   nameError = false,
   autoComplete = 'off',
   disabled = false,
+  autoFocus = false,
+  inputRef: externalInputRef,
+  // Optional: with onEnter, Enter picks the highlighted suggestion or hands the
+  // typed text to onEnter, and the input keeps focus for the next entry.
+  onEnter,
+  onEscape,
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
-  const inputRef = useRef(null);
+  const internalInputRef = useRef(null);
+  const inputRef = externalInputRef || internalInputRef;
 
   const containerRef = useClickOutside(isOpen, () => {
     setIsOpen(false);
@@ -33,8 +40,14 @@ export default function SuggestionInput({
   const handleKeyDown = (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
+      const highlighted = hasSuggestions && highlightedIndex >= 0 ? suggestions[highlightedIndex] : null;
       setIsOpen(false);
       setHighlightedIndex(-1);
+      if (onEnter) {
+        if (highlighted) onSelectSuggestion?.(highlighted);
+        else onEnter(e.currentTarget.value);
+        return;
+      }
       e.currentTarget.blur();
       return;
     }
@@ -44,6 +57,8 @@ export default function SuggestionInput({
         e.preventDefault();
         setIsOpen(false);
         setHighlightedIndex(-1);
+      } else {
+        onEscape?.();
       }
       return;
     }
@@ -68,6 +83,7 @@ export default function SuggestionInput({
         type="text"
         autoComplete={autoComplete}
         disabled={disabled}
+        autoFocus={autoFocus}
         placeholder={placeholder}
         value={value}
         onChange={(e) => {

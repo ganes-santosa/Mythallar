@@ -56,8 +56,10 @@ describe('isWeaponProficient', () => {
     expect(isWeaponProficient(RAPIER, ['rapier'])).toBe(true);
     expect(isWeaponProficient(LONGSWORD, ['Rapiers'])).toBe(false);
   });
-  it('never treats improvised weapons as proficient by default', () => {
-    expect(isWeaponProficient({ ...HANDAXE, category: 'improvised', kind: 'Chair Leg' }, ['Simple Weapons', 'Martial Weapons'])).toBe(false);
+  it('treats improvised weapons as proficient only with an Improvised Weapons entry', () => {
+    const chairLeg = { ...HANDAXE, category: 'improvised', kind: 'Chair Leg' };
+    expect(isWeaponProficient(chairLeg, ['Simple Weapons', 'Martial Weapons'])).toBe(false);
+    expect(isWeaponProficient(chairLeg, ['Improvised Weapons'])).toBe(true);
   });
   it('honours yes and no overrides', () => {
     expect(isWeaponProficient({ ...LONGSWORD, proficient: 'yes' }, [])).toBe(true);
@@ -106,6 +108,23 @@ describe('computeWeaponAttack', () => {
     const result = computeWeaponAttack(item, makeSheet({ proficiencies: { weapons: ['Simple Weapons'] } }), 1);
     expect(result.toHit).toBe(3);
     expect(result.proficient).toBe(false);
+  });
+
+  it('applies the 2024 Rogue conditional proficiency and reports its source', () => {
+    const item = { name: 'Rapier', weapon: RAPIER };
+    const sheet = makeSheet({ proficiencies: { weapons: ['Simple Weapons', 'Martial Weapons That Have the Finesse or Light Property'] } });
+    const result = computeWeaponAttack(item, sheet, 1);
+    expect(result.proficient).toBe(true);
+    expect(result.proficiencySource).toBe('Martial Weapons That Have the Finesse or Light Property');
+  });
+
+  it('applies improvised weapon proficiency from Tavern Brawler', () => {
+    const item = { name: 'Chair Leg', weapon: { ...HANDAXE, category: 'improvised', kind: 'Chair Leg' } };
+    const sheet = makeSheet({ feats: [{ name: 'Tavern Brawler', description: 'You have proficiency with improvised weapons.' }] });
+    const result = computeWeaponAttack(item, sheet, 1);
+    expect(result.proficient).toBe(true);
+    expect(result.proficiencySource).toBe('Tavern Brawler');
+    expect(result.toHit).toBe(3 + 2);
   });
 
   it('includes feat ability bonuses', () => {

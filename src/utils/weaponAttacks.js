@@ -2,7 +2,8 @@
  * Weapon attack, damage and weapon mastery calculations (2024 rules).
  */
 import { getAbilityModifier, getEffectiveAbilities, getProficiencyBonus } from './dndCalculations';
-import { singularizeWeaponName, WEAPON_PROPERTIES, DAMAGE_TYPES } from './weaponCatalogue';
+import { WEAPON_PROPERTIES, DAMAGE_TYPES } from './weaponCatalogue';
+import { resolveWeaponProficiency } from './weaponProficiency';
 import { findStandardMastery } from './weaponMasteries';
 
 const ABILITY_IDS = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
@@ -17,14 +18,6 @@ const MASTERY_TABLE = {
 };
 
 const hasProperty = (weapon, id) => Array.isArray(weapon?.properties) && weapon.properties.includes(id);
-
-const normalizeProficiencyEntry = (entry) =>
-  singularizeWeaponName(
-    String(entry || '')
-      .toLowerCase()
-      .replace(/\bweapons?\b/g, '')
-      .trim()
-  );
 
 /**
  * Picks the ability used for a weapon's attack and damage rolls.
@@ -44,13 +37,8 @@ export function resolveAttackAbility(weapon, effectiveAbilities = {}) {
  * Whether the character adds their Proficiency Bonus to attacks with this weapon.
  */
 export function isWeaponProficient(weapon, weaponProficiencies = []) {
-  if (weapon?.proficient === 'yes') return true;
-  if (weapon?.proficient === 'no') return false;
-  if (!weapon || weapon.category === 'improvised') return false;
-  const entries = (Array.isArray(weaponProficiencies) ? weaponProficiencies : []).map(normalizeProficiencyEntry);
-  const category = String(weapon.category || '').toLowerCase();
-  const kind = normalizeProficiencyEntry(weapon.kind);
-  return entries.some((entry) => entry && (entry === category || entry === kind));
+  const weapons = Array.isArray(weaponProficiencies) ? weaponProficiencies : [];
+  return resolveWeaponProficiency(weapon, { proficiencies: { weapons } }).proficient;
 }
 
 /**
@@ -90,7 +78,7 @@ export function computeWeaponAttack(item, sheet = {}, totalLevel = 1) {
   const magicBonus = Number(weapon.magicBonus) || 0;
   const miscToHit = Number(weapon.miscToHit) || 0;
   const miscDamage = Number(weapon.miscDamage) || 0;
-  const proficient = isWeaponProficient(weapon, sheet.proficiencies?.weapons);
+  const { proficient, source: proficiencySource } = resolveWeaponProficiency(weapon, sheet);
 
   const saveAbility = weapon.save?.ability && ABILITY_IDS.includes(weapon.save.ability) ? weapon.save.ability : null;
   const ability = saveAbility || resolveAttackAbility(weapon, abilities);
@@ -108,6 +96,7 @@ export function computeWeaponAttack(item, sheet = {}, totalLevel = 1) {
     range: formatWeaponRange(weapon),
     ability,
     proficient,
+    proficiencySource,
   };
 }
 
