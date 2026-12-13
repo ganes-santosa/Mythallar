@@ -194,7 +194,7 @@ export default function WeaponFields({
                 {showRange && (
                   <>
                     <div className="w-16 shrink-0">
-                      <label htmlFor={`${idPrefix}-wpn-rng`} className={`${labelClass} text-center`}>Range</label>
+                      <label htmlFor={`${idPrefix}-wpn-rng`} className={labelClass}>Range</label>
                       <input
                         id={`${idPrefix}-wpn-rng`}
                         aria-label="Normal Range"
@@ -208,7 +208,7 @@ export default function WeaponFields({
                       />
                     </div>
                     <div className="w-16 shrink-0">
-                      <label htmlFor={`${idPrefix}-wpn-lrng`} className={`${labelClass} text-center`}>Long</label>
+                      <label htmlFor={`${idPrefix}-wpn-lrng`} className={labelClass}>Long</label>
                       <input
                         id={`${idPrefix}-wpn-lrng`}
                         aria-label="Long Range"
@@ -299,7 +299,7 @@ export default function WeaponFields({
                 {showAdjustments && (
                   <div className="flex flex-wrap items-start gap-2 mt-1.5 animate-fadeIn">
                     <div className="w-14 shrink-0">
-                      <label htmlFor={`${idPrefix}-wpn-bonus`} className={`${labelClass} text-center`}>Bonus</label>
+                      <label htmlFor={`${idPrefix}-wpn-bonus`} className={labelClass}>Bonus</label>
                       <select
                         id={`${idPrefix}-wpn-bonus`}
                         aria-label="Magic Bonus"
@@ -358,7 +358,7 @@ export default function WeaponFields({
                       </select>
                     </div>
                     <div className="w-20 shrink-0">
-                      <label htmlFor={`${idPrefix}-wpn-hit`} className={`${labelClass} text-center`}>Misc To-Hit</label>
+                      <label htmlFor={`${idPrefix}-wpn-hit`} className={labelClass}>Misc To-Hit</label>
                       <input
                         id={`${idPrefix}-wpn-hit`}
                         aria-label="Misc To-Hit"
@@ -369,7 +369,7 @@ export default function WeaponFields({
                       />
                     </div>
                     <div className="w-20 shrink-0">
-                      <label htmlFor={`${idPrefix}-wpn-mdmg`} className={`${labelClass} text-center`}>Misc Damage</label>
+                      <label htmlFor={`${idPrefix}-wpn-mdmg`} className={labelClass}>Misc Damage</label>
                       <input
                         id={`${idPrefix}-wpn-mdmg`}
                         aria-label="Misc Damage"

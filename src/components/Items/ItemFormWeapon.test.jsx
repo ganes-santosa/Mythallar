@@ -83,6 +83,35 @@ describe('Item form weapon section', () => {
     expect(screen.queryByTestId('weapon-fields')).not.toBeInTheDocument();
   });
 
+  it('shows a weapon example in the Item Name hint once Weapon is ticked', () => {
+    render(<ItemsCard items={[]} onUpdateItems={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /Add Item/i }));
+    const nameInput = screen.getByLabelText('Item Name');
+    expect(nameInput).toHaveAttribute('placeholder', 'e.g. Ring of Spell Storing');
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Weapon' }));
+    expect(nameInput).toHaveAttribute('placeholder', 'e.g. Sword of Answering');
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Weapon' }));
+    expect(nameInput).toHaveAttribute('placeholder', 'e.g. Ring of Spell Storing');
+  });
+
+  it('left-aligns every weapon field label, including Adjustments and Range', () => {
+    render(<ItemsCard items={[]} onUpdateItems={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /Add Item/i }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Weapon' }));
+    fireEvent.click(screen.getByRole('button', { name: /Adjustments/ }));
+    // Thrown shows the Range and Long fields
+    fireEvent.change(screen.getByLabelText('Add Property'), { target: { value: 'thrown' } });
+
+    const labels = within(screen.getByTestId('weapon-fields')).getAllByText(
+      /^(Bonus|Ability|Proficient|Save|Misc To-Hit|Misc Damage|Range|Long)$/,
+      { selector: 'label' }
+    );
+    expect(labels).toHaveLength(8);
+    labels.forEach((label) => expect(label).not.toHaveClass('text-center'));
+  });
+
   it('keeps the stat fields open and editable after picking a base weapon', async () => {
     const handleUpdate = vi.fn();
     render(<ItemsCard items={[]} onUpdateItems={handleUpdate} />);

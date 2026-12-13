@@ -252,7 +252,7 @@ export default function ItemForm({
           <SuggestionInput
             id={editingItemId ? `itm-name-${editingItemId}` : 'itm-name'}
             aria-label="Item Name"
-            placeholder="e.g. Ring of Spell Storing"
+            placeholder={weapon ? 'e.g. Sword of Answering' : 'e.g. Ring of Spell Storing'}
             value={name}
             onChange={(e) => {
               setName(e.target.value);
