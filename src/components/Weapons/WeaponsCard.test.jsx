@@ -313,13 +313,13 @@ describe('WeaponsCard', () => {
     });
   });
 
-  it('shows an empty state that opens the add form with Use as Weapon on', () => {
+  it('shows an empty state that opens the add form with Weapon checked', () => {
     renderCard({ items: [rope] });
     expect(screen.getByText('No weapons in inventory')).toBeInTheDocument();
     expect(screen.getByTestId('weapon-row-unarmed')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '+ Add Weapon' }));
     expect(screen.getByTestId('weapon-fields')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Use as Weapon' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('checkbox', { name: 'Weapon' })).toBeChecked();
   });
 
   it('hides the Mastery field in the form for characters without mastery', () => {

@@ -64,24 +64,43 @@ describe('Item form weapon section', () => {
     global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => CATALOGUE });
   });
 
-  it('turns the Weapon section on and off from its header pill', () => {
+  it('makes the item a weapon from a Weapon checkbox in the name row', () => {
     render(<ItemsCard items={[]} onUpdateItems={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: /Add Item/i }));
 
-    // The toggle sits in the section header, not in the form footer
-    const toggle = screen.getByRole('button', { name: 'Use as Weapon' });
-    expect(within(screen.getByTestId('weapon-section')).getByText('Weapon:')).toBeInTheDocument();
-    expect(toggle).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.queryByRole('checkbox', { name: 'Use as Weapon' })).not.toBeInTheDocument();
+    const checkbox = screen.getByRole('checkbox', { name: 'Weapon' });
+    expect(checkbox).not.toBeChecked();
+    // No separate weapon section, label or mode buttons
+    expect(screen.queryByText('Weapon:')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Customize' })).not.toBeInTheDocument();
     expect(screen.queryByTestId('weapon-fields')).not.toBeInTheDocument();
 
-    fireEvent.click(toggle);
-    expect(toggle).toHaveAttribute('aria-pressed', 'true');
-    // No catalogue base yet, so the stat fields show
+    fireEvent.click(checkbox);
+    expect(checkbox).toBeChecked();
     expect(screen.getByLabelText('Damage')).toBeInTheDocument();
 
-    fireEvent.click(toggle);
+    fireEvent.click(checkbox);
     expect(screen.queryByTestId('weapon-fields')).not.toBeInTheDocument();
+  });
+
+  it('keeps the stat fields open and editable after picking a base weapon', async () => {
+    const handleUpdate = vi.fn();
+    render(<ItemsCard items={[]} onUpdateItems={handleUpdate} />);
+    fireEvent.click(screen.getByRole('button', { name: /Add Item/i }));
+    fireEvent.change(screen.getByLabelText('Item Name'), { target: { value: 'Grandpa\'s Blade' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Weapon' }));
+
+    fireEvent.change(screen.getByLabelText('Base Weapon'), { target: { value: 'Longs' } });
+    fireEvent.mouseDown(await within(screen.getByTestId('weapon-fields')).findByText('Longsword', { selector: 'div' }));
+
+    const damage = screen.getByLabelText('Damage');
+    expect(damage).toHaveValue('1d8');
+    fireEvent.change(damage, { target: { value: '2d6' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save Item' }));
+    const saved = handleUpdate.mock.calls[0][0][0];
+    expect(saved.name).toBe('Grandpa\'s Blade');
+    expect(saved.weapon).toMatchObject({ baseItem: 'Longsword', kind: 'Longsword', damage: '2d6', versatileDamage: '1d10' });
   });
 
   it('has no Equipped control and saves new weapons as equipped', async () => {
@@ -97,7 +116,6 @@ describe('Item form weapon section', () => {
   it('lists only the weapon\'s properties, with an Add Property picker', async () => {
     render(<ItemsCard items={[]} onUpdateItems={vi.fn()} />);
     await openAddFormAndPick('Rapier', 'Rapi');
-    fireEvent.click(screen.getByRole('button', { name: 'Customize' }));
 
     const fields = screen.getByTestId('weapon-fields');
     expect(within(fields).getByText('Finesse')).toBeInTheDocument();
@@ -115,7 +133,6 @@ describe('Item form weapon section', () => {
   it('keeps Adjustments collapsed until opened', async () => {
     render(<ItemsCard items={[]} onUpdateItems={vi.fn()} />);
     await openAddFormAndPick('Rapier', 'Rapi');
-    fireEvent.click(screen.getByRole('button', { name: 'Customize' }));
 
     const adjustments = screen.getByRole('button', { name: /Adjustments/ });
     expect(adjustments).toHaveAttribute('aria-expanded', 'false');
@@ -130,24 +147,25 @@ describe('Item form weapon section', () => {
   it('hides the Mastery field for characters who cannot master weapons', async () => {
     const { unmount } = render(<ItemsCard items={[]} onUpdateItems={vi.fn()} canMasterWeapons={false} />);
     await openAddFormAndPick('Rapier', 'Rapi');
-    fireEvent.click(screen.getByRole('button', { name: 'Customize' }));
     expect(screen.queryByLabelText('Mastery')).not.toBeInTheDocument();
     unmount();
 
     render(<ItemsCard items={[]} onUpdateItems={vi.fn()} />);
     await openAddFormAndPick('Rapier', 'Rapi');
-    fireEvent.click(screen.getByRole('button', { name: 'Customize' }));
     expect(screen.getByLabelText('Mastery')).toHaveValue('vex');
   });
 
-  it('autofills weapon stats from a catalogue weapon and shows the summary line', async () => {
+  it('autofills editable weapon fields from a catalogue weapon picked by name', async () => {
     const handleUpdate = vi.fn();
     render(<ItemsCard items={[]} onUpdateItems={handleUpdate} />);
     await openAddFormAndPick('Rapier', 'Rapi');
 
-    expect(screen.getByRole('button', { name: 'Use as Weapon' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByTestId('weapon-summary')).toHaveTextContent('Martial Melee · 1d8 Piercing · Finesse · Mastery: Vex');
-    expect(screen.queryByLabelText('Damage')).not.toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Weapon' })).toBeChecked();
+    expect(screen.queryByTestId('weapon-summary')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Base Weapon')).toHaveValue('Rapier');
+    expect(screen.getByLabelText('Weapon Category')).toHaveValue('martial');
+    expect(screen.getByLabelText('Damage')).toHaveValue('1d8');
+    expect(screen.getByLabelText('Damage Type')).toHaveValue('piercing');
 
     fireEvent.click(screen.getByRole('button', { name: 'Save Item' }));
     const saved = handleUpdate.mock.calls[0][0][0];
@@ -161,7 +179,9 @@ describe('Item form weapon section', () => {
     const nameInput = await openAddFormAndPick('Sword of Answering', 'Swor');
 
     expect(nameInput).toHaveValue('Sword of Answering');
-    expect(screen.getByTestId('weapon-summary')).toHaveTextContent('Martial Melee · +3 · 1d8 / 1d10 Slashing');
+    expect(screen.getByLabelText('Base Weapon')).toHaveValue('Longsword');
+    expect(screen.getByLabelText('Versatile Damage')).toHaveValue('1d10');
+    expect(screen.getByRole('button', { name: /Adjustments/ })).toHaveTextContent('+3 Bonus');
 
     fireEvent.click(screen.getByRole('button', { name: 'Save Item' }));
     const saved = handleUpdate.mock.calls[0][0][0];
@@ -177,11 +197,10 @@ describe('Item form weapon section', () => {
     expect(within(fields).queryByText('Sword of Answering', { selector: 'div' })).not.toBeInTheDocument();
   });
 
-  it('reveals the full fields with Customize and shows conditional fields', async () => {
+  it('shows versatile and range fields only when the weapon needs them', async () => {
     render(<ItemsCard items={[]} onUpdateItems={vi.fn()} />);
     await openAddFormAndPick('Rapier', 'Rapi');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Customize' }));
     expect(screen.getByLabelText('Damage')).toHaveValue('1d8');
     expect(screen.queryByLabelText('Versatile Damage')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Normal Range')).not.toBeInTheDocument();
@@ -259,14 +278,14 @@ describe('Item form weapon section', () => {
     expect(saved.weapon.baseItem).toBe('Rapier');
   });
 
-  it('removes weapon data when Use as Weapon is turned off while editing', () => {
+  it('removes weapon data when Weapon is unchecked while editing', () => {
     const handleUpdate = vi.fn();
     const item = { id: 'w1', name: 'Torch', category: 'gear', color: 'slate', quantity: 1, note: '', equipped: true, weapon: { kind: 'Torch', category: 'improvised', damage: '1', damageType: 'fire' } };
     render(<ItemsCard items={[item]} onUpdateItems={handleUpdate} />);
 
     fireEvent.click(screen.getByTestId('item-chip-w1'));
     fireEvent.click(screen.getByLabelText('Edit Torch'));
-    fireEvent.click(screen.getByRole('button', { name: 'Use as Weapon' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Weapon' }));
     fireEvent.click(screen.getByRole('button', { name: 'Update Item' }));
 
     const saved = handleUpdate.mock.calls[0][0][0];

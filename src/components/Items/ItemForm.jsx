@@ -307,15 +307,27 @@ export default function ItemForm({
             <option value="other">Other</option>
           </select>
         </div>
+
+        {/* Weapon: the item itself gains weapon stats */}
+        {toggleWeapon && (
+          <label className="shrink-0 sm:self-end flex items-center space-x-2 h-[26px] text-slate-300 text-xs cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={Boolean(weapon)}
+              onChange={(e) => toggleWeapon(e.target.checked)}
+              className="rounded bg-dnd-panel text-dnd-gold focus:ring-0"
+            />
+            <span>Weapon</span>
+          </label>
+        )}
       </div>
 
-      {/* Weapon section: on/off pill in its header, stats when on */}
-      {toggleWeapon && (
+      {/* Weapon stats: more fields of the same item, shown while it is a weapon */}
+      {weapon && (
         <WeaponFields
           key={editingItemId || 'new'}
           idPrefix={idPrefix}
           weapon={weapon}
-          toggleWeapon={toggleWeapon}
           updateWeapon={updateWeapon}
           weaponCatalogue={weaponCatalogue}
           pickBaseWeapon={pickBaseWeapon}

@@ -1,10 +1,9 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { Sword, X, ChevronDown } from 'lucide-react';
+import { X, ChevronDown } from 'lucide-react';
 import SuggestionInput from '../Common/SuggestionInput';
 import { matchItemSuggestions } from '../../utils/itemsCatalogue';
 import { WEAPON_PROPERTIES, DAMAGE_TYPES } from '../../utils/weaponCatalogue';
 import { STANDARD_WEAPON_MASTERIES } from '../../utils/weaponMasteries';
-import { describeWeapon } from '../../utils/weaponAttacks';
 
 // Same on/off pill treatment as the Track Uses toggle in Character Features.
 const pillClass = (isOn) =>
@@ -56,7 +55,6 @@ function adjustmentsHint(weapon) {
 export default function WeaponFields({
   idPrefix = 'itm',
   weapon,
-  toggleWeapon,
   updateWeapon,
   weaponCatalogue = [],
   pickBaseWeapon,
@@ -64,7 +62,6 @@ export default function WeaponFields({
   weaponBaseError = false,
   canMasterWeapons = true,
 }) {
-  const [isCustomizing, setIsCustomizing] = useState(false);
   const [showAdjustments, setShowAdjustments] = useState(false);
   const [baseQuery, setBaseQuery] = useState(weapon?.baseItem || '');
 
@@ -79,54 +76,18 @@ export default function WeaponFields({
     [baseQuery, weaponCatalogue]
   );
 
-  const isWeapon = Boolean(weapon);
-  const hasBase = Boolean(weapon?.baseItem);
-  const showFields = isWeapon && (isCustomizing || !hasBase);
-  const properties = weapon?.properties || [];
+  if (!weapon) return null;
+
+  const hasBase = Boolean(weapon.baseItem);
+  const properties = weapon.properties || [];
   const hasProp = (id) => properties.includes(id);
-  const showRange = weapon?.attackType === 'ranged' || hasProp('thrown');
+  const showRange = weapon.attackType === 'ranged' || hasProp('thrown');
   const availableProperties = PROPERTY_OPTIONS.filter((p) => !hasProp(p.id));
-  const hint = isWeapon ? adjustmentsHint(weapon) : '';
+  const hint = adjustmentsHint(weapon);
 
+  // Stat fields of the item itself: always editable, autofill only writes into them.
   return (
-    <div data-testid="weapon-section" className="pt-2 border-t border-white/5 space-y-2">
-      {/* Header: label, Customize, and the weapon on/off pill */}
-      <div className="flex items-center justify-between text-[10px] text-slate-400 font-medium">
-        <span className="flex items-center gap-1">
-          <Sword size={10} className="text-amber-400" /> Weapon:
-        </span>
-        <div className="flex items-center gap-1.5">
-          {isWeapon && hasBase && (
-            <button
-              type="button"
-              aria-pressed={isCustomizing}
-              onClick={() => setIsCustomizing((prev) => !prev)}
-              className={pillClass(isCustomizing)}
-            >
-              Customize
-            </button>
-          )}
-          <button
-            type="button"
-            aria-pressed={isWeapon}
-            onClick={() => toggleWeapon(!isWeapon)}
-            className={pillClass(isWeapon)}
-          >
-            Use as Weapon
-          </button>
-        </div>
-      </div>
-
-      {isWeapon && (
-        <div data-testid="weapon-fields" className="space-y-2">
-          {!showFields && (
-            <p data-testid="weapon-summary" className="text-[11px] text-slate-300 px-0.5">
-              {describeWeapon(weapon)}
-            </p>
-          )}
-
-          {showFields && (
-            <>
+    <div data-testid="weapon-fields" className="space-y-2">
               {/* Base weapon, category, attack type */}
               <div className="flex flex-col sm:flex-row items-stretch sm:items-start gap-2">
                 <div className="flex-1 min-w-0">
@@ -421,10 +382,6 @@ export default function WeaponFields({
                   </div>
                 )}
               </div>
-            </>
-          )}
-        </div>
-      )}
     </div>
   );
 }
