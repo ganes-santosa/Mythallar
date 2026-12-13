@@ -56,6 +56,7 @@ import ShortRestModal from './components/Modal/ShortRestModal';
 import useAccordionMount from './hooks/useAccordionMount';
 import MythallarLogo from './components/Common/MythallarLogo';
 import SpellSlotTracker from './components/Spellbook/SpellSlotTracker';
+import WeaponsCard from './components/Weapons/WeaponsCard';
 import SpellbookView from './components/Spellbook/SpellbookView';
 import CharacterSheetView from './components/CharacterSheet/CharacterSheetView';
 import ToastBanner from './components/Common/ToastBanner';
@@ -2004,6 +2005,7 @@ export default function App() {
               </div>
 
               <div className="flex-shrink-0">
+                <WeaponsCard character={activeCharacter} onUpdateCharacter={updateActiveCharacter} />
                 <SpellSlotTracker
                   character={activeCharacter}
                   onUseSlot={handleUseSlot}
