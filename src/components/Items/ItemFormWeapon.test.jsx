@@ -91,7 +91,7 @@ describe('Item form weapon section', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Weapon' }));
 
     fireEvent.change(screen.getByLabelText('Base Weapon'), { target: { value: 'Longs' } });
-    fireEvent.mouseDown(await within(screen.getByTestId('weapon-fields')).findByText('Longsword', { selector: 'div' }));
+    fireEvent.mouseDown(await within(await screen.findByRole('listbox')).findByText('Longsword', { selector: 'div' }));
 
     const damage = screen.getByLabelText('Damage');
     expect(damage).toHaveValue('1d8');
@@ -194,7 +194,7 @@ describe('Item form weapon section', () => {
     await openAddFormAndPick('+1 Weapon', '+1 W');
     fireEvent.change(screen.getByLabelText('Base Weapon'), { target: { value: 'Swor' } });
     const fields = screen.getByTestId('weapon-fields');
-    expect(within(fields).queryByText('Sword of Answering', { selector: 'div' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Sword of Answering', { selector: 'div' })).not.toBeInTheDocument();
   });
 
   it('shows versatile and range fields only when the weapon needs them', async () => {
@@ -232,7 +232,7 @@ describe('Item form weapon section', () => {
     const baseInput = screen.getByLabelText('Base Weapon');
     fireEvent.change(baseInput, { target: { value: 'Longs' } });
     const fields = screen.getByTestId('weapon-fields');
-    fireEvent.mouseDown(await within(fields).findByText('Longsword', { selector: 'div' }));
+    fireEvent.mouseDown(await within(await screen.findByRole('listbox')).findByText('Longsword', { selector: 'div' }));
 
     expect(nameInput).toHaveValue('Longsword, +1');
     fireEvent.click(screen.getByRole('button', { name: 'Save Item' }));
@@ -249,7 +249,7 @@ describe('Item form weapon section', () => {
 
     fireEvent.change(screen.getByLabelText('Base Weapon'), { target: { value: 'Rapi' } });
     const fields = screen.getByTestId('weapon-fields');
-    fireEvent.mouseDown(await within(fields).findByText('Rapier', { selector: 'div' }));
+    fireEvent.mouseDown(await within(await screen.findByRole('listbox')).findByText('Rapier', { selector: 'div' }));
 
     expect(nameInput).toHaveValue('Dawnbringer');
   });

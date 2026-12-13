@@ -88,6 +88,21 @@ describe('SuggestionInput', () => {
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });
 
+  it('renders the dropdown in a floating layer so panel overflow cannot clip it', () => {
+    const { container } = render(
+      <div style={{ overflow: 'hidden' }}>
+        <SuggestionInput aria-label="Item Name" value="" onChange={() => {}} suggestions={sampleSuggestions} />
+      </div>
+    );
+    fireEvent.change(screen.getByLabelText('Item Name'), { target: { value: 'Bag' } });
+    const listbox = screen.getByRole('listbox');
+    expect(container.contains(listbox)).toBe(false);
+    expect(listbox).toHaveAttribute('data-floating-layer');
+    expect(listbox.style.position).toBe('fixed');
+    expect(listbox).toHaveClass('shadow-2xl', 'bg-dnd-card');
+    expect(listbox).not.toHaveClass('ring-1');
+  });
+
   it('closes suggestions dropdown on blur or click away', () => {
     render(
       <div>

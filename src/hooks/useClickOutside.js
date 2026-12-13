@@ -12,6 +12,8 @@ export default function useClickOutside(isOpen, onOutside) {
   useEffect(() => {
     if (!isOpen) return undefined;
     const handleDown = (e) => {
+      // Portaled dropdowns (data-floating-layer) belong to the component that opened them.
+      if (e.target?.closest?.('[data-floating-layer]')) return;
       if (ref.current && !ref.current.contains(e.target)) {
         onOutsideRef.current?.(e);
       }

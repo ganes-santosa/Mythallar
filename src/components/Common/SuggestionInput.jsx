@@ -1,5 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useLayoutEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import useClickOutside from '../../hooks/useClickOutside';
+
+const LIST_MAX_HEIGHT = 244; // matches max-h-[244px], the Character Builder dropdowns
+const LIST_GAP = 4;
 
 /**
  * Typeahead suggestions dropdown for text input.
@@ -36,6 +40,34 @@ export default function SuggestionInput({
   });
 
   const hasSuggestions = isOpen && suggestions && suggestions.length > 0;
+
+  // The list is portaled to <body> with fixed positioning so accordion and card
+  // overflow can't clip it. It follows the input on scroll and resize, and opens
+  // upward when there isn't room below.
+  const [position, setPosition] = useState(null);
+  useLayoutEffect(() => {
+    if (!hasSuggestions) return undefined;
+    const place = () => {
+      const rect = containerRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const spaceBelow = window.innerHeight - rect.bottom;
+      const openUp = spaceBelow < LIST_MAX_HEIGHT + LIST_GAP && rect.top > spaceBelow;
+      setPosition({
+        left: rect.left,
+        width: rect.width,
+        ...(openUp
+          ? { bottom: window.innerHeight - rect.top + LIST_GAP }
+          : { top: rect.bottom + LIST_GAP }),
+      });
+    };
+    place();
+    window.addEventListener('scroll', place, true);
+    window.addEventListener('resize', place);
+    return () => {
+      window.removeEventListener('scroll', place, true);
+      window.removeEventListener('resize', place);
+    };
+  }, [hasSuggestions, containerRef]);
 
   const handleKeyDown = (e) => {
     if (e.key === 'Enter') {
@@ -101,11 +133,21 @@ export default function SuggestionInput({
         className={className}
       />
 
-      {hasSuggestions && (
+      {hasSuggestions && createPortal(
         <ul
           role="listbox"
           aria-label="Item suggestions"
-          className="absolute left-0 right-0 top-full mt-1 z-30 max-h-56 overflow-y-auto rounded-lg bg-dnd-card shadow-xl ring-1 ring-white/10 divide-y divide-white/5 py-1 text-xs custom-scroll"
+          data-floating-layer=""
+          style={{
+            position: 'fixed',
+            left: position?.left ?? 0,
+            width: position?.width,
+            top: position?.top,
+            bottom: position?.bottom,
+            maxHeight: LIST_MAX_HEIGHT,
+            visibility: position ? 'visible' : 'hidden',
+          }}
+          className="z-[60] overflow-y-auto rounded-lg bg-dnd-card shadow-2xl divide-y divide-white/5 py-1 text-xs custom-scroll"
         >
           {suggestions.map((item, idx) => {
             const isHighlighted = idx === highlightedIndex;
@@ -149,7 +191,8 @@ export default function SuggestionInput({
               </li>
             );
           })}
-        </ul>
+        </ul>,
+        document.body
       )}
     </div>
   );

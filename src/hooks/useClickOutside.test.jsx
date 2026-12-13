@@ -29,4 +29,19 @@ describe('useClickOutside', () => {
     fireEvent.mouseDown(getByTestId('outside'));
     expect(handleOutside).toHaveBeenCalledTimes(1);
   });
+
+  it('ignores clicks inside a floating layer such as a portaled suggestion list', () => {
+    const handleOutside = vi.fn();
+    render(<TestComponent onOutside={handleOutside} />);
+    const layer = document.createElement('ul');
+    layer.setAttribute('data-floating-layer', '');
+    const option = document.createElement('li');
+    layer.appendChild(option);
+    document.body.appendChild(layer);
+
+    fireEvent.pointerDown(option);
+    fireEvent.mouseDown(option);
+    expect(handleOutside).not.toHaveBeenCalled();
+    layer.remove();
+  });
 });
