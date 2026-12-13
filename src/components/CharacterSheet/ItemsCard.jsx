@@ -405,6 +405,7 @@ export default function ItemsCard({
   filters: externalFilters,
   onFilterChange,
   hideHeaderActions = false,
+  canMasterWeapons = true,
   onUpdateItems,
 }) {
   const [internalIsAttuneMode, setInternalIsAttuneMode] = useState(false);
@@ -677,6 +678,7 @@ export default function ItemsCard({
       {isAdding && !editingItemId && (
         <ItemForm
           {...itemForm.formProps}
+          canMasterWeapons={canMasterWeapons}
           formRef={addFormRef}
           editingItemId={null}
           onSubmit={handleSaveItem}
@@ -842,6 +844,7 @@ export default function ItemsCard({
                 editingItemId={editingItemId}
                 editFormProps={{
                   ...itemForm.formProps,
+                  canMasterWeapons,
                   formRef: editFormRef,
                   onSubmit: handleSaveItem,
                   onCancel: handleCancel,

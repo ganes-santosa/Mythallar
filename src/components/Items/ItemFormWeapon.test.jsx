@@ -64,19 +64,80 @@ describe('Item form weapon section', () => {
     global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => CATALOGUE });
   });
 
-  it('shows and hides the Weapon section with Use as Weapon', () => {
+  it('turns the Weapon section on and off from its header pill', () => {
     render(<ItemsCard items={[]} onUpdateItems={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: /Add Item/i }));
 
+    // The toggle sits in the section header, not in the form footer
+    const toggle = screen.getByRole('button', { name: 'Use as Weapon' });
+    expect(within(screen.getByTestId('weapon-section')).getByText('Weapon:')).toBeInTheDocument();
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByRole('checkbox', { name: 'Use as Weapon' })).not.toBeInTheDocument();
     expect(screen.queryByTestId('weapon-fields')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByLabelText('Use as Weapon'));
-    expect(screen.getByTestId('weapon-fields')).toBeInTheDocument();
-    expect(screen.getByText('Weapon:')).toBeInTheDocument();
-    // No catalogue base yet, so the full fields show
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    // No catalogue base yet, so the stat fields show
     expect(screen.getByLabelText('Damage')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByLabelText('Use as Weapon'));
+    fireEvent.click(toggle);
     expect(screen.queryByTestId('weapon-fields')).not.toBeInTheDocument();
+  });
+
+  it('has no Equipped control and saves new weapons as equipped', async () => {
+    const handleUpdate = vi.fn();
+    render(<ItemsCard items={[]} onUpdateItems={handleUpdate} />);
+    await openAddFormAndPick('Rapier', 'Rapi');
+
+    expect(screen.queryByRole('button', { name: 'Equipped' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Save Item' }));
+    expect(handleUpdate.mock.calls[0][0][0].equipped).toBe(true);
+  });
+
+  it('lists only the weapon\'s properties, with an Add Property picker', async () => {
+    render(<ItemsCard items={[]} onUpdateItems={vi.fn()} />);
+    await openAddFormAndPick('Rapier', 'Rapi');
+    fireEvent.click(screen.getByRole('button', { name: 'Customize' }));
+
+    const fields = screen.getByTestId('weapon-fields');
+    expect(within(fields).getByText('Finesse')).toBeInTheDocument();
+    expect(within(fields).queryByRole('button', { name: /Heavy/ })).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Add Property'), { target: { value: 'light' } });
+    expect(within(fields).getByText('Light')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Finesse' }));
+    expect(screen.queryByRole('button', { name: 'Remove Finesse' })).not.toBeInTheDocument();
+    // A removed property goes back into the picker
+    expect(within(screen.getByLabelText('Add Property')).getByRole('option', { name: 'Finesse' })).toBeInTheDocument();
+  });
+
+  it('keeps Adjustments collapsed until opened', async () => {
+    render(<ItemsCard items={[]} onUpdateItems={vi.fn()} />);
+    await openAddFormAndPick('Rapier', 'Rapi');
+    fireEvent.click(screen.getByRole('button', { name: 'Customize' }));
+
+    const adjustments = screen.getByRole('button', { name: /Adjustments/ });
+    expect(adjustments).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByLabelText('Attack Ability')).not.toBeInTheDocument();
+
+    fireEvent.click(adjustments);
+    expect(screen.getByLabelText('Attack Ability')).toBeInTheDocument();
+    expect(screen.getByLabelText('Magic Bonus')).toBeInTheDocument();
+    expect(screen.getByLabelText('Misc Damage')).toBeInTheDocument();
+  });
+
+  it('hides the Mastery field for characters who cannot master weapons', async () => {
+    const { unmount } = render(<ItemsCard items={[]} onUpdateItems={vi.fn()} canMasterWeapons={false} />);
+    await openAddFormAndPick('Rapier', 'Rapi');
+    fireEvent.click(screen.getByRole('button', { name: 'Customize' }));
+    expect(screen.queryByLabelText('Mastery')).not.toBeInTheDocument();
+    unmount();
+
+    render(<ItemsCard items={[]} onUpdateItems={vi.fn()} />);
+    await openAddFormAndPick('Rapier', 'Rapi');
+    fireEvent.click(screen.getByRole('button', { name: 'Customize' }));
+    expect(screen.getByLabelText('Mastery')).toHaveValue('vex');
   });
 
   it('autofills weapon stats from a catalogue weapon and shows the summary line', async () => {
@@ -84,10 +145,9 @@ describe('Item form weapon section', () => {
     render(<ItemsCard items={[]} onUpdateItems={handleUpdate} />);
     await openAddFormAndPick('Rapier', 'Rapi');
 
-    expect(screen.getByLabelText('Use as Weapon')).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Use as Weapon' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByTestId('weapon-summary')).toHaveTextContent('Martial Melee · 1d8 Piercing · Finesse · Mastery: Vex');
     expect(screen.queryByLabelText('Damage')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Equipped' })).toHaveAttribute('aria-pressed', 'true');
 
     fireEvent.click(screen.getByRole('button', { name: 'Save Item' }));
     const saved = handleUpdate.mock.calls[0][0][0];
@@ -126,10 +186,10 @@ describe('Item form weapon section', () => {
     expect(screen.queryByLabelText('Versatile Damage')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Normal Range')).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Versatile' }));
+    fireEvent.change(screen.getByLabelText('Add Property'), { target: { value: 'versatile' } });
     expect(screen.getByLabelText('Versatile Damage')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Thrown' }));
+    fireEvent.change(screen.getByLabelText('Add Property'), { target: { value: 'thrown' } });
     expect(screen.getByLabelText('Normal Range')).toBeInTheDocument();
     expect(screen.getByLabelText('Long Range')).toBeInTheDocument();
   });
@@ -140,6 +200,10 @@ describe('Item form weapon section', () => {
     const nameInput = await openAddFormAndPick('+1 Weapon', '+1 W');
 
     expect(screen.getByTestId('weapon-fields')).toBeInTheDocument();
+    // Collapsed Adjustments still show the bonus in their hint
+    const adjustments = screen.getByRole('button', { name: /Adjustments/ });
+    expect(adjustments).toHaveTextContent('+1 Bonus');
+    fireEvent.click(adjustments);
     expect(screen.getByLabelText('Magic Bonus')).toHaveValue('1');
 
     fireEvent.click(screen.getByRole('button', { name: 'Save Item' }));
@@ -187,7 +251,6 @@ describe('Item form weapon section', () => {
 
     fireEvent.click(screen.getByTestId('item-chip-w1'));
     fireEvent.click(screen.getByLabelText('Edit Rapier'));
-    expect(screen.getByRole('button', { name: 'Equipped' })).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(screen.getByRole('button', { name: 'Update Item' }));
 
     const saved = handleUpdate.mock.calls[0][0][0];
@@ -203,7 +266,7 @@ describe('Item form weapon section', () => {
 
     fireEvent.click(screen.getByTestId('item-chip-w1'));
     fireEvent.click(screen.getByLabelText('Edit Torch'));
-    fireEvent.click(screen.getByLabelText('Use as Weapon'));
+    fireEvent.click(screen.getByRole('button', { name: 'Use as Weapon' }));
     fireEvent.click(screen.getByRole('button', { name: 'Update Item' }));
 
     const saved = handleUpdate.mock.calls[0][0][0];
@@ -211,14 +274,4 @@ describe('Item form weapon section', () => {
     expect(saved).not.toHaveProperty('equipped');
   });
 
-  it('saves the equipped toggle', async () => {
-    const handleUpdate = vi.fn();
-    render(<ItemsCard items={[]} onUpdateItems={handleUpdate} />);
-    await openAddFormAndPick('Rapier', 'Rapi');
-
-    fireEvent.click(screen.getByRole('button', { name: 'Equipped' }));
-    expect(screen.getByRole('button', { name: 'Equipped' })).toHaveAttribute('aria-pressed', 'false');
-    fireEvent.click(screen.getByRole('button', { name: 'Save Item' }));
-    expect(handleUpdate.mock.calls[0][0][0].equipped).toBe(false);
-  });
 });

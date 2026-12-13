@@ -20,9 +20,10 @@ const toText = (value) => (typeof value === 'string' ? value : '');
 export function normalizeWeaponBlock(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const baseItem = toText(raw.baseItem).trim() || null;
-  const range = raw.range && typeof raw.range === 'object' && Number(raw.range.normal) > 0
-    ? { normal: toInt(raw.range.normal), long: Math.max(0, toInt(raw.range.long)) }
-    : null;
+  // Kept while either distance is set, so a long range typed first isn't lost.
+  const rangeNormal = raw.range && typeof raw.range === 'object' ? Math.max(0, toInt(raw.range.normal)) : 0;
+  const rangeLong = raw.range && typeof raw.range === 'object' ? Math.max(0, toInt(raw.range.long)) : 0;
+  const range = rangeNormal > 0 || rangeLong > 0 ? { normal: rangeNormal, long: rangeLong } : null;
   const save = raw.save && typeof raw.save === 'object' && ABILITY_IDS.includes(raw.save.ability)
     ? { ability: raw.save.ability }
     : null;

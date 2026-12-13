@@ -319,7 +319,14 @@ describe('WeaponsCard', () => {
     expect(screen.getByTestId('weapon-row-unarmed')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '+ Add Weapon' }));
     expect(screen.getByTestId('weapon-fields')).toBeInTheDocument();
-    expect(screen.getByLabelText('Use as Weapon')).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Use as Weapon' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('hides the Mastery field in the form for characters without mastery', () => {
+    renderCard({ className: 'Wizard', items: [] });
+    fireEvent.click(screen.getByRole('button', { name: 'Add Weapon' }));
+    expect(screen.getByLabelText('Damage')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Mastery')).not.toBeInTheDocument();
   });
 
   it('adds a weapon from the header Add button', () => {

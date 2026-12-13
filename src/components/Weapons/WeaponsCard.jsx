@@ -11,6 +11,7 @@ import useAutoScrollOnExpand from '../../hooks/useAutoScrollOnExpand';
 import { getCharacterClasses, getTotalCharacterLevel } from '../../utils/spellSlots';
 import { findStandardMastery } from '../../utils/weaponMasteries';
 import {
+  canMasterWeapons,
   computeWeaponAttack,
   computeUnarmedStrike,
   getDamageTypeLabel,
@@ -284,7 +285,7 @@ export default function WeaponsCard({ character, onUpdateCharacter }) {
   const rawLevel = getTotalCharacterLevel(character || {});
   const totalLevel = Number.isFinite(rawLevel) && rawLevel > 0 ? rawLevel : 1;
   const masteryMax = getMasteryMax(sheet, classes);
-  const showMastery = masteryMax > 0 || masteryKinds.length > 0;
+  const showMastery = canMasterWeapons(sheet, classes);
 
   const [isMasteryMode, setIsMasteryMode] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
@@ -460,6 +461,7 @@ export default function WeaponsCard({ character, onUpdateCharacter }) {
         {isAdding && !editingItemId && (
           <ItemForm
             {...itemForm.formProps}
+            canMasterWeapons={showMastery}
             formRef={addFormRef}
             editingItemId={null}
             onSubmit={handleSave}
@@ -472,6 +474,7 @@ export default function WeaponsCard({ character, onUpdateCharacter }) {
           isEditing={Boolean(editingItemId) && editingItemId === viewingItemId}
           editFormProps={{
             ...itemForm.formProps,
+            canMasterWeapons: showMastery,
             formRef: editFormRef,
             onSubmit: handleSave,
             onCancel: closeForm,

@@ -235,8 +235,6 @@ export default function useItemFormState({ items = [], onUpdateItems, isOpen = f
       weapon,
       updateWeapon,
       toggleWeapon,
-      equipped,
-      setEquipped,
       weaponCatalogue,
       pickBaseWeapon,
       requiresBaseWeapon: Boolean(weapon && variantName && !weapon.baseItem),

@@ -8,6 +8,7 @@ import {
   computeUnarmedStrike,
   getAutoMasteryMax,
   getMasteryMax,
+  canMasterWeapons,
   isKindMastered,
   describeWeapon,
 } from './weaponAttacks';
@@ -178,6 +179,12 @@ describe('weapon mastery counts', () => {
     expect(getMasteryMax(makeSheet(), classes)).toBe(3);
     expect(getMasteryMax(makeSheet({ weaponMastery: { kinds: [], maxOverride: 1 } }), classes)).toBe(1);
     expect(getMasteryMax(makeSheet({ weaponMastery: { kinds: [], maxOverride: 0 } }), classes)).toBe(0);
+  });
+  it('applies mastery UI when the character has a max or already mastered kinds', () => {
+    const wizard = [{ className: 'Wizard', level: 5 }];
+    expect(canMasterWeapons(makeSheet(), [{ className: 'Fighter', level: 1 }])).toBe(true);
+    expect(canMasterWeapons(makeSheet(), wizard)).toBe(false);
+    expect(canMasterWeapons(makeSheet({ weaponMastery: { kinds: ['Dagger'], maxOverride: null } }), wizard)).toBe(true);
   });
   it('checks mastered kinds case-insensitively', () => {
     const sheet = makeSheet({ weaponMastery: { kinds: ['Rapier'], maxOverride: null } });

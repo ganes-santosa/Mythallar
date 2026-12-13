@@ -191,6 +191,14 @@ export function getMasteryMax(sheet = {}, classes = []) {
 }
 
 /**
+ * Whether mastery UI applies: the character can master kinds, or already has some.
+ */
+export function canMasterWeapons(sheet = {}, classes = []) {
+  const kinds = sheet.weaponMastery?.kinds;
+  return getMasteryMax(sheet, classes) > 0 || (Array.isArray(kinds) && kinds.length > 0);
+}
+
+/**
  * Whether a weapon kind is in the character's mastered kinds.
  */
 export function isKindMastered(kind, sheet = {}) {

@@ -194,8 +194,7 @@ export default function ItemForm({
   weapon = null,
   updateWeapon,
   toggleWeapon,
-  equipped = true,
-  setEquipped,
+  canMasterWeapons = true,
   weaponCatalogue = [],
   pickBaseWeapon,
   requiresBaseWeapon = false,
@@ -310,19 +309,19 @@ export default function ItemForm({
         </div>
       </div>
 
-      {/* Weapon stats (only for items used as weapons) */}
-      {weapon && (
+      {/* Weapon section: on/off pill in its header, stats when on */}
+      {toggleWeapon && (
         <WeaponFields
           key={editingItemId || 'new'}
           idPrefix={idPrefix}
           weapon={weapon}
+          toggleWeapon={toggleWeapon}
           updateWeapon={updateWeapon}
-          equipped={equipped}
-          setEquipped={setEquipped}
           weaponCatalogue={weaponCatalogue}
           pickBaseWeapon={pickBaseWeapon}
           requiresBaseWeapon={requiresBaseWeapon}
           weaponBaseError={weaponBaseError}
+          canMasterWeapons={canMasterWeapons}
         />
       )}
 
@@ -353,18 +352,6 @@ export default function ItemForm({
             />
             <span>Requires Attunement</span>
           </label>
-          {toggleWeapon && (
-            <label className="flex items-center space-x-2 text-slate-300 text-xs cursor-pointer select-none">
-              <input
-                type="checkbox"
-                aria-label="Use as Weapon"
-                checked={Boolean(weapon)}
-                onChange={(e) => toggleWeapon(e.target.checked)}
-                className="rounded bg-dnd-panel text-dnd-gold focus:ring-0"
-              />
-              <span>Use as Weapon</span>
-            </label>
-          )}
         </div>
 
         <div className="flex items-center space-x-2">

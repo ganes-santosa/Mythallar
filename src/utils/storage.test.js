@@ -90,6 +90,13 @@ describe('storage', () => {
       expect(item.weapon.range).toEqual({ normal: 20, long: 60 });
     });
 
+    it('keeps a long range typed before the normal range', () => {
+      const [item] = normalizeItems([{ id: 'i1', name: 'Bow', weapon: { range: { normal: 0, long: 320 } } }]);
+      expect(item.weapon.range).toEqual({ normal: 0, long: 320 });
+      const [empty] = normalizeItems([{ id: 'i2', name: 'Club', weapon: { range: { normal: 0, long: 0 } } }]);
+      expect(empty.weapon.range).toBeNull();
+    });
+
     it('leaves non-weapon items untouched and drops invalid weapon values', () => {
       const rope = { id: 'i2', name: 'Rope', category: 'gear', quantity: 1 };
       const [cleanRope, broken] = normalizeItems([rope, { id: 'i3', name: 'Stick', weapon: 'yes', equipped: true }]);
