@@ -18,6 +18,13 @@ import ItemForm from '../Items/ItemForm';
 import ItemDetailViewer from '../Items/ItemDetailViewer';
 import useItemFormState from '../Items/useItemFormState';
 import {
+  WeaponEquipButton,
+  WeaponStatsLine,
+  WeaponItemIcon,
+  shortWeaponStats,
+} from '../Items/WeaponDetailExtras';
+import { Sword } from 'lucide-react';
+import {
   ITEM_COLORS,
   COLOR_ORDER,
   CATEGORY_ORDER,
@@ -124,6 +131,7 @@ function CategoryDetailViewer({
   onClose,
   onStartEdit,
   onToggleAttune,
+  onToggleEquip,
   onDelete,
 }) {
   const isMatch =
@@ -154,7 +162,12 @@ function CategoryDetailViewer({
       onStartEdit={onStartEdit}
       onToggleAttune={onToggleAttune}
       onDelete={onDelete}
-    />
+      extraActions={
+        itemToDisplay.weapon ? <WeaponEquipButton item={itemToDisplay} onToggleEquip={onToggleEquip} /> : null
+      }
+    >
+      {itemToDisplay.weapon ? <WeaponStatsLine weapon={itemToDisplay.weapon} /> : null}
+    </ItemDetailViewer>
   );
 }
 
@@ -397,7 +410,7 @@ export default function ItemsCard({
   const [internalIsAttuneMode, setInternalIsAttuneMode] = useState(false);
   const [internalIsAdding, setInternalIsAdding] = useState(false);
   const [internalShowFilters, setInternalShowFilters] = useState(false);
-  const [internalFilters, setInternalFilters] = useState({ category: 'all', color: 'all' });
+  const [internalFilters, setInternalFilters] = useState({ category: 'all', color: 'all', weaponsOnly: false });
 
   const isAttuneMode =
     externalIsAttuneMode !== undefined ? externalIsAttuneMode : internalIsAttuneMode;
@@ -414,7 +427,8 @@ export default function ItemsCard({
 
   const selectedCategory = filters.category || 'all';
   const selectedColor = filters.color || 'all';
-  const isFiltered = selectedCategory !== 'all' || selectedColor !== 'all';
+  const weaponsOnly = Boolean(filters.weaponsOnly);
+  const isFiltered = selectedCategory !== 'all' || selectedColor !== 'all' || weaponsOnly;
 
   // Active viewed item & edit state
   const [viewingItemId, setViewingItemId] = useState(null);
@@ -444,6 +458,13 @@ export default function ItemsCard({
         attuned: !item.attuned,
       };
     });
+    onUpdateItems?.(updated);
+  };
+
+  const toggleEquip = (itemId) => {
+    const updated = safeItems.map((item) =>
+      item.id === itemId && item.weapon ? { ...item, equipped: item.equipped === false } : item
+    );
     onUpdateItems?.(updated);
   };
 
@@ -483,6 +504,9 @@ export default function ItemsCard({
   const { groupedItems, totalFilteredCount } = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     const filtered = safeItems.filter((item) => {
+      if (weaponsOnly && !item.weapon) {
+        return false;
+      }
       if (selectedCategory !== 'all') {
         const itemCat = item.category === 'general' ? 'gear' : item.category;
         if (itemCat !== selectedCategory) {
@@ -534,13 +558,14 @@ export default function ItemsCard({
       groupedItems: groups,
       totalFilteredCount: filtered.length,
     };
-  }, [safeItems, selectedCategory, selectedColor, searchQuery]);
+  }, [safeItems, selectedCategory, selectedColor, weaponsOnly, searchQuery]);
 
   const isCurrencyVisible = useMemo(() => {
     if (selectedCategory !== 'all') return false;
     if (selectedColor !== 'all') return false;
+    if (weaponsOnly) return false;
     return isCurrencySearchMatch(searchQuery);
-  }, [selectedCategory, selectedColor, searchQuery]);
+  }, [selectedCategory, selectedColor, weaponsOnly, searchQuery]);
 
   const totalVisibleEntries = totalFilteredCount + (isCurrencyVisible ? 1 : 0);
 
@@ -667,14 +692,28 @@ export default function ItemsCard({
             <button
               type="button"
               aria-label="Filter by All categories"
-              onClick={() => setFilters({ ...filters, category: 'all' })}
+              onClick={() => setFilters({ ...filters, category: 'all', weaponsOnly: false })}
               className={`px-2 py-0.5 rounded text-[10px] font-medium transition-colors ${
-                selectedCategory === 'all'
+                selectedCategory === 'all' && !weaponsOnly
                   ? 'bg-dnd-gold text-slate-950 font-bold shadow-sm'
                   : 'text-slate-400 hover:text-slate-200 hover:bg-dnd-panel/60'
               }`}
             >
               All
+            </button>
+            <button
+              type="button"
+              aria-label="Filter by Weapons"
+              aria-pressed={weaponsOnly}
+              onClick={() => setFilters({ ...filters, weaponsOnly: !weaponsOnly })}
+              className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium transition-colors ${
+                weaponsOnly
+                  ? 'bg-dnd-gold text-slate-950 font-bold shadow-sm'
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-dnd-panel/60'
+              }`}
+            >
+              <Sword size={10} />
+              <span>Weapons</span>
             </button>
             {ITEM_CATEGORIES.map((cat) => {
               const Icon = cat.icon;
@@ -749,7 +788,7 @@ export default function ItemsCard({
 
         {/* Empty state when neither items nor currency matched */}
         {totalVisibleEntries === 0 && (
-          safeItems.length === 0 && !searchQuery && selectedCategory === 'all' && selectedColor === 'all' && !isAdding ? (
+          safeItems.length === 0 && !searchQuery && !isFiltered && !isAdding ? (
             <span className="text-[10px] text-slate-500 italic">No items recorded</span>
           ) : (
             <div className="flex items-center gap-2">
@@ -759,7 +798,7 @@ export default function ItemsCard({
               <button
                 type="button"
                 onClick={() => {
-                  setFilters({ category: 'all', color: 'all' });
+                  setFilters({ category: 'all', color: 'all', weaponsOnly: false });
                   setSearchQuery('');
                 }}
                 className="text-[10px] text-dnd-gold hover:underline"
@@ -814,6 +853,7 @@ export default function ItemsCard({
                 }}
                 onStartEdit={handleStartEdit}
                 onToggleAttune={toggleAttune}
+                onToggleEquip={toggleEquip}
                 onDelete={handleDeleteItem}
               />
 
@@ -874,6 +914,7 @@ export default function ItemsCard({
 
                       {/* Left: Item Name */}
                       <div className="relative z-10 flex items-center space-x-1.5 min-w-0">
+                        {item.weapon && <WeaponItemIcon item={item} />}
                         <span
                           className={`font-semibold truncate ${
                             isViewing ? 'text-white' : isAttuned ? 'text-slate-100' : 'text-slate-200'
@@ -885,6 +926,9 @@ export default function ItemsCard({
 
                       {/* Right: Quantity + Compact Attunement Ring Icon + Delete */}
                       <div className="relative z-10 flex items-center space-x-1.5 shrink-0 ml-2">
+                        {item.weapon && shortWeaponStats(item.weapon) && (
+                          <span className="text-[10px] text-slate-400">{shortWeaponStats(item.weapon)}</span>
+                        )}
                         {item.quantity > 1 && (
                           <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-white/10 text-slate-300">
                             x{item.quantity}

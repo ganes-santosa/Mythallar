@@ -86,8 +86,8 @@ function CharacterSheetView({
   const [isAttuneMode, setIsAttuneMode] = useState(false);
   const [isAddingItem, setIsAddingItem] = useState(false);
   const [showItemFilters, setShowItemFilters] = useState(false);
-  const [itemFilters, setItemFilters] = useState({ category: 'all', color: 'all' });
-  const isItemFiltered = itemFilters.category !== 'all' || itemFilters.color !== 'all';
+  const [itemFilters, setItemFilters] = useState({ category: 'all', color: 'all', weaponsOnly: false });
+  const isItemFiltered = itemFilters.category !== 'all' || itemFilters.color !== 'all' || Boolean(itemFilters.weaponsOnly);
 
   // Track how far the sheet is scrolled in refs (zero re-renders during scroll) so when collapsing
   // Section 1 into Spell Library, we preserve the exact scrolled-up offset (or skip the close animation

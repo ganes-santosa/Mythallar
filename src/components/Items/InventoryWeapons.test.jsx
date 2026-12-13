@@ -1,0 +1,98 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent, within } from '@testing-library/react';
+import React from 'react';
+import ItemsCard from '../CharacterSheet/ItemsCard';
+
+const weaponBlock = (overrides = {}) => ({
+  baseItem: 'Rapier',
+  kind: 'Rapier',
+  category: 'martial',
+  attackType: 'melee',
+  damage: '1d8',
+  versatileDamage: '',
+  damageType: 'piercing',
+  range: null,
+  properties: ['finesse'],
+  mastery: 'vex',
+  magicBonus: 0,
+  ability: 'auto',
+  proficient: 'auto',
+  miscToHit: 0,
+  miscDamage: 0,
+  save: null,
+  ...overrides,
+});
+
+const ITEMS = [
+  { id: 'w1', name: 'Rapier', category: 'gear', color: 'slate', quantity: 1, note: '', equipped: true, weapon: weaponBlock() },
+  { id: 'w2', name: 'Staff of Power', category: 'magic', color: 'purple', quantity: 1, note: 'A magic staff.', equipped: false, weapon: weaponBlock({ baseItem: 'Quarterstaff', kind: 'Quarterstaff', category: 'simple', damage: '1d6', damageType: 'bludgeoning', properties: ['versatile'], versatileDamage: '1d8', mastery: 'topple', magicBonus: 2 }) },
+  { id: 'i1', name: 'Rope', category: 'gear', color: 'slate', quantity: 1, note: '' },
+];
+
+describe('Inventory weapon display', () => {
+  it('marks weapon cards with a sword icon showing equipped state and short stats', () => {
+    render(<ItemsCard items={ITEMS} onUpdateItems={vi.fn()} />);
+
+    const rapier = screen.getByTestId('item-chip-w1');
+    expect(within(rapier).getByTestId('weapon-icon')).toHaveAttribute('title', 'Equipped');
+    expect(within(rapier).getByTestId('weapon-icon').getAttribute('class')).toContain('text-dnd-gold');
+    expect(within(rapier).getByText('1d8 · Vex')).toBeInTheDocument();
+
+    const staff = screen.getByTestId('item-chip-w2');
+    expect(within(staff).getByTestId('weapon-icon')).toHaveAttribute('title', 'Not Equipped');
+    expect(within(staff).getByTestId('weapon-icon').getAttribute('class')).toContain('text-slate-600');
+
+    const rope = screen.getByTestId('item-chip-i1');
+    expect(within(rope).queryByTestId('weapon-icon')).not.toBeInTheDocument();
+  });
+
+  it('shows weapon stats and an Equip toggle in the detail card', () => {
+    const handleUpdate = vi.fn();
+    render(<ItemsCard items={ITEMS} onUpdateItems={handleUpdate} />);
+
+    fireEvent.click(screen.getByTestId('item-chip-w2'));
+    const card = screen.getByTestId('item-viewer-card');
+    expect(within(card).getByTestId('item-viewer-extra')).toHaveTextContent('Simple Melee · +2 · 1d6 / 1d8 Bludgeoning · Versatile · Mastery: Topple');
+
+    fireEvent.click(within(card).getByRole('button', { name: 'Equip Staff of Power' }));
+    const updated = handleUpdate.mock.calls[0][0];
+    expect(updated.find((i) => i.id === 'w2').equipped).toBe(true);
+    expect(updated.find((i) => i.id === 'w1').equipped).toBe(true);
+  });
+
+  it('does not show weapon extras for non-weapon items', () => {
+    render(<ItemsCard items={ITEMS} onUpdateItems={vi.fn()} />);
+    fireEvent.click(screen.getByTestId('item-chip-i1'));
+    const card = screen.getByTestId('item-viewer-card');
+    expect(within(card).queryByTestId('item-viewer-extra')).not.toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: /Equip/ })).not.toBeInTheDocument();
+  });
+
+  it('filters to weapons across categories with the Weapons pill and resets it', () => {
+    render(<ItemsCard items={ITEMS} onUpdateItems={vi.fn()} hideHeaderActions={false} />);
+    fireEvent.click(screen.getByLabelText('Toggle Items Filters'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Filter by Weapons' }));
+    expect(screen.getByTestId('item-chip-w1')).toBeInTheDocument();
+    expect(screen.getByTestId('item-chip-w2')).toBeInTheDocument();
+    expect(screen.queryByTestId('item-chip-i1')).not.toBeInTheDocument();
+
+    // Combines with the category filter
+    fireEvent.click(screen.getByRole('button', { name: 'Filter by Magic' }));
+    expect(screen.queryByTestId('item-chip-w1')).not.toBeInTheDocument();
+    expect(screen.getByTestId('item-chip-w2')).toBeInTheDocument();
+
+    // All clears both
+    fireEvent.click(screen.getByRole('button', { name: 'Filter by All categories' }));
+    expect(screen.getByTestId('item-chip-i1')).toBeInTheDocument();
+  });
+
+  it('offers Reset when the Weapons filter hides everything', () => {
+    render(<ItemsCard items={[ITEMS[2]]} onUpdateItems={vi.fn()} hideHeaderActions={false} />);
+    fireEvent.click(screen.getByLabelText('Toggle Items Filters'));
+    fireEvent.click(screen.getByRole('button', { name: 'Filter by Weapons' }));
+    expect(screen.queryByTestId('item-chip-i1')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(screen.getByTestId('item-chip-i1')).toBeInTheDocument();
+  });
+});

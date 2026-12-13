@@ -1,0 +1,69 @@
+import React from 'react';
+import { Sword } from 'lucide-react';
+import { describeWeapon, getMasteryLabel } from '../../utils/weaponAttacks';
+
+/**
+ * Equip toggle for an item's detail card; same shape as the Attune button,
+ * borderless on-state per the zero-outlines rule.
+ */
+export function WeaponEquipButton({ item, onToggleEquip }) {
+  const isEquipped = item.equipped !== false;
+  return (
+    <button
+      type="button"
+      aria-label={isEquipped ? `Unequip ${item.name}` : `Equip ${item.name}`}
+      aria-pressed={isEquipped}
+      onClick={(e) => {
+        e.stopPropagation();
+        onToggleEquip(item.id);
+      }}
+      className={`flex items-center space-x-1 px-2 py-0.5 rounded text-[10px] font-semibold transition-colors cursor-pointer ${
+        isEquipped
+          ? 'bg-dnd-gold/15 text-dnd-gold'
+          : 'bg-white/5 text-slate-400 hover:text-slate-200 hover:bg-white/10'
+      }`}
+    >
+      <span className={`w-1.5 h-1.5 rounded-full ${isEquipped ? 'bg-dnd-gold' : 'bg-slate-500'}`} />
+      <span>{isEquipped ? 'Equipped' : 'Equip'}</span>
+    </button>
+  );
+}
+
+/**
+ * One-line weapon stats for a detail card.
+ */
+export function WeaponStatsLine({ weapon }) {
+  return (
+    <p className="flex items-center gap-1.5 text-[11px] text-slate-300">
+      <Sword size={11} className="shrink-0 text-dnd-gold opacity-90" />
+      <span>{describeWeapon(weapon)}</span>
+    </p>
+  );
+}
+
+/**
+ * Sword icon marking a weapon item: gold when equipped, dim when not.
+ */
+export function WeaponItemIcon({ item, size = 11 }) {
+  const isEquipped = item.equipped !== false;
+  return (
+    <span
+      data-testid="weapon-icon"
+      aria-label={isEquipped ? 'Equipped' : 'Not Equipped'}
+      title={isEquipped ? 'Equipped' : 'Not Equipped'}
+      className={`flex items-center justify-center shrink-0 transition-colors ${isEquipped ? 'text-dnd-gold' : 'text-slate-600'}`}
+    >
+      <Sword size={size} />
+    </span>
+  );
+}
+
+/**
+ * Short stats for an inventory card, e.g. `1d8 · Vex`.
+ */
+export function shortWeaponStats(weapon) {
+  if (!weapon) return '';
+  return [weapon.damage, weapon.mastery ? getMasteryLabel(weapon.mastery) : '']
+    .filter(Boolean)
+    .join(' · ');
+}
