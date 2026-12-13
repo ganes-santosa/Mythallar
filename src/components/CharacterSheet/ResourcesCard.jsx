@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { X, RotateCcw, Award, GripVertical, Pencil, Trash2, Link2 } from 'lucide-react';
+import { X, RotateCcw, Award, GripVertical, Pencil, Trash2, Link2, Swords } from 'lucide-react';
 import useAccordionMount from '../../hooks/useAccordionMount';
 import useTwoClickConfirm from '../../hooks/useTwoClickConfirm';
 import useAutoScrollOnExpand from '../../hooks/useAutoScrollOnExpand';
@@ -15,6 +15,11 @@ import {
 } from '../../utils/featsCatalogue';
 import { estimateLinesFromText, getLineBucket, getColorConfig, ColorDropdown, RESOURCE_COLORS, SteppedTextarea } from './ItemsCard';
 import { isResourceTracked } from '../../utils/dndCalculations';
+import {
+  STANDARD_WEAPON_MASTERIES,
+  findStandardMastery,
+  normalizeWeaponMasteries,
+} from '../../utils/weaponMasteries';
 
 export function normalizeFeats(rawFeats) {
   if (!Array.isArray(rawFeats)) return [];
@@ -319,6 +324,7 @@ function ResourceDetailViewer({
   viewerRef,
   viewingResource,
   viewingFeat,
+  viewingMastery,
   linkedFeat,
   fallbackNote = '',
   isEditing = false,
@@ -327,10 +333,12 @@ function ResourceDetailViewer({
   onClose,
   onStartEdit,
   onStartFeatEdit,
+  onStartMasteryEdit,
   onDelete,
   onDeleteFeat,
+  onDeleteMastery,
 }) {
-  const activeItem = viewingResource || viewingFeat;
+  const activeItem = viewingResource || viewingFeat || viewingMastery;
   if (!activeItem) return null;
 
   if (isEditing && editFormProps) {
@@ -348,6 +356,7 @@ function ResourceDetailViewer({
   }
 
   const isFeat = Boolean(viewingFeat && !viewingResource);
+  const isMastery = Boolean(viewingMastery && !viewingResource && !viewingFeat);
   const effectiveFeat = viewingFeat || linkedFeat;
   const statBadge = effectiveFeat ? formatFeatStatBadge(effectiveFeat.statModifiers) : null;
 
@@ -382,7 +391,13 @@ function ResourceDetailViewer({
     >
       <div className="overflow-hidden p-0.5 pb-2">
         <div
-          data-testid={isFeat ? 'feat-viewer-card' : 'resource-viewer-card'}
+          data-testid={
+            isFeat
+              ? 'feat-viewer-card'
+              : isMastery
+              ? 'mastery-viewer-card'
+              : 'resource-viewer-card'
+          }
           style={{ height: `${totalViewerHeight}px` }}
           className={`p-3 rounded-lg flex flex-col justify-between text-xs shadow-sm ${viewerColorCfg.bg} ${viewerColorCfg.text} transition-[height,background-color] duration-300 ease-in-out overflow-hidden`}
         >
@@ -390,6 +405,8 @@ function ResourceDetailViewer({
             <div className="flex items-center space-x-2 min-w-0">
               {effectiveFeat ? (
                 <Award size={14} className="shrink-0 text-dnd-gold opacity-90" />
+              ) : isMastery ? (
+                <Swords size={14} className="shrink-0 text-amber-400 opacity-90" />
               ) : (
                 <AirplaneHelix45degIcon size={14} className="shrink-0 text-dnd-gold opacity-90" />
               )}
@@ -402,6 +419,14 @@ function ResourceDetailViewer({
                   className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-dnd-gold/15 text-dnd-gold shrink-0"
                 >
                   {statBadge}
+                </span>
+              )}
+              {isMastery && viewingMastery.weapons && (
+                <span
+                  data-testid="mastery-viewer-weapons-badge"
+                  className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-white/10 text-slate-300 shrink-0"
+                >
+                  {viewingMastery.weapons}
                 </span>
               )}
               {viewingResource && isResourceTracked(viewingResource) && (
@@ -424,6 +449,8 @@ function ResourceDetailViewer({
                 onClick={(e) => {
                   if (isFeat) {
                     onStartFeatEdit?.(activeItem, e);
+                  } else if (isMastery) {
+                    onStartMasteryEdit?.(activeItem, e);
                   } else {
                     onStartEdit?.(activeItem, e);
                   }
@@ -438,6 +465,13 @@ function ResourceDetailViewer({
                   <ResourceViewerDeleteButton
                     resourceName={activeItem.name}
                     onDelete={() => onDeleteFeat(activeItem.id)}
+                  />
+                )
+              ) : isMastery ? (
+                onDeleteMastery && (
+                  <ResourceViewerDeleteButton
+                    resourceName={activeItem.name}
+                    onDelete={() => onDeleteMastery(activeItem.id)}
                   />
                 )
               ) : (
@@ -858,10 +892,201 @@ function FeatDetailViewer({
   );
 }
 
+// ponytail: extracted so useTwoClickConfirm hook works per-row inside .map()
+function MasteryChipDeleteButton({ masteryName, onDelete }) {
+  const { armed, handleClick } = useTwoClickConfirm(onDelete);
+
+  return (
+    <button
+      type="button"
+      aria-label={armed ? `Click again to delete ${masteryName}` : `Delete ${masteryName}`}
+      title={armed ? `Click again to delete ${masteryName}` : `Delete ${masteryName}`}
+      onClick={(e) => {
+        e.stopPropagation();
+        handleClick();
+      }}
+      className={`ml-1.5 p-0.5 rounded transition-all cursor-pointer ${
+        armed
+          ? 'text-red-500 bg-red-950/70 ring-1 ring-red-500/60'
+          : 'text-slate-600 hover:text-red-400'
+      }`}
+    >
+      <Trash2 size={11} />
+    </button>
+  );
+}
+
+function MasteryForm({
+  formRef,
+  editingMasteryId,
+  preset,
+  onSelectPreset,
+  name,
+  setName,
+  nameError,
+  setNameError,
+  weapons,
+  setWeapons,
+  color,
+  setColor,
+  isColorMenuOpen,
+  setIsColorMenuOpen,
+  colorDropdownRef,
+  note,
+  setNote,
+  onSubmit,
+  onCancel,
+  onDelete,
+}) {
+  const editBucket = getLineBucket(note);
+
+  return (
+    <form
+      ref={formRef}
+      noValidate
+      data-testid={editingMasteryId ? 'mastery-edit-form' : 'mastery-add-form'}
+      onSubmit={onSubmit}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA' && e.target.type !== 'submit') {
+          e.preventDefault();
+          e.target.blur();
+        }
+      }}
+      className="p-2.5 rounded-lg bg-dnd-card space-y-2 text-xs shadow-sm animate-fadeIn"
+    >
+      <div className="flex items-center justify-between">
+        <span className="font-bold text-dnd-gold text-[11px]">
+          {editingMasteryId ? 'Edit Mastery' : 'Add New Mastery'}
+        </span>
+        <div className="flex items-center space-x-1.5 shrink-0">
+          {editingMasteryId && onDelete && (
+            <ResourceViewerDeleteButton resourceName={name} onDelete={onDelete} />
+          )}
+          <button
+            type="button"
+            aria-label="Close"
+            onClick={onCancel}
+            className="p-1 rounded text-slate-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
+          >
+            <X size={13} />
+          </button>
+        </div>
+      </div>
+
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-start gap-2">
+        <div className="w-full sm:w-28 shrink-0">
+          <label
+            htmlFor={editingMasteryId ? `mastery-preset-${editingMasteryId}` : 'mastery-preset'}
+            className="block text-[10px] text-slate-400 mb-0.5"
+          >
+            Mastery Preset
+          </label>
+          <select
+            id={editingMasteryId ? `mastery-preset-${editingMasteryId}` : 'mastery-preset'}
+            aria-label="Mastery Preset"
+            value={preset}
+            onChange={(e) => onSelectPreset(e.target.value)}
+            className="w-full px-1.5 py-1 rounded bg-dnd-panel text-slate-200 text-xs focus:outline-none focus:ring-1 focus:ring-white/20 h-[26px]"
+          >
+            {STANDARD_WEAPON_MASTERIES.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name}
+              </option>
+            ))}
+            <option value="custom">Custom...</option>
+          </select>
+        </div>
+
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center justify-between mb-0.5">
+            <label
+              htmlFor={editingMasteryId ? `mastery-name-${editingMasteryId}` : 'mastery-name'}
+              className="block text-[10px] text-slate-400"
+            >
+              Mastery Name
+            </label>
+            {nameError && (
+              <span className="text-[9px] text-red-400 font-semibold">Name required</span>
+            )}
+          </div>
+          <input
+            id={editingMasteryId ? `mastery-name-${editingMasteryId}` : 'mastery-name'}
+            aria-label="Mastery Name"
+            type="text"
+            placeholder="e.g. Nick, Vex, Topple"
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value);
+              if (nameError) setNameError(false);
+            }}
+            className={`w-full px-2 py-1 rounded bg-dnd-panel text-slate-200 focus:outline-none text-xs h-[26px] ${
+              nameError ? 'ring-1 ring-red-500/70' : 'focus:ring-1 focus:ring-white/20'
+            }`}
+          />
+        </div>
+
+        <ColorDropdown
+          colors={RESOURCE_COLORS}
+          color={color}
+          setColor={setColor}
+          isOpen={isColorMenuOpen}
+          setIsOpen={setIsColorMenuOpen}
+          dropdownRef={colorDropdownRef}
+        />
+      </div>
+
+      <div>
+        <label
+          htmlFor={editingMasteryId ? `mastery-weapons-${editingMasteryId}` : 'mastery-weapons'}
+          className="block text-[10px] text-slate-400 mb-0.5"
+        >
+          Weapons (Optional)
+        </label>
+        <input
+          id={editingMasteryId ? `mastery-weapons-${editingMasteryId}` : 'mastery-weapons'}
+          aria-label="Weapons (Optional)"
+          type="text"
+          placeholder="e.g. Scimitar, Dagger"
+          value={weapons}
+          onChange={(e) => setWeapons(e.target.value)}
+          className="w-full px-2 py-1 rounded bg-dnd-panel text-slate-200 focus:outline-none focus:ring-1 focus:ring-white/20 text-xs h-[26px]"
+        />
+      </div>
+
+      <div>
+        <label
+          htmlFor={editingMasteryId ? `mastery-note-${editingMasteryId}` : 'mastery-note'}
+          className="block text-[10px] text-slate-400 mb-0.5"
+        >
+          Description / Notes
+        </label>
+        <SteppedTextarea
+          id={editingMasteryId ? `mastery-note-${editingMasteryId}` : 'mastery-note'}
+          aria-label="Mastery Description"
+          bucket={editBucket}
+          placeholder="Weapon mastery rules or notes..."
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+        />
+      </div>
+
+      <div className="flex items-center justify-end pt-1">
+        <button
+          type="submit"
+          className="px-3 py-1 rounded bg-dnd-gold text-slate-950 font-bold hover:bg-dnd-gold-light text-xs cursor-pointer"
+        >
+          {editingMasteryId ? 'Update Mastery' : 'Save Mastery'}
+        </button>
+      </div>
+    </form>
+  );
+}
+
 export default function ResourcesCard({
   trackedResources = [],
   featuresNotes = '',
   feats = [],
+  weaponMasteries = [],
   isEditing = false,
   isAdding: externalIsAdding,
   onSetIsAdding,
@@ -869,6 +1094,7 @@ export default function ResourcesCard({
   onUpdateResources,
   onUpdateNotes,
   onUpdateFeats,
+  onUpdateWeaponMasteries,
 }) {
   const [internalIsAdding, setInternalIsAdding] = useState(false);
   const isAdding = externalIsAdding !== undefined ? externalIsAdding : internalIsAdding;
@@ -915,7 +1141,20 @@ export default function ResourcesCard({
   const [editingFeatId, setEditingFeatId] = useState(null);
   const [featsCatalogue, setFeatsCatalogue] = useState([]);
 
+  const [isAddingMastery, setIsAddingMastery] = useState(false);
+  const [masteryPreset, setMasteryPreset] = useState('custom');
+  const [masteryName, setMasteryName] = useState('');
+  const [masteryWeapons, setMasteryWeapons] = useState('');
+  const [masteryNote, setMasteryNote] = useState('');
+  const [masteryColor, setMasteryColor] = useState('none');
+  const [isMasteryColorMenuOpen, setIsMasteryColorMenuOpen] = useState(false);
+  const masteryColorDropdownRef = useClickOutside(isMasteryColorMenuOpen, () => setIsMasteryColorMenuOpen(false));
+  const [masteryNameError, setMasteryNameError] = useState(false);
+  const [viewingMasteryId, setViewingMasteryId] = useState(null);
+  const [editingMasteryId, setEditingMasteryId] = useState(null);
+
   const normalizedFeats = useMemo(() => normalizeFeats(feats), [feats]);
+  const normalizedMasteries = useMemo(() => normalizeWeaponMasteries(weaponMasteries), [weaponMasteries]);
 
   useEffect(() => {
     if (isAddingFeat || editingFeatId || viewingFeatId) {
@@ -938,8 +1177,9 @@ export default function ResourcesCard({
 
   const viewingResource = (trackedResources || []).find((r) => r.id === viewingResourceId);
   const viewingFeat = normalizedFeats.find((f) => f.id === viewingFeatId);
+  const viewingMastery = normalizedMasteries.find((m) => m.id === viewingMasteryId);
 
-  const isViewingMatch = Boolean(viewingResource || viewingFeat);
+  const isViewingMatch = Boolean(viewingResource || viewingFeat || viewingMastery);
   const { shouldRender: shouldRenderViewer, isClosing: isViewerClosing } = useAccordionMount(
     isViewingMatch,
     200
@@ -950,12 +1190,16 @@ export default function ResourcesCard({
     cachedActiveRef.current = { type: 'resource', data: viewingResource };
   } else if (viewingFeat) {
     cachedActiveRef.current = { type: 'feat', data: viewingFeat };
+  } else if (viewingMastery) {
+    cachedActiveRef.current = { type: 'mastery', data: viewingMastery };
   }
 
   const activeViewerItem = isViewingMatch
     ? viewingResource
       ? { type: 'resource', data: viewingResource }
-      : { type: 'feat', data: viewingFeat }
+      : viewingFeat
+      ? { type: 'feat', data: viewingFeat }
+      : { type: 'mastery', data: viewingMastery }
     : cachedActiveRef.current;
 
   const resourceToDisplay = activeViewerItem?.type === 'resource' ? activeViewerItem.data : null;
@@ -966,6 +1210,8 @@ export default function ResourcesCard({
   const editFormRef = useAutoScrollOnExpand(Boolean(editingResourceId));
   const addFeatFormRef = useAutoScrollOnExpand(Boolean(isAddingFeat && !editingFeatId));
   const editFeatFormRef = useAutoScrollOnExpand(Boolean(editingFeatId));
+  const addMasteryFormRef = useAutoScrollOnExpand(Boolean(isAddingMastery && !editingMasteryId));
+  const editMasteryFormRef = useAutoScrollOnExpand(Boolean(editingMasteryId));
   const viewerRef = useAutoScrollOnExpand(Boolean(shouldRenderViewer && activeViewerItem));
 
   const adjustHeight = () => {
@@ -1158,6 +1404,8 @@ export default function ResourcesCard({
   const handleToggleFeatView = (featId) => {
     const feat = normalizedFeats.find((f) => f.id === featId);
     const linked = findLinkedResource(feat);
+    setViewingMasteryId(null);
+    setEditingMasteryId(null);
     if (linked) {
       setViewingFeatId(null);
       setEditingFeatId(null);
@@ -1183,6 +1431,8 @@ export default function ResourcesCard({
     setIsAddingFeat(false);
     setEditingFeatId(feat.id);
     setViewingFeatId(null);
+    setViewingMasteryId(null);
+    setEditingMasteryId(null);
     setViewingResourceId(null);
     setEditingResourceId(null);
     setFeatName(feat.name || '');
@@ -1201,6 +1451,105 @@ export default function ResourcesCard({
       setFeatResourceMax('1');
       setFeatResourceReset('LR');
     }
+  };
+
+  const resetMasteryForm = () => {
+    setMasteryPreset('custom');
+    setMasteryName('');
+    setMasteryWeapons('');
+    setMasteryNote('');
+    setMasteryColor('none');
+    setIsMasteryColorMenuOpen(false);
+    setMasteryNameError(false);
+    setIsAddingMastery(false);
+    setEditingMasteryId(null);
+  };
+
+  const handleSelectMasteryPreset = (presetValue) => {
+    setMasteryPreset(presetValue);
+    if (presetValue === 'custom') return;
+    const standard = findStandardMastery(presetValue);
+    if (standard) {
+      setMasteryName(standard.name);
+      setMasteryNote(standard.description);
+      setMasteryNameError(false);
+    }
+  };
+
+  const handleSaveMastery = (e) => {
+    e.preventDefault();
+    const trimmed = masteryName.trim();
+    if (!trimmed) {
+      setMasteryNameError(true);
+      return;
+    }
+
+    if (editingMasteryId) {
+      const updatedMasteries = normalizedMasteries.map((m) =>
+        m.id === editingMasteryId
+          ? {
+              ...m,
+              name: trimmed,
+              weapons: masteryWeapons.trim(),
+              note: masteryNote.trim(),
+              color: masteryColor || 'none',
+            }
+          : m
+      );
+      onUpdateWeaponMasteries?.(updatedMasteries);
+      resetMasteryForm();
+      return;
+    }
+
+    const newMasteryObj = {
+      id: `wm_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      name: trimmed,
+      weapons: masteryWeapons.trim(),
+      note: masteryNote.trim(),
+      color: masteryColor || 'none',
+    };
+    onUpdateWeaponMasteries?.([...normalizedMasteries, newMasteryObj]);
+    resetMasteryForm();
+  };
+
+  const handleDeleteMastery = (masteryId) => {
+    if (viewingMasteryId === masteryId) {
+      setViewingMasteryId(null);
+      setEditingMasteryId(null);
+    } else if (editingMasteryId === masteryId) {
+      resetMasteryForm();
+    }
+    const filtered = normalizedMasteries.filter((m) => m.id !== masteryId);
+    onUpdateWeaponMasteries?.(filtered);
+  };
+
+  const handleToggleMasteryView = (masteryId) => {
+    setViewingResourceId(null);
+    setEditingResourceId(null);
+    setViewingFeatId(null);
+    setEditingFeatId(null);
+    setViewingMasteryId((prev) => (prev === masteryId ? null : masteryId));
+    setEditingMasteryId(null);
+    setMasteryNameError(false);
+  };
+
+  const handleStartMasteryEdit = (mastery, e) => {
+    e?.stopPropagation?.();
+    const standard = findStandardMastery(mastery.name);
+    setIsAddingMastery(false);
+    setEditingMasteryId(mastery.id);
+    setViewingMasteryId(null);
+    setViewingFeatId(null);
+    setEditingFeatId(null);
+    setViewingResourceId(null);
+    setEditingResourceId(null);
+    setMasteryPreset(standard ? standard.id : 'custom');
+    setMasteryName(mastery.name || '');
+    setMasteryWeapons(mastery.weapons || '');
+    setMasteryNote(mastery.note || standard?.description || '');
+    setMasteryColor(mastery.color || 'none');
+    setIsMasteryColorMenuOpen(false);
+    setMasteryNameError(false);
   };
 
   const handleStep = (id, delta) => {
@@ -1279,6 +1628,8 @@ export default function ResourcesCard({
     if (draggedResId) return;
     setViewingFeatId(null);
     setEditingFeatId(null);
+    setViewingMasteryId(null);
+    setEditingMasteryId(null);
     setViewingResourceId((prev) => (prev === id ? null : id));
     setEditingResourceId(null);
     setEditNameError(false);
@@ -1388,6 +1739,28 @@ export default function ResourcesCard({
     onDelete: editingFeatId ? () => handleDeleteFeat(editingFeatId) : undefined,
   };
 
+  const masteryFormProps = {
+    editingMasteryId,
+    preset: masteryPreset,
+    onSelectPreset: handleSelectMasteryPreset,
+    name: masteryName,
+    setName: setMasteryName,
+    nameError: masteryNameError,
+    setNameError: setMasteryNameError,
+    weapons: masteryWeapons,
+    setWeapons: setMasteryWeapons,
+    color: masteryColor,
+    setColor: setMasteryColor,
+    isColorMenuOpen: isMasteryColorMenuOpen,
+    setIsColorMenuOpen: setIsMasteryColorMenuOpen,
+    colorDropdownRef: masteryColorDropdownRef,
+    note: masteryNote,
+    setNote: setMasteryNote,
+    onSubmit: handleSaveMastery,
+    onCancel: resetMasteryForm,
+    onDelete: editingMasteryId ? () => handleDeleteMastery(editingMasteryId) : undefined,
+  };
+
   const editFormProps = resourceToDisplay
     ? {
         formRef: editFormRef,
@@ -1472,11 +1845,14 @@ export default function ResourcesCard({
           viewerRef={viewerRef}
           viewingResource={activeViewerItem.type === 'resource' ? activeViewerItem.data : null}
           viewingFeat={activeViewerItem.type === 'feat' ? activeViewerItem.data : null}
+          viewingMastery={activeViewerItem.type === 'mastery' ? activeViewerItem.data : null}
           linkedFeat={activeViewerItem.type === 'resource' ? findLinkedFeat(activeViewerItem.data) : null}
           fallbackNote={
-            featsCatalogue.find(
-              (c) => c.name.toLowerCase() === activeViewerItem.data.name?.toLowerCase()
-            )?.description || ''
+            activeViewerItem.type === 'mastery'
+              ? findStandardMastery(activeViewerItem.data.name)?.description || ''
+              : featsCatalogue.find(
+                  (c) => c.name.toLowerCase() === activeViewerItem.data.name?.toLowerCase()
+                )?.description || ''
           }
           isEditing={editingResourceId === activeViewerItem.data.id}
           editFormProps={editFormProps}
@@ -1484,13 +1860,17 @@ export default function ResourcesCard({
           onClose={() => {
             setViewingResourceId(null);
             setViewingFeatId(null);
+            setViewingMasteryId(null);
             setEditingResourceId(null);
             if (editingFeatId) resetFeatForm();
+            if (editingMasteryId) resetMasteryForm();
           }}
           onStartEdit={handleStartEdit}
           onStartFeatEdit={handleStartFeatEdit}
+          onStartMasteryEdit={handleStartMasteryEdit}
           onDelete={handleDeleteResource}
           onDeleteFeat={handleDeleteFeat}
+          onDeleteMastery={handleDeleteMastery}
         />
       )}
 
@@ -1609,7 +1989,106 @@ export default function ResourcesCard({
         )}
       </div>
 
-      {/* 3. Features Subdivision */}
+      {/* 3. Weapon Masteries Subdivision */}
+      <div data-testid="weapon-masteries-subdivision" className="pt-1.5 border-t border-white/5 space-y-1">
+        <div className="flex items-center justify-between text-[10px] text-slate-400 font-medium">
+          <span className="flex items-center gap-1">
+            <Swords size={10} className="text-amber-400" /> Weapon Masteries:
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              if (isAddingMastery && !editingMasteryId) {
+                resetMasteryForm();
+              } else {
+                setEditingMasteryId(null);
+                setMasteryPreset('custom');
+                setMasteryName('');
+                setMasteryWeapons('');
+                setMasteryNote('');
+                setMasteryColor('none');
+                setIsMasteryColorMenuOpen(false);
+                setMasteryNameError(false);
+                setIsAddingMastery(true);
+              }
+            }}
+            className="text-dnd-gold hover:text-dnd-gold-light cursor-pointer"
+          >
+            + Add
+          </button>
+        </div>
+
+        {/* Add / Edit Mastery Form */}
+        {(isAddingMastery || editingMasteryId) && (
+          <MasteryForm
+            {...masteryFormProps}
+            formRef={editingMasteryId ? editMasteryFormRef : addMasteryFormRef}
+          />
+        )}
+
+        {normalizedMasteries.length === 0 && !isAddingMastery && !editingMasteryId && (
+          <div className="min-h-[20px] flex items-center">
+            <span className="text-[10px] text-slate-500 italic">None recorded</span>
+          </div>
+        )}
+
+        {normalizedMasteries.length > 0 && (
+          <div data-testid="weapon-masteries-chips-container" className="flex flex-wrap items-center gap-1 min-h-[20px]">
+            {normalizedMasteries.map((mastery) => {
+              const isViewing = viewingMasteryId === mastery.id;
+
+              return (
+                <div
+                  key={mastery.id}
+                  data-testid={`mastery-chip-${mastery.id}`}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`View ${mastery.name} details`}
+                  aria-expanded={isViewing}
+                  onClick={() => handleToggleMasteryView(mastery.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      handleToggleMasteryView(mastery.id);
+                    }
+                  }}
+                  className={`group inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-[11px] select-none transition-colors shadow-sm cursor-pointer ${
+                    isViewing
+                      ? 'ring-1 ring-white/30 shadow-[0_0_14px_rgba(255,255,255,0.09)] bg-dnd-card/90 text-white'
+                      : 'bg-dnd-card hover:bg-dnd-hover text-slate-300'
+                  }`}
+                >
+                  <span
+                    className={`font-medium truncate max-w-[140px] sm:max-w-[180px] ${
+                      isViewing ? 'text-white' : 'text-slate-200'
+                    }`}
+                  >
+                    {mastery.name}
+                  </span>
+                  {mastery.weapons && (
+                    <span
+                      data-testid="mastery-weapons-badge"
+                      className="text-[10px] text-slate-400 px-1 rounded bg-dnd-panel/70 truncate max-w-[120px]"
+                    >
+                      {mastery.weapons}
+                    </span>
+                  )}
+                  {isEditing && (
+                    <span className="shrink-0">
+                      <MasteryChipDeleteButton
+                        masteryName={mastery.name}
+                        onDelete={() => handleDeleteMastery(mastery.id)}
+                      />
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* 4. Features Subdivision */}
       <div data-testid="tracked-resources-subdivision" className="pt-1.5 border-t border-white/5 space-y-1.5">
         <div className="flex items-center justify-between text-[10px] text-slate-400 font-medium">
           <span className="flex items-center gap-1">

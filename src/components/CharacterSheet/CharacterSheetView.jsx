@@ -342,6 +342,7 @@ function CharacterSheetView({
             trackedResources={sheet.trackedResources}
             featuresNotes={sheet.featuresNotes}
             feats={sheet.feats || []}
+            weaponMasteries={sheet.weaponMasteries || []}
             isEditing={isEditingResources}
             isAdding={isAddingResource}
             onSetIsAdding={setIsAddingResource}
@@ -349,6 +350,7 @@ function CharacterSheetView({
             onUpdateResources={(trackedResources) => updateSheet({ trackedResources })}
             onUpdateNotes={(featuresNotes) => updateSheet({ featuresNotes })}
             onUpdateFeats={(feats) => updateSheet({ feats })}
+            onUpdateWeaponMasteries={(weaponMasteries) => updateSheet({ weaponMasteries })}
           />
         </AccordionSection>
 

@@ -79,7 +79,7 @@ describe('ResourcesCard', () => {
     expect(screen.queryByLabelText('Remove feat War Caster')).not.toBeInTheDocument();
     // Add buttons should be drawn outside editing state
     const addButtons = screen.getAllByRole('button', { name: /^\+ Add$/i });
-    expect(addButtons).toHaveLength(2);
+    expect(addButtons).toHaveLength(3);
   });
 
   it('allows adding a new resource via inline form when isEditing is true', () => {
@@ -999,15 +999,17 @@ describe('ResourcesCard', () => {
     expect(chipsContainer.className).not.toContain('grid');
   });
 
-  it('structures Character Features into Top Viewer -> Feats -> Tracked Resources -> Notes order with subdivision headers', () => {
+  it('structures Character Features into Top Viewer -> Feats -> Weapon Masteries -> Features -> Notes order with subdivision headers', () => {
     const luckyResource = { id: 'res_lucky', name: 'Lucky', current: 3, max: 3, resetOn: 'LR', linkedFeatId: 'feat_lucky' };
     const alertFeat = { id: 'feat_alert', name: 'Alert', note: '+5 initiative' };
+    const nickMastery = { id: 'wm_nick', name: 'Nick', weapons: 'Scimitar', note: 'Extra Light attack.', color: 'none' };
 
     render(
       <ResourcesCard
         trackedResources={[luckyResource]}
         featuresNotes="Some freeform notes"
         feats={[alertFeat]}
+        weaponMasteries={[nickMastery]}
       />
     );
 
@@ -1015,22 +1017,26 @@ describe('ResourcesCard', () => {
     fireEvent.click(screen.getByTestId('feat-chip-feat_alert'));
     const topViewer = screen.getByTestId('resource-viewer-wrapper');
     const featsSection = screen.getByTestId('feats-subdivision');
+    const masteriesSection = screen.getByTestId('weapon-masteries-subdivision');
     const resourcesSection = screen.getByTestId('tracked-resources-subdivision');
     const notesSection = screen.getByTestId('notes-subdivision');
 
     // 1. All subdivisions present
     expect(topViewer).toBeInTheDocument();
     expect(featsSection).toBeInTheDocument();
+    expect(masteriesSection).toBeInTheDocument();
     expect(resourcesSection).toBeInTheDocument();
     expect(notesSection).toBeInTheDocument();
 
-    // 2. Strict DOM ordering: Viewer -> Feats -> Tracked Resources -> Notes
+    // 2. Strict DOM ordering: Top Viewer -> Feats -> Weapon Masteries -> Features -> Notes
     expect(topViewer.compareDocumentPosition(featsSection) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(featsSection.compareDocumentPosition(resourcesSection) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(featsSection.compareDocumentPosition(masteriesSection) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(masteriesSection.compareDocumentPosition(resourcesSection) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(resourcesSection.compareDocumentPosition(notesSection) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     // 3. Clear subdivision headers
-    expect(within(featsSection).getByText(/^Feats/i)).toBeInTheDocument();
+    expect(within(featsSection).getByText(/^Feats:/i)).toBeInTheDocument();
+    expect(within(masteriesSection).getByText(/^Weapon Masteries:/i)).toBeInTheDocument();
     expect(within(resourcesSection).getByText(/^Features:/i)).toBeInTheDocument();
     expect(within(notesSection).getByText(/^Feature Notes/i)).toBeInTheDocument();
   });
@@ -1059,8 +1065,12 @@ describe('ResourcesCard', () => {
     expect(featsIcon.getAttribute('class')).toContain('text-amber-400');
 
     // Subdivision lines matching Conditions / Resistance & Immunities
+    const masteriesSection = screen.getByTestId('weapon-masteries-subdivision');
     const trackedResourcesSection = screen.getByTestId('tracked-resources-subdivision');
     const notesSection = screen.getByTestId('notes-subdivision');
+    expect(masteriesSection.className).toContain('border-t');
+    expect(masteriesSection.className).toContain('border-white/5');
+    expect(masteriesSection.className).toContain('pt-1.5');
     expect(trackedResourcesSection.className).toContain('border-t');
     expect(trackedResourcesSection.className).toContain('border-white/5');
     expect(trackedResourcesSection.className).toContain('pt-1.5');
@@ -1074,9 +1084,11 @@ describe('ResourcesCard', () => {
         trackedResources={[]}
         featuresNotes=""
         feats={[]}
+        weaponMasteries={[]}
       />
     );
-    expect(screen.getByText('None recorded')).toBeInTheDocument();
+    expect(within(screen.getByTestId('feats-subdivision')).getByText('None recorded')).toBeInTheDocument();
+    expect(within(screen.getByTestId('weapon-masteries-subdivision')).getByText('None recorded')).toBeInTheDocument();
   });
 
   it('applies subtle glow ring tokens ring-white/30 on selected feat chips and tracked resource cards', () => {
@@ -1271,5 +1283,124 @@ describe('ResourcesCard', () => {
       />
     );
     expect(screen.queryByRole('button', { name: /reset all resources/i })).not.toBeInTheDocument();
+  });
+
+  it('allows adding a standard Weapon Mastery preset (e.g. Nick) with optional weapons and auto-filled rules', () => {
+    const handleUpdateMasteries = vi.fn();
+    render(
+      <ResourcesCard
+        trackedResources={[]}
+        featuresNotes=""
+        weaponMasteries={[]}
+        onUpdateWeaponMasteries={handleUpdateMasteries}
+      />
+    );
+
+    const masterySubdivision = screen.getByTestId('weapon-masteries-subdivision');
+    expect(within(masterySubdivision).getByText('Weapon Masteries:')).toBeInTheDocument();
+
+    fireEvent.click(within(masterySubdivision).getByRole('button', { name: /^\+ Add$/i }));
+
+    const presetSelect = screen.getByLabelText('Mastery Preset');
+    expect(within(presetSelect).getByRole('option', { name: 'Custom...' })).toBeInTheDocument();
+    expect(within(presetSelect).getByRole('option', { name: 'Nick' })).toBeInTheDocument();
+
+    fireEvent.change(presetSelect, { target: { value: 'nick' } });
+
+    expect(screen.getByLabelText('Mastery Name')).toHaveValue('Nick');
+    expect(screen.getByLabelText('Mastery Description').value).toContain('Light property');
+
+    fireEvent.change(screen.getByLabelText('Weapons (Optional)'), {
+      target: { value: 'Scimitar, Dagger' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /^Save Mastery$/i }));
+
+    expect(handleUpdateMasteries).toHaveBeenCalledWith([
+      expect.objectContaining({
+        name: 'Nick',
+        weapons: 'Scimitar, Dagger',
+        note: expect.stringContaining('Light property'),
+        color: 'none',
+      }),
+    ]);
+  });
+
+  it('renders mastery chips, opens detail viewer on click, and supports editing and two-click deletion', () => {
+    const handleUpdateMasteries = vi.fn();
+    const sampleMasteries = [
+      { id: 'wm1', name: 'Vex', weapons: 'Rapier', note: 'Gain Advantage on next attack.', color: 'none' },
+    ];
+    const { rerender } = render(
+      <ResourcesCard
+        trackedResources={mockResources}
+        featuresNotes=""
+        feats={[{ id: 'feat_wc', name: 'War Caster', note: 'Concentration saves.' }]}
+        weaponMasteries={sampleMasteries}
+        isEditing={false}
+        onUpdateWeaponMasteries={handleUpdateMasteries}
+      />
+    );
+
+    const chip = screen.getByTestId('mastery-chip-wm1');
+    expect(chip).toHaveTextContent('Vex');
+    expect(chip).toHaveTextContent('Rapier');
+    expect(screen.queryByLabelText('Delete Vex')).not.toBeInTheDocument();
+
+    // Open feat viewer first, then click mastery chip -> switches viewer to mastery
+    fireEvent.click(screen.getByTestId('feat-chip-feat_wc'));
+    expect(screen.getByTestId('feat-viewer-card')).toBeInTheDocument();
+
+    fireEvent.click(chip);
+    expect(screen.queryByTestId('feat-viewer-card')).not.toBeInTheDocument();
+    const viewer = screen.getByTestId('mastery-viewer-card');
+    expect(viewer).toBeInTheDocument();
+    expect(within(viewer).getByText('Vex')).toBeInTheDocument();
+    expect(within(viewer).getByText('Rapier')).toBeInTheDocument();
+    expect(within(viewer).getByText('Gain Advantage on next attack.')).toBeInTheDocument();
+
+    // Edit mastery from viewer
+    fireEvent.click(screen.getByLabelText('Edit Vex'));
+    const editForm = screen.getByTestId('mastery-edit-form');
+    expect(editForm).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Weapons (Optional)'), {
+      target: { value: 'Rapier, Hand Crossbow' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^Update Mastery$/i }));
+
+    expect(handleUpdateMasteries).toHaveBeenCalledWith([
+      expect.objectContaining({
+        id: 'wm1',
+        name: 'Vex',
+        weapons: 'Rapier, Hand Crossbow',
+        note: 'Gain Advantage on next attack.',
+        color: 'none',
+      }),
+    ]);
+
+    // Delete via viewer two-click confirm
+    fireEvent.click(screen.getByTestId('mastery-chip-wm1'));
+    const viewerDelBtn = within(screen.getByTestId('mastery-viewer-card')).getByRole('button', { name: 'Delete Vex' });
+    fireEvent.click(viewerDelBtn);
+    expect(viewerDelBtn).toHaveAttribute('aria-label', 'Click again to delete Vex');
+    fireEvent.click(viewerDelBtn);
+    expect(handleUpdateMasteries).toHaveBeenLastCalledWith([]);
+
+    // Also verify chip delete button in isEditing mode uses two-click confirm
+    rerender(
+      <ResourcesCard
+        trackedResources={mockResources}
+        featuresNotes=""
+        weaponMasteries={sampleMasteries}
+        isEditing={true}
+        onUpdateWeaponMasteries={handleUpdateMasteries}
+      />
+    );
+    const chipDelBtn = within(screen.getByTestId('mastery-chip-wm1')).getByRole('button', { name: 'Delete Vex' });
+    fireEvent.click(chipDelBtn);
+    expect(chipDelBtn).toHaveAttribute('aria-label', 'Click again to delete Vex');
+    fireEvent.click(chipDelBtn);
+    expect(handleUpdateMasteries).toHaveBeenLastCalledWith([]);
   });
 });
