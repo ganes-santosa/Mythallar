@@ -60,6 +60,42 @@ describe('Inventory weapon display', () => {
     expect(updated.find((i) => i.id === 'w1').equipped).toBe(true);
   });
 
+  it('uses a bow icon for ranged weapons and a sword for melee weapons', () => {
+    const bow = { id: 'w3', name: 'Shortbow', category: 'gear', color: 'slate', quantity: 1, note: '', equipped: true, weapon: weaponBlock({ baseItem: 'Shortbow', kind: 'Shortbow', attackType: 'ranged', range: { normal: 80, long: 320 } }) };
+    render(<ItemsCard items={[...ITEMS, bow]} onUpdateItems={vi.fn()} />);
+
+    const bowIcon = within(screen.getByTestId('item-chip-w3')).getByTestId('weapon-icon');
+    expect(bowIcon.querySelector('.lucide-bow-arrow')).not.toBeNull();
+    expect(bowIcon.querySelector('.lucide-sword')).toBeNull();
+
+    const swordIcon = within(screen.getByTestId('item-chip-w1')).getByTestId('weapon-icon');
+    expect(swordIcon.querySelector('.lucide-sword')).not.toBeNull();
+  });
+
+  it('shows a single weapon icon in the detail card header instead of the category icon', () => {
+    const bow = { id: 'w3', name: 'Shortbow', category: 'gear', color: 'slate', quantity: 1, note: '', equipped: true, weapon: weaponBlock({ baseItem: 'Shortbow', kind: 'Shortbow', attackType: 'ranged', range: { normal: 80, long: 320 } }) };
+    const { unmount } = render(<ItemsCard items={[...ITEMS, bow]} onUpdateItems={vi.fn()} />);
+
+    // Rapier is in Gear (bow-arrow category icon); the weapon's sword replaces it
+    fireEvent.click(screen.getByTestId('item-chip-w1'));
+    let card = screen.getByTestId('item-viewer-card');
+    expect(card.querySelectorAll('.lucide-sword')).toHaveLength(1);
+    expect(card.querySelectorAll('.lucide-bow-arrow')).toHaveLength(0);
+    unmount();
+
+    render(<ItemsCard items={[...ITEMS, bow]} onUpdateItems={vi.fn()} />);
+    fireEvent.click(screen.getByTestId('item-chip-w3'));
+    card = screen.getByTestId('item-viewer-card');
+    expect(card.querySelectorAll('.lucide-bow-arrow')).toHaveLength(1);
+    expect(card.querySelectorAll('.lucide-sword')).toHaveLength(0);
+  });
+
+  it('keeps the category icon for non-weapon items', () => {
+    render(<ItemsCard items={ITEMS} onUpdateItems={vi.fn()} />);
+    fireEvent.click(screen.getByTestId('item-chip-i1'));
+    expect(screen.getByTestId('item-viewer-card').querySelectorAll('.lucide-bow-arrow')).toHaveLength(1);
+  });
+
   it('does not show weapon extras for non-weapon items', () => {
     render(<ItemsCard items={ITEMS} onUpdateItems={vi.fn()} />);
     fireEvent.click(screen.getByTestId('item-chip-i1'));

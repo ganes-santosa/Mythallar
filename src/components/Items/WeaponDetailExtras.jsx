@@ -1,6 +1,13 @@
 import React from 'react';
-import { Sword } from 'lucide-react';
+import { Sword, BowArrow } from 'lucide-react';
 import { describeWeapon, getMasteryLabel } from '../../utils/weaponAttacks';
+
+/**
+ * Icon for a weapon: a bow for ranged weapons, a sword for melee ones.
+ */
+export function getWeaponIcon(weapon) {
+  return weapon?.attackType === 'ranged' ? BowArrow : Sword;
+}
 
 /**
  * Equip toggle for an item's detail card; same shape as the Attune button,
@@ -30,15 +37,10 @@ export function WeaponEquipButton({ item, onToggleEquip }) {
 }
 
 /**
- * One-line weapon stats for a detail card.
+ * One-line weapon stats for a detail card (the card header already carries the weapon icon).
  */
 export function WeaponStatsLine({ weapon }) {
-  return (
-    <p className="flex items-center gap-1.5 text-[11px] text-slate-300">
-      <Sword size={11} className="shrink-0 text-dnd-gold opacity-90" />
-      <span>{describeWeapon(weapon)}</span>
-    </p>
-  );
+  return <p className="text-[11px] text-slate-300">{describeWeapon(weapon)}</p>;
 }
 
 /**
@@ -46,6 +48,7 @@ export function WeaponStatsLine({ weapon }) {
  */
 export function WeaponItemIcon({ item, size = 11 }) {
   const isEquipped = item.equipped !== false;
+  const Icon = getWeaponIcon(item.weapon);
   return (
     <span
       data-testid="weapon-icon"
@@ -53,7 +56,7 @@ export function WeaponItemIcon({ item, size = 11 }) {
       title={isEquipped ? 'Equipped' : 'Not Equipped'}
       className={`flex items-center justify-center shrink-0 transition-colors ${isEquipped ? 'text-dnd-gold' : 'text-slate-600'}`}
     >
-      <Sword size={size} />
+      <Icon size={size} />
     </span>
   );
 }

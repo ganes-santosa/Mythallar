@@ -3,6 +3,7 @@ import { X, Pencil, Trash2 } from 'lucide-react';
 import useTwoClickConfirm from '../../hooks/useTwoClickConfirm';
 import ItemForm, { estimateLinesFromText, getLineBucket } from './ItemForm';
 import { getColorConfig, getCategoryConfig } from './itemConfig';
+import { getWeaponIcon } from './WeaponDetailExtras';
 
 function ItemViewerDeleteButton({ itemName, onDelete }) {
   const { armed, handleClick } = useTwoClickConfirm(onDelete);
@@ -60,7 +61,8 @@ export default function ItemDetailViewer({
 
   const viewerColorCfg = getColorConfig(viewingItem.color || viewingItem.rarity);
   const viewerCatCfg = getCategoryConfig(viewingItem.category);
-  const ViewerCategoryIcon = viewerCatCfg.icon;
+  // A weapon's own icon takes the place of its category icon, so the card shows one icon.
+  const ViewerCategoryIcon = viewingItem.weapon ? getWeaponIcon(viewingItem.weapon) : viewerCatCfg.icon;
   const isViewerAttuned = Boolean(viewingItem.attuned && viewingItem.requiresAttunement);
 
   const noteText = viewingItem.note || viewingItem.description || '';

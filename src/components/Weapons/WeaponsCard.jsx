@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Swords, Sword, Target, EyeOff, Plus } from 'lucide-react';
+import { Swords, Target, EyeOff, Plus } from 'lucide-react';
 import AccordionSection from '../Common/AccordionSection';
 import ItemForm from '../Items/ItemForm';
 import ItemDetailViewer from '../Items/ItemDetailViewer';
 import useItemFormState from '../Items/useItemFormState';
 import { getColorConfig } from '../Items/itemConfig';
-import { WeaponEquipButton, WeaponStatsLine } from '../Items/WeaponDetailExtras';
+import { WeaponEquipButton, WeaponStatsLine, getWeaponIcon } from '../Items/WeaponDetailExtras';
 import useAccordionMount from '../../hooks/useAccordionMount';
 import useAutoScrollOnExpand from '../../hooks/useAutoScrollOnExpand';
 import { getCharacterClasses, getTotalCharacterLevel } from '../../utils/spellSlots';
@@ -110,6 +110,7 @@ function WeaponRow({ item, attack, isViewing, isMasteryMode, showMastery, isMast
   const weapon = item.weapon;
   const colorCfg = getColorConfig(item.color || item.rarity);
   const isEquipped = item.equipped !== false;
+  const WeaponIcon = getWeaponIcon(weapon);
   const canToggleMastery = Boolean(weapon.mastery);
   const isClickable = !isMasteryMode || canToggleMastery;
 
@@ -162,7 +163,7 @@ function WeaponRow({ item, attack, isViewing, isMasteryMode, showMastery, isMast
             isEquipped ? 'text-dnd-gold' : 'text-slate-600 hover:text-slate-400'
           }`}
         >
-          <Sword size={11} />
+          <WeaponIcon size={11} />
         </button>
         <div className="min-w-0">
           <div className={`font-semibold truncate ${isViewing ? 'text-white' : 'text-slate-200'}`}>{item.name}</div>

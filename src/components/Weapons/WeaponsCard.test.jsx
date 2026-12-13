@@ -198,6 +198,14 @@ describe('WeaponsCard', () => {
     expect(within(unarmed).queryByRole('button')).not.toBeInTheDocument();
   });
 
+  it('uses a bow icon for ranged rows and a sword for melee rows', () => {
+    renderCard();
+    const bowButton = screen.getByRole('button', { name: 'Unequip Shortbow' });
+    expect(bowButton.querySelector('.lucide-bow-arrow')).not.toBeNull();
+    expect(bowButton.querySelector('.lucide-sword')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Unequip Rapier' }).querySelector('.lucide-sword')).not.toBeNull();
+  });
+
   it('toggles equipped state from the row and persists it', () => {
     const { lastCharacter } = renderCard();
     fireEvent.click(screen.getByRole('button', { name: 'Unequip Rapier' }));
