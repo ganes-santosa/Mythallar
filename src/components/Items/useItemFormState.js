@@ -1,7 +1,12 @@
 import { useState, useEffect, useMemo } from 'react';
 import useClickOutside from '../../hooks/useClickOutside';
 import { loadItemsCatalogue, matchItemSuggestions } from '../../utils/itemsCatalogue';
+import { normalizeWeaponBlock } from '../../utils/storage';
 import { getLineBucket } from './ItemForm';
+
+const WEAPON_OVERRIDE_KEYS = ['magicBonus', 'ability', 'proficient', 'miscToHit', 'miscDamage', 'save'];
+
+const weaponNameFor = (baseName, magicBonus) => (magicBonus > 0 ? `${baseName}, +${magicBonus}` : baseName);
 
 /**
  * Add/edit state for an inventory item form, shared by the inventory and the Weapons panel.
@@ -21,6 +26,12 @@ export default function useItemFormState({ items = [], onUpdateItems, isOpen = f
   const [note, setNote] = useState('');
   const [nameError, setNameError] = useState(false);
   const [catalogueItems, setCatalogueItems] = useState([]);
+  // Weapon section: null when the item is not a weapon
+  const [weapon, setWeapon] = useState(null);
+  const [equipped, setEquipped] = useState(true);
+  // Name of a picked generic magic weapon (e.g. `+1 Weapon`), which needs a base weapon
+  const [variantName, setVariantName] = useState(null);
+  const [weaponBaseError, setWeaponBaseError] = useState(false);
 
   // Load items catalogue when opening the add or edit form
   useEffect(() => {
@@ -34,6 +45,7 @@ export default function useItemFormState({ items = [], onUpdateItems, isOpen = f
   }, [isOpen, editingItemId]);
 
   const suggestions = useMemo(() => matchItemSuggestions(name, catalogueItems, 8), [name, catalogueItems]);
+  const weaponCatalogue = useMemo(() => catalogueItems.filter((entry) => entry?.weapon), [catalogueItems]);
 
   const colorDropdownRef = useClickOutside(isColorMenuOpen, () => setIsColorMenuOpen(false));
 
@@ -46,6 +58,42 @@ export default function useItemFormState({ items = [], onUpdateItems, isOpen = f
     setIsColorMenuOpen(false);
     setNote('');
     setNameError(false);
+    setWeapon(null);
+    setEquipped(true);
+    setVariantName(null);
+    setWeaponBaseError(false);
+  };
+
+  const updateWeapon = (patch) => {
+    setWeapon((prev) => (prev ? normalizeWeaponBlock({ ...prev, ...patch }) : prev));
+  };
+
+  const toggleWeapon = (isOn) => {
+    if (isOn) {
+      setWeapon(normalizeWeaponBlock({}));
+      setEquipped(true);
+    } else {
+      setWeapon(null);
+      setVariantName(null);
+      setWeaponBaseError(false);
+    }
+  };
+
+  // Copies a catalogue weapon's stats, keeping the bonuses and overrides already chosen.
+  const pickBaseWeapon = (entry) => {
+    if (!entry?.weapon) return;
+    const overrides = {};
+    for (const key of WEAPON_OVERRIDE_KEYS) {
+      if (weapon && weapon[key] !== undefined) overrides[key] = weapon[key];
+    }
+    const next = normalizeWeaponBlock({ ...entry.weapon, baseItem: entry.name, ...overrides });
+    setWeapon(next);
+    setWeaponBaseError(false);
+    if (!name.trim() || (variantName && name === variantName)) {
+      setName(weaponNameFor(entry.name, next.magicBonus));
+      setNameError(false);
+    }
+    setVariantName(null);
   };
 
   const onSelectSuggestion = (suggested) => {
@@ -63,6 +111,17 @@ export default function useItemFormState({ items = [], onUpdateItems, isOpen = f
     if (suggested.description && !note.trim()) {
       setNote(suggested.description);
     }
+    if (suggested.weapon) {
+      setWeapon(normalizeWeaponBlock({ ...suggested.weapon, baseItem: suggested.name }));
+      setEquipped(true);
+      setVariantName(null);
+      setWeaponBaseError(false);
+    } else if (suggested.weaponVariant) {
+      setWeapon(normalizeWeaponBlock({ magicBonus: suggested.weaponVariant.magicBonus }));
+      setEquipped(true);
+      setVariantName(suggested.name || null);
+      setWeaponBaseError(false);
+    }
   };
 
   const startEdit = (item) => {
@@ -74,6 +133,10 @@ export default function useItemFormState({ items = [], onUpdateItems, isOpen = f
     setNote(item.note || item.description || '');
     setEditingItemId(item.id);
     setNameError(false);
+    setWeapon(item.weapon ? normalizeWeaponBlock(item.weapon) : null);
+    setEquipped(item.equipped !== false);
+    setVariantName(null);
+    setWeaponBaseError(false);
   };
 
   const reset = () => {
@@ -83,17 +146,29 @@ export default function useItemFormState({ items = [], onUpdateItems, isOpen = f
 
   const submit = (e) => {
     e?.preventDefault?.();
-    if (!name.trim()) {
-      setNameError(true);
+    const needsBase = Boolean(weapon && variantName && !weapon.baseItem);
+    if (!name.trim() || needsBase) {
+      if (!name.trim()) setNameError(true);
+      if (needsBase) setWeaponBaseError(true);
       return null;
     }
+
+    // Weapon kind (the mastery key) is the base weapon, or the item's own name for custom weapons.
+    const weaponFields = weapon
+      ? {
+          weapon: normalizeWeaponBlock({ ...weapon, kind: weapon.baseItem || name.trim() }),
+          equipped: Boolean(equipped),
+        }
+      : {};
 
     let result;
     if (editingItemId) {
       const updated = safeItems.map((item) => {
         if (item.id !== editingItemId) return item;
+        const { weapon: _oldWeapon, equipped: _oldEquipped, ...rest } = item;
         return {
-          ...item,
+          ...rest,
+          ...weaponFields,
           name: name.trim(),
           requiresAttunement: Boolean(requiresAttunement),
           category,
@@ -115,6 +190,7 @@ export default function useItemFormState({ items = [], onUpdateItems, isOpen = f
         color: color || 'slate',
         quantity: Math.max(1, Number(quantity) || 1),
         note: note.trim(),
+        ...weaponFields,
       };
       onUpdateItems?.([...safeItems, newItem]);
       result = { isNew: true, id: newItem.id };
@@ -152,6 +228,15 @@ export default function useItemFormState({ items = [], onUpdateItems, isOpen = f
       setRequiresAttunement,
       suggestions,
       onSelectSuggestion,
+      weapon,
+      updateWeapon,
+      toggleWeapon,
+      equipped,
+      setEquipped,
+      weaponCatalogue,
+      pickBaseWeapon,
+      requiresBaseWeapon: Boolean(weapon && variantName && !weapon.baseItem),
+      weaponBaseError,
     },
   };
 }

@@ -2,7 +2,8 @@
  * Weapon attack, damage and weapon mastery calculations (2024 rules).
  */
 import { getAbilityModifier, getEffectiveAbilities, getProficiencyBonus } from './dndCalculations';
-import { singularizeWeaponName } from './weaponCatalogue';
+import { singularizeWeaponName, WEAPON_PROPERTIES, DAMAGE_TYPES } from './weaponCatalogue';
+import { findStandardMastery } from './weaponMasteries';
 
 const ABILITY_IDS = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 
@@ -126,6 +127,41 @@ export function computeUnarmedStrike(sheet = {}, totalLevel = 1) {
     ability: 'str',
     proficient: true,
   };
+}
+
+const titleCase = (value) => String(value || '').replace(/\b\w/g, (c) => c.toUpperCase());
+
+export const getPropertyLabel = (id) => WEAPON_PROPERTIES.find((p) => p.id === id)?.label || titleCase(id);
+export const getDamageTypeLabel = (id) => DAMAGE_TYPES.find((d) => d.id === id)?.label || titleCase(id);
+export const getMasteryLabel = (id) => findStandardMastery(id)?.name || titleCase(id);
+
+/**
+ * One-line weapon summary, e.g. `Martial Melee · 1d8 Piercing · Finesse · Mastery: Vex`.
+ */
+export function describeWeapon(weapon) {
+  if (!weapon || typeof weapon !== 'object') return '';
+  const parts = [`${titleCase(weapon.category || 'simple')} ${weapon.attackType === 'ranged' ? 'Ranged' : 'Melee'}`];
+
+  const magicBonus = Number(weapon.magicBonus) || 0;
+  if (magicBonus > 0) parts.push(`+${magicBonus}`);
+
+  if (weapon.damage) {
+    const dice = weapon.versatileDamage ? `${weapon.damage} / ${weapon.versatileDamage}` : weapon.damage;
+    parts.push(weapon.damageType ? `${dice} ${getDamageTypeLabel(weapon.damageType)}` : dice);
+  }
+
+  const usesRange = weapon.attackType === 'ranged' || hasProperty(weapon, 'thrown');
+  if (usesRange && weapon.range && Number(weapon.range.normal) > 0) {
+    parts.push(`Range ${weapon.range.normal}${Number(weapon.range.long) > 0 ? `/${weapon.range.long}` : ''}`);
+  }
+
+  const properties = Array.isArray(weapon.properties) ? weapon.properties : [];
+  if (properties.length > 0) parts.push(properties.map(getPropertyLabel).join(', '));
+
+  if (weapon.save?.ability) parts.push(`${weapon.save.ability.toUpperCase()} Save`);
+  if (weapon.mastery) parts.push(`Mastery: ${getMasteryLabel(weapon.mastery)}`);
+
+  return parts.join(' · ');
 }
 
 /**

@@ -9,6 +9,7 @@ import {
   getAutoMasteryMax,
   getMasteryMax,
   isKindMastered,
+  describeWeapon,
 } from './weaponAttacks';
 
 const RAPIER = { kind: 'Rapier', category: 'martial', attackType: 'melee', damage: '1d8', versatileDamage: '', damageType: 'piercing', range: null, properties: ['finesse'], mastery: 'vex', magicBonus: 0, ability: 'auto', proficient: 'auto', miscToHit: 0, miscDamage: 0, save: null };
@@ -137,6 +138,20 @@ describe('computeUnarmedStrike', () => {
   it('never shows negative damage', () => {
     const sheet = makeSheet({ abilities: { str: 6, dex: 10, con: 10, int: 10, wis: 10, cha: 10, scoreBonuses: {} } });
     expect(computeUnarmedStrike(sheet, 1).damage).toBe('0');
+  });
+});
+
+describe('describeWeapon', () => {
+  it('summarizes a catalogue weapon in one line', () => {
+    expect(describeWeapon(RAPIER)).toBe('Martial Melee · 1d8 Piercing · Finesse · Mastery: Vex');
+  });
+  it('includes versatile damage, range, magic bonus and save', () => {
+    expect(describeWeapon({ ...LONGSWORD, magicBonus: 1 })).toBe('Martial Melee · +1 · 1d8 / 1d10 Slashing · Versatile · Mastery: Sap');
+    expect(describeWeapon(SHORTBOW)).toBe('Simple Ranged · 1d6 Piercing · Range 80/320 · Ammunition, Two-Handed · Mastery: Vex');
+    expect(describeWeapon({ ...SHORTBOW, damage: '', mastery: null, properties: [], save: { ability: 'dex' } })).toBe('Simple Ranged · Range 80/320 · DEX Save');
+  });
+  it('returns an empty string without a weapon', () => {
+    expect(describeWeapon(null)).toBe('');
   });
 });
 

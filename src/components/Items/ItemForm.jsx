@@ -4,6 +4,7 @@ import useTwoClickConfirm from '../../hooks/useTwoClickConfirm';
 import { normalizeIntegerDraft } from '../../hooks/useNumericDraft';
 import SuggestionInput from '../Common/SuggestionInput';
 import { ITEM_COLORS, getColorConfig } from './itemConfig';
+import WeaponFields from './WeaponFields';
 
 export function ColorDropdown({
   color,
@@ -190,10 +191,20 @@ export default function ItemForm({
   setRequiresAttunement,
   suggestions = [],
   onSelectSuggestion,
+  weapon = null,
+  updateWeapon,
+  toggleWeapon,
+  equipped = true,
+  setEquipped,
+  weaponCatalogue = [],
+  pickBaseWeapon,
+  requiresBaseWeapon = false,
+  weaponBaseError = false,
   onSubmit,
   onCancel,
   onDelete,
 }) {
+  const idPrefix = editingItemId ? `itm-${editingItemId}` : 'itm';
   return (
     <form
       ref={formRef}
@@ -299,8 +310,24 @@ export default function ItemForm({
         </div>
       </div>
 
+      {/* Weapon stats (only for items used as weapons) */}
+      {weapon && (
+        <WeaponFields
+          key={editingItemId || 'new'}
+          idPrefix={idPrefix}
+          weapon={weapon}
+          updateWeapon={updateWeapon}
+          equipped={equipped}
+          setEquipped={setEquipped}
+          weaponCatalogue={weaponCatalogue}
+          pickBaseWeapon={pickBaseWeapon}
+          requiresBaseWeapon={requiresBaseWeapon}
+          weaponBaseError={weaponBaseError}
+        />
+      )}
+
       {/* Description / Notes */}
-      <div>
+      <div className={weapon ? 'pt-2 border-t border-white/5' : ''}>
         <label htmlFor={editingItemId ? `itm-note-${editingItemId}` : 'itm-note'} className="block text-[10px] text-slate-400 mb-0.5">
           Description / Notes
         </label>
@@ -315,16 +342,30 @@ export default function ItemForm({
       </div>
 
       <div className="flex items-center justify-between pt-1">
-        <label className="flex items-center space-x-2 text-slate-300 text-xs cursor-pointer select-none">
-          <input
-            type="checkbox"
-            aria-label="Requires Attunement"
-            checked={requiresAttunement}
-            onChange={(e) => setRequiresAttunement(e.target.checked)}
-            className="rounded bg-dnd-panel text-dnd-gold focus:ring-0"
-          />
-          <span>Requires Attunement</span>
-        </label>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <label className="flex items-center space-x-2 text-slate-300 text-xs cursor-pointer select-none">
+            <input
+              type="checkbox"
+              aria-label="Requires Attunement"
+              checked={requiresAttunement}
+              onChange={(e) => setRequiresAttunement(e.target.checked)}
+              className="rounded bg-dnd-panel text-dnd-gold focus:ring-0"
+            />
+            <span>Requires Attunement</span>
+          </label>
+          {toggleWeapon && (
+            <label className="flex items-center space-x-2 text-slate-300 text-xs cursor-pointer select-none">
+              <input
+                type="checkbox"
+                aria-label="Use as Weapon"
+                checked={Boolean(weapon)}
+                onChange={(e) => toggleWeapon(e.target.checked)}
+                className="rounded bg-dnd-panel text-dnd-gold focus:ring-0"
+              />
+              <span>Use as Weapon</span>
+            </label>
+          )}
+        </div>
 
         <div className="flex items-center space-x-2">
           {editingItemId && onDelete && (
