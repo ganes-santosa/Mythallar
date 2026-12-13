@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { UserPen, Check, X, Plus, ArrowUpCircle, ChevronDown, UserRound, Users, Camera, User, FingerprintPattern, Footprints, AlertCircle, Snowflake, Pencil, Shell } from 'lucide-react';
+import { UserPen, Check, X, Plus, ArrowUpCircle, ChevronDown, UserRound, Users, Camera, User, FingerprintPattern, Footprints, AlertCircle, Snowflake, Pencil, Shell, Info } from 'lucide-react';
 import CharacterManagerModal from '../Header/CharacterManagerModal';
 import NumericDraftInput from '../Common/NumericDraftInput';
 import SmoothSize from '../Common/SmoothSize';
@@ -72,17 +72,39 @@ function CharacterSheetHeader({
   const identity = sheet.identity || { race: '', subclass: '', background: '', portrait: '', lore: '' };
   const vitals = sheet.vitals || {};
   const speeds = normalizeSpeeds(vitals);
+  const speedNotes =
+    vitals.speedNotes && typeof vitals.speedNotes === 'object' && !Array.isArray(vitals.speedNotes)
+      ? vitals.speedNotes
+      : {};
   const [isAddingSpeed, setIsAddingSpeed] = useState(false);
   const [newSpeedType, setNewSpeedType] = useState('fly');
   const [customSpeedLabel, setCustomSpeedLabel] = useState('');
   const [newSpeedValue, setNewSpeedValue] = useState('30');
+  const [expandedSpeedNoteKey, setExpandedSpeedNoteKey] = useState(null);
+  const [editingSpeedNoteKey, setEditingSpeedNoteKey] = useState(null);
+  const [speedNoteDraft, setSpeedNoteDraft] = useState('');
+
+  const getSpeedLabel = (key) => {
+    const typeDef = OPTIONAL_SPEED_TYPES.find((t) => t.key === key);
+    return typeDef ? typeDef.label : key.charAt(0).toUpperCase() + key.slice(1);
+  };
 
   const availableSpeedTypes = OPTIONAL_SPEED_TYPES.filter((t) => speeds[t.key] === undefined);
 
   const handleUpdateSpeed = (key, val) => {
     const nextSpeeds = { ...speeds };
-    if (val === null || val === undefined) {
+    const nextSpeedNotes = { ...speedNotes };
+    const isRemoving = val === null || val === undefined;
+    if (isRemoving) {
       delete nextSpeeds[key];
+      delete nextSpeedNotes[key];
+      if (expandedSpeedNoteKey === key) {
+        setExpandedSpeedNoteKey(null);
+      }
+      if (editingSpeedNoteKey === key) {
+        setEditingSpeedNoteKey(null);
+        setSpeedNoteDraft('');
+      }
     } else {
       nextSpeeds[key] = Math.max(0, Number(val) || 0);
     }
@@ -94,9 +116,43 @@ function CharacterSheetHeader({
           ...vitals,
           speed: nextSpeeds.walk ?? 30,
           speeds: nextSpeeds,
+          ...(isRemoving ? { speedNotes: nextSpeedNotes } : {}),
         },
       },
     });
+  };
+
+  const handleUpdateSpeedNote = (key, text) => {
+    if (!key) return;
+    const trimmed = (text ?? '').trim();
+    const current = (typeof speedNotes[key] === 'string' ? speedNotes[key] : '').trim();
+    if (trimmed === current) return;
+    const nextNotes = { ...speedNotes };
+    if (trimmed) {
+      nextNotes[key] = trimmed;
+    } else {
+      delete nextNotes[key];
+      if (expandedSpeedNoteKey === key) {
+        setExpandedSpeedNoteKey(null);
+      }
+    }
+    onUpdateCharacter?.({
+      ...character,
+      sheet: {
+        ...sheet,
+        vitals: {
+          ...vitals,
+          speedNotes: nextNotes,
+        },
+      },
+    });
+  };
+
+  const handleCommitSpeedNote = () => {
+    if (!editingSpeedNoteKey) return;
+    const key = editingSpeedNoteKey;
+    setEditingSpeedNoteKey(null);
+    handleUpdateSpeedNote(key, speedNoteDraft);
   };
 
   const handleSaveSpeed = (e) => {
@@ -197,6 +253,9 @@ function CharacterSheetHeader({
     setIsEditingLore(false);
     setIsEditingTraits(false);
     setIsEditing(false);
+    setExpandedSpeedNoteKey(null);
+    setEditingSpeedNoteKey(null);
+    setSpeedNoteDraft('');
   }, [character?.id]);
 
   useEffect(() => {
@@ -210,11 +269,15 @@ function CharacterSheetHeader({
     if (trimmed && character && trimmed !== character.name) {
       onUpdateCharacter?.({ ...character, name: trimmed });
     }
+    setEditingSpeedNoteKey(null);
+    setSpeedNoteDraft('');
     setIsEditing(false);
   };
 
   const handleCancelEdit = () => {
     setNameDraft(character?.name || '');
+    setEditingSpeedNoteKey(null);
+    setSpeedNoteDraft('');
     setIsEditing(false);
   };
 
@@ -841,8 +904,10 @@ function CharacterSheetHeader({
                       {Object.entries(speeds)
                         .filter(([k]) => k !== 'walk')
                         .map(([key, val]) => {
-                          const typeDef = OPTIONAL_SPEED_TYPES.find((t) => t.key === key);
-                          const label = typeDef ? typeDef.label : (key.charAt(0).toUpperCase() + key.slice(1));
+                          const label = getSpeedLabel(key);
+                          const note = typeof speedNotes[key] === 'string' ? speedNotes[key].trim() : '';
+                          const isNoteExpanded = expandedSpeedNoteKey === key && Boolean(note);
+                          const isNoteEditing = isEditing && editingSpeedNoteKey === key;
                           return (
                             <div
                               key={key}
@@ -859,6 +924,40 @@ function CharacterSheetHeader({
                                     className="w-9 px-1 py-0.5 rounded bg-dnd-panel/70 text-[10px] font-bold text-slate-100 text-center outline-none focus:ring-1 focus:ring-white/20"
                                   />
                                   <span className="font-bold text-slate-100 text-[9px]">ft</span>
+                                  {note && (
+                                    <button
+                                      type="button"
+                                      aria-label={`${label} speed note`}
+                                      aria-expanded={isNoteExpanded}
+                                      title={note}
+                                      onClick={() => setExpandedSpeedNoteKey(isNoteExpanded ? null : key)}
+                                      className={`p-0.5 rounded transition-colors cursor-pointer focus:outline-none focus:ring-1 focus:ring-white/20 ${
+                                        isNoteExpanded ? 'text-dnd-gold bg-dnd-card/80' : 'text-slate-400 hover:text-dnd-gold'
+                                      }`}
+                                    >
+                                      <Info size={10} />
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    aria-label={`Edit ${label} speed note`}
+                                    aria-expanded={isNoteEditing}
+                                    title={note ? `Edit ${label} speed note` : `Add ${label} speed note`}
+                                    onClick={() => {
+                                      if (isNoteEditing) {
+                                        setEditingSpeedNoteKey(null);
+                                        setSpeedNoteDraft('');
+                                      } else {
+                                        setEditingSpeedNoteKey(key);
+                                        setSpeedNoteDraft(note);
+                                      }
+                                    }}
+                                    className={`p-0.5 rounded transition-colors cursor-pointer focus:outline-none focus:ring-1 focus:ring-white/20 ${
+                                      isNoteEditing ? 'text-dnd-gold bg-dnd-card/80' : 'text-slate-400 hover:text-dnd-gold'
+                                    }`}
+                                  >
+                                    <Pencil size={9} />
+                                  </button>
                                   <button
                                     type="button"
                                     aria-label={`Remove ${label} speed`}
@@ -869,7 +968,23 @@ function CharacterSheetHeader({
                                   </button>
                                 </div>
                               ) : (
-                                <span className="font-bold text-slate-100">{val} ft</span>
+                                <>
+                                  <span className="font-bold text-slate-100">{val} ft</span>
+                                  {note && (
+                                    <button
+                                      type="button"
+                                      aria-label={`${label} speed note`}
+                                      aria-expanded={isNoteExpanded}
+                                      title={note}
+                                      onClick={() => setExpandedSpeedNoteKey(isNoteExpanded ? null : key)}
+                                      className={`p-0.5 rounded transition-colors cursor-pointer focus:outline-none focus:ring-1 focus:ring-white/20 ${
+                                        isNoteExpanded ? 'text-dnd-gold bg-dnd-card/80' : 'text-slate-400 hover:text-dnd-gold'
+                                      }`}
+                                    >
+                                      <Info size={10} />
+                                    </button>
+                                  )}
+                                </>
                               )}
                             </div>
                           );
@@ -935,6 +1050,78 @@ function CharacterSheetHeader({
                       )}
                     </div>
                   )}
+
+                  {/* Inline Speed Note Editor (Edit Mode) */}
+                  {isEditing && editingSpeedNoteKey && speeds[editingSpeedNoteKey] !== undefined && (
+                    <div className="bg-dnd-panel/80 rounded-lg px-2 py-1.5 flex items-center gap-1.5 shadow-sm">
+                      <span className="text-[10px] font-semibold text-slate-300 shrink-0">
+                        {getSpeedLabel(editingSpeedNoteKey)} Note
+                      </span>
+                      <input
+                        type="text"
+                        aria-label={`${getSpeedLabel(editingSpeedNoteKey)} Speed Note`}
+                        value={speedNoteDraft}
+                        onChange={(e) => setSpeedNoteDraft(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleCommitSpeedNote();
+                          } else if (e.key === 'Escape') {
+                            e.preventDefault();
+                            setEditingSpeedNoteKey(null);
+                            setSpeedNoteDraft('');
+                          }
+                        }}
+                        onBlur={handleCommitSpeedNote}
+                        placeholder="Optional movement rule or restriction..."
+                        autoFocus
+                        className="flex-1 min-w-0 bg-dnd-card rounded px-1.5 py-0.5 text-[11px] text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-white/20"
+                      />
+                      <button
+                        type="button"
+                        aria-label={`Save ${getSpeedLabel(editingSpeedNoteKey)} speed note`}
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={handleCommitSpeedNote}
+                        className="p-0.5 rounded bg-dnd-gold hover:bg-dnd-gold-light text-slate-950 transition-colors shrink-0 cursor-pointer"
+                        title="Save Speed Note"
+                      >
+                        <Check size={10} strokeWidth={2.5} />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Cancel ${getSpeedLabel(editingSpeedNoteKey)} speed note`}
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => {
+                          setEditingSpeedNoteKey(null);
+                          setSpeedNoteDraft('');
+                        }}
+                        className="p-0.5 rounded text-slate-400 hover:text-white transition-colors shrink-0 cursor-pointer"
+                        title="Cancel"
+                      >
+                        <X size={10} />
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Inline Speed Note Callout (Read / Edit Mode) */}
+                  {expandedSpeedNoteKey &&
+                    speeds[expandedSpeedNoteKey] !== undefined &&
+                    typeof speedNotes[expandedSpeedNoteKey] === 'string' &&
+                    speedNotes[expandedSpeedNoteKey].trim() && (
+                      <div className="bg-dnd-panel/80 rounded-lg px-2 py-1.5 text-[11px] text-slate-300 shadow-sm flex items-start justify-between gap-2">
+                        <p className="leading-snug">
+                          {`${getSpeedLabel(expandedSpeedNoteKey)}: ${speedNotes[expandedSpeedNoteKey].trim()}`}
+                        </p>
+                        <button
+                          type="button"
+                          aria-label={`Close ${getSpeedLabel(expandedSpeedNoteKey)} speed note`}
+                          onClick={() => setExpandedSpeedNoteKey(null)}
+                          className="text-slate-400 hover:text-slate-200 transition-colors shrink-0 cursor-pointer"
+                        >
+                          <X size={10} />
+                        </button>
+                      </div>
+                    )}
                 </div>
               </div>
             </div>

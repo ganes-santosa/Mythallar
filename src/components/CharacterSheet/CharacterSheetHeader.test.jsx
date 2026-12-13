@@ -966,4 +966,161 @@ describe('CharacterSheetHeader', () => {
       expect(screen.getByLabelText('Subclass for Wizard')).toHaveValue('Diviner');
     });
   });
+
+  it('renders speed note indicator when vitals.speedNotes has an entry and expands full rule note on click', () => {
+    const charWithSpeedNote = {
+      ...mockCharacter,
+      sheet: {
+        ...mockCharacter.sheet,
+        vitals: {
+          ...mockCharacter.sheet.vitals,
+          speed: 30,
+          speeds: { walk: 30, fly: 30 },
+          speedNotes: {
+            fly: "You can't use your flying speed while you wear medium or heavy armor.",
+          },
+        },
+      },
+    };
+
+    render(
+      <CharacterSheetHeader
+        character={charWithSpeedNote}
+        profiles={[charWithSpeedNote]}
+        onUpdateCharacter={vi.fn()}
+      />
+    );
+
+    const flyEl = screen.getByText('Fly:').closest('div');
+    expect(flyEl.className).toContain('bg-dnd-panel/70');
+    expect(flyEl).toHaveTextContent('30 ft');
+
+    const noteBtn = screen.getByRole('button', { name: 'Fly speed note' });
+    expect(noteBtn).toHaveAttribute(
+      'title',
+      "You can't use your flying speed while you wear medium or heavy armor."
+    );
+
+    // Collapsed initially
+    expect(
+      screen.queryByText(/You can't use your flying speed while you wear medium or heavy armor\./i)
+    ).not.toBeInTheDocument();
+
+    // Expand on click
+    fireEvent.click(noteBtn);
+    expect(
+      screen.getByText(/Fly: You can't use your flying speed while you wear medium or heavy armor\./i)
+    ).toBeInTheDocument();
+
+    // Collapse on second click
+    fireEvent.click(noteBtn);
+    expect(
+      screen.queryByText(/You can't use your flying speed while you wear medium or heavy armor\./i)
+    ).not.toBeInTheDocument();
+  });
+
+  it('allows editing speed note in Edit Mode and cleans up speedNote when speed is removed', () => {
+    function StatefulHarness({ onUpdateSpy }) {
+      const [char, setChar] = React.useState({
+        ...mockCharacter,
+        sheet: {
+          ...mockCharacter.sheet,
+          vitals: {
+            ...mockCharacter.sheet.vitals,
+            speed: 30,
+            speeds: { walk: 30, fly: 30 },
+            speedNotes: {},
+          },
+        },
+      });
+      return (
+        <CharacterSheetHeader
+          character={char}
+          profiles={[char]}
+          onUpdateCharacter={(next) => {
+            onUpdateSpy(next);
+            setChar(next);
+          }}
+        />
+      );
+    }
+
+    const handleUpdate = vi.fn();
+    render(<StatefulHarness onUpdateSpy={handleUpdate} />);
+
+    // Enter edit mode
+    fireEvent.click(screen.getByLabelText('Edit Profile'));
+
+    // Open speed note input for Fly
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Fly speed note' }));
+
+    const noteInput = screen.getByLabelText('Fly Speed Note');
+    fireEvent.change(noteInput, { target: { value: 'Cannot wear heavy armor' } });
+    fireEvent.keyDown(noteInput, { key: 'Enter' });
+
+    expect(handleUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sheet: expect.objectContaining({
+          vitals: expect.objectContaining({
+            speedNotes: { fly: 'Cannot wear heavy armor' },
+          }),
+        }),
+      })
+    );
+
+    // Info button should now appear on Fly chip
+    expect(screen.getByRole('button', { name: 'Fly speed note' })).toHaveAttribute(
+      'title',
+      'Cannot wear heavy armor'
+    );
+
+    // Remove flying speed -> cleans up speedNotes.fly
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Fly speed' }));
+    const lastCall = handleUpdate.mock.calls[handleUpdate.mock.calls.length - 1][0];
+    expect(lastCall.sheet.vitals.speeds).toEqual({ walk: 30 });
+    expect(lastCall.sheet.vitals.speedNotes).not.toHaveProperty('fly');
+  });
+
+  it('clears an existing speed note when emptied and committed via blur', () => {
+    function StatefulHarness({ onUpdateSpy }) {
+      const [char, setChar] = React.useState({
+        ...mockCharacter,
+        sheet: {
+          ...mockCharacter.sheet,
+          vitals: {
+            ...mockCharacter.sheet.vitals,
+            speed: 30,
+            speeds: { walk: 30, fly: 30 },
+            speedNotes: { fly: 'Cannot wear heavy armor' },
+          },
+        },
+      });
+      return (
+        <CharacterSheetHeader
+          character={char}
+          profiles={[char]}
+          onUpdateCharacter={(next) => {
+            onUpdateSpy(next);
+            setChar(next);
+          }}
+        />
+      );
+    }
+
+    const handleUpdate = vi.fn();
+    render(<StatefulHarness onUpdateSpy={handleUpdate} />);
+
+    fireEvent.click(screen.getByLabelText('Edit Profile'));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Fly speed note' }));
+
+    const noteInput = screen.getByLabelText('Fly Speed Note');
+    expect(noteInput).toHaveValue('Cannot wear heavy armor');
+    fireEvent.change(noteInput, { target: { value: '   ' } });
+    fireEvent.blur(noteInput);
+
+    expect(handleUpdate).toHaveBeenCalledTimes(1);
+    const updated = handleUpdate.mock.calls[0][0];
+    expect(updated.sheet.vitals.speedNotes).toEqual({});
+    expect(screen.queryByRole('button', { name: 'Fly speed note' })).not.toBeInTheDocument();
+  });
 });
