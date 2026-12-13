@@ -953,8 +953,7 @@ function CharacterSheetHeader({
                                     }}
                                     onClick={() => {
                                       if (isNoteEditing) {
-                                        setEditingSpeedNoteKey(null);
-                                        setSpeedNoteDraft('');
+                                        handleCommitSpeedNote();
                                       } else {
                                         setEditingSpeedNoteKey(key);
                                         setSpeedNoteDraft(note);

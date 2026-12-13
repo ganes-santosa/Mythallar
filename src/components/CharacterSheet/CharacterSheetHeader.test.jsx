@@ -1171,6 +1171,53 @@ describe('CharacterSheetHeader', () => {
     expect(pencilBtn).toHaveAttribute('aria-expanded', 'false');
   });
 
+  it('saves the draft speed note when clicking the Pencil button to close the editor', () => {
+    function StatefulHarness({ onUpdateSpy }) {
+      const [char, setChar] = React.useState({
+        ...mockCharacter,
+        sheet: {
+          ...mockCharacter.sheet,
+          vitals: {
+            ...mockCharacter.sheet.vitals,
+            speed: 30,
+            speeds: { walk: 30, fly: 30 },
+            speedNotes: { fly: 'Hover only' },
+          },
+        },
+      });
+      return (
+        <CharacterSheetHeader
+          character={char}
+          profiles={[char]}
+          onUpdateCharacter={(next) => {
+            onUpdateSpy(next);
+            setChar(next);
+          }}
+        />
+      );
+    }
+
+    const handleUpdate = vi.fn();
+    render(<StatefulHarness onUpdateSpy={handleUpdate} />);
+
+    fireEvent.click(screen.getByLabelText('Edit Profile'));
+    const pencilBtn = screen.getByRole('button', { name: 'Edit Fly speed note' });
+    fireEvent.click(pencilBtn);
+
+    const noteInput = screen.getByLabelText('Fly Speed Note');
+    noteInput.focus();
+    fireEvent.change(noteInput, { target: { value: 'Only in light armor' } });
+
+    const mouseDownEvent = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+    pencilBtn.dispatchEvent(mouseDownEvent);
+    expect(mouseDownEvent.defaultPrevented).toBe(true);
+    fireEvent.click(pencilBtn);
+
+    expect(screen.queryByLabelText('Fly Speed Note')).not.toBeInTheDocument();
+    const lastCall = handleUpdate.mock.calls[handleUpdate.mock.calls.length - 1][0];
+    expect(lastCall.sheet.vitals.speedNotes).toEqual({ fly: 'Only in light armor' });
+  });
+
   it('preserves a committed speed note when removing a different speed chip while the note input is focused', () => {
     function StatefulHarness({ onUpdateSpy }) {
       const [char, setChar] = React.useState({
