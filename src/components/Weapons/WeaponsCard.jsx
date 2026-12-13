@@ -21,9 +21,23 @@ import {
   isKindMastered,
 } from '../../utils/weaponAttacks';
 
-// Shared by the column labels and every row so the columns line up.
+// Shared by the column labels and every row so the columns line up. Notes drop below `sm`.
 const GRID_COLS =
-  'grid grid-cols-[minmax(0,1.6fr)_0.7fr_0.6fr_0.9fr] sm:grid-cols-[minmax(0,1.6fr)_0.7fr_0.6fr_0.9fr_minmax(0,1.4fr)] gap-2';
+  'grid grid-cols-[minmax(0,1.5fr)_minmax(0,0.75fr)_minmax(0,0.6fr)_minmax(0,1fr)] sm:grid-cols-[minmax(0,1.5fr)_minmax(0,0.75fr)_minmax(0,0.6fr)_minmax(0,1fr)_minmax(0,1.4fr)]';
+const ROW_PADDING = 'py-2 px-3';
+
+// Cells stretch to the row height so the dividers (Spellcasting card style) run top to bottom.
+const FIRST_CELL = 'relative z-10 min-w-0 pr-2.5 flex flex-col justify-center';
+const CELL = 'relative z-10 min-w-0 px-2.5 border-l border-white/5 flex flex-col justify-center';
+const NOTES_CELL = 'relative z-10 min-w-0 px-2.5 border-l border-white/5 hidden sm:flex flex-col justify-center';
+
+// Text tiers used across the app: 12px values, 10px medium sub-labels, 11px body notes.
+const VALUE = 'font-semibold text-slate-200 leading-tight';
+const SUB_LABEL = 'text-[10px] text-slate-400 font-medium leading-tight mt-0.5';
+
+// Column labels share the cell spacing, with a transparent divider so text lines up.
+const LABEL = 'text-[10px] text-slate-400 font-medium';
+const LABEL_CELL = 'min-w-0 px-2.5 border-l border-transparent';
 
 const RANGED_PROPERTIES = ['thrown', 'ammunition'];
 
@@ -97,7 +111,7 @@ function MasteryBadge({ itemId, mastery, isMastered }) {
       data-testid={`mastery-badge-${itemId}`}
       data-mastered={isMastered ? 'true' : 'false'}
       title={rule ? `${rule.name}: ${rule.description}` : getMasteryLabel(mastery)}
-      className={`px-1.5 rounded text-[10px] font-medium transition-colors ${
+      className={`px-1.5 py-px rounded text-[10px] font-medium leading-tight transition-colors ${
         isMastered ? 'bg-dnd-gold/15 text-dnd-gold' : 'bg-dnd-panel/70 text-slate-400'
       }`}
     >
@@ -133,7 +147,7 @@ function WeaponRow({ item, attack, isViewing, isMasteryMode, showMastery, isMast
           activate();
         }
       }}
-      className={`group relative ${GRID_COLS} items-center py-1.5 px-2.5 rounded-lg text-xs select-none transition-all shadow-sm overflow-hidden ${
+      className={`group relative ${GRID_COLS} ${ROW_PADDING} rounded-lg text-xs select-none transition-all shadow-sm overflow-hidden ${
         isClickable ? 'cursor-pointer' : 'cursor-default'
       } ${isEquipped ? '' : 'opacity-60'} ${
         isViewing
@@ -148,32 +162,36 @@ function WeaponRow({ item, attack, isViewing, isMasteryMode, showMastery, isMast
       />
 
       {/* Attack */}
-      <div className="relative z-10 flex items-center space-x-1.5 min-w-0">
-        <button
-          type="button"
-          aria-label={isEquipped ? `Unequip ${item.name}` : `Equip ${item.name}`}
-          aria-pressed={isEquipped}
-          title={isEquipped ? 'Equipped' : 'Not Equipped'}
-          onClick={(e) => {
-            e.stopPropagation();
-            onToggleEquip(item.id);
-          }}
-          onKeyDown={(e) => e.stopPropagation()}
-          className={`shrink-0 rounded p-0.5 transition-colors cursor-pointer hover:bg-white/5 ${
-            isEquipped ? 'text-dnd-gold' : 'text-slate-600 hover:text-slate-400'
-          }`}
-        >
-          <WeaponIcon size={11} />
-        </button>
-        <div className="min-w-0">
-          <div className={`font-semibold truncate ${isViewing ? 'text-white' : 'text-slate-200'}`}>{item.name}</div>
-          <div className="flex items-center gap-1 min-w-0">
-            <span className="text-[10px] text-slate-400 truncate">
-              {weapon.attackType === 'ranged' ? 'Ranged Weapon' : 'Melee Weapon'}
-            </span>
-            {showMastery && weapon.mastery && (
-              <MasteryBadge itemId={item.id} mastery={weapon.mastery} isMastered={isMastered} />
-            )}
+      <div data-testid="weapon-col-attack" className={FIRST_CELL}>
+        <div className="flex items-center space-x-1.5 min-w-0">
+          <button
+            type="button"
+            aria-label={isEquipped ? `Unequip ${item.name}` : `Equip ${item.name}`}
+            aria-pressed={isEquipped}
+            title={isEquipped ? 'Equipped' : 'Not Equipped'}
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleEquip(item.id);
+            }}
+            onKeyDown={(e) => e.stopPropagation()}
+            className={`shrink-0 rounded p-0.5 transition-colors cursor-pointer hover:bg-white/5 ${
+              isEquipped ? 'text-dnd-gold' : 'text-slate-600 hover:text-slate-400'
+            }`}
+          >
+            <WeaponIcon size={11} />
+          </button>
+          <div className="min-w-0">
+            <div className={`font-semibold leading-tight line-clamp-2 break-words ${isViewing ? 'text-white' : 'text-slate-200'}`}>
+              {item.name}
+            </div>
+            <div className="flex flex-wrap items-center gap-1 min-w-0 mt-0.5">
+              <span className="text-[10px] text-slate-400 font-medium leading-tight">
+                {weapon.attackType === 'ranged' ? 'Ranged Weapon' : 'Melee Weapon'}
+              </span>
+              {showMastery && weapon.mastery && (
+                <MasteryBadge itemId={item.id} mastery={weapon.mastery} isMastered={isMastered} />
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -181,8 +199,8 @@ function WeaponRow({ item, attack, isViewing, isMasteryMode, showMastery, isMast
       <AttackCells attack={attack} />
 
       {/* Notes */}
-      <div className="relative z-10 hidden sm:block min-w-0 text-[10px] text-slate-400 leading-snug">
-        {weaponNotes(weapon)}
+      <div data-testid="weapon-col-notes" className={NOTES_CELL}>
+        <span className="text-[11px] text-slate-400 leading-snug">{weaponNotes(weapon)}</span>
       </div>
     </div>
   );
@@ -192,29 +210,29 @@ function AttackCells({ attack }) {
   return (
     <>
       {/* Range */}
-      <div className="relative z-10 min-w-0 leading-tight">
-        <div className="text-slate-200">{attack.range.primary}</div>
-        {attack.range.secondary && <div className="text-[10px] text-slate-400">{attack.range.secondary}</div>}
+      <div data-testid="weapon-col-range" className={CELL}>
+        <div className={VALUE}>{attack.range.primary}</div>
+        {attack.range.secondary && <div className={SUB_LABEL}>{attack.range.secondary}</div>}
       </div>
 
-      {/* Hit / DC */}
-      <div className="relative z-10 min-w-0 leading-tight">
+      {/* Hit / DC: the roll you make, so it keeps the gold accent */}
+      <div data-testid="weapon-col-hit" className={CELL}>
         {attack.saveDc !== null ? (
           <>
-            <div className="font-bold text-dnd-gold">{`DC ${attack.saveDc}`}</div>
-            <div className="text-[10px] text-slate-400">{attack.ability.toUpperCase()}</div>
+            <div className="font-bold text-dnd-gold leading-tight">{`DC ${attack.saveDc}`}</div>
+            <div className={SUB_LABEL}>{attack.ability.toUpperCase()}</div>
           </>
         ) : (
-          <div className="font-bold text-dnd-gold">{formatToHit(attack.toHit)}</div>
+          <div className="font-bold text-dnd-gold leading-tight">{formatToHit(attack.toHit)}</div>
         )}
       </div>
 
       {/* Damage */}
-      <div className="relative z-10 min-w-0 leading-tight">
-        <div className="text-slate-200">{attack.damage}</div>
-        {attack.damageType && <div className="text-[10px] text-slate-400">{getDamageTypeLabel(attack.damageType)}</div>}
+      <div data-testid="weapon-col-damage" className={CELL}>
+        <div className={`${VALUE} break-words`}>{attack.damage}</div>
+        {attack.damageType && <div className={SUB_LABEL}>{getDamageTypeLabel(attack.damageType)}</div>}
         {attack.versatileDamage && (
-          <div className="text-[10px] text-slate-400">{`${attack.versatileDamage} Two-Handed`}</div>
+          <div className={`${SUB_LABEL} break-words`}>{`${attack.versatileDamage} Two-Handed`}</div>
         )}
       </div>
     </>
@@ -225,18 +243,20 @@ function UnarmedStrikeRow({ attack }) {
   return (
     <div
       data-testid="weapon-row-unarmed"
-      className={`relative ${GRID_COLS} items-center py-1.5 px-2.5 rounded-lg text-xs select-none shadow-sm bg-dnd-card`}
+      className={`relative ${GRID_COLS} ${ROW_PADDING} rounded-lg text-xs select-none shadow-sm bg-dnd-card`}
     >
-      <div className="relative z-10 flex items-center space-x-1.5 min-w-0">
-        {/* Keeps the name aligned with rows that have an equip toggle */}
-        <span aria-hidden="true" className="w-[15px] shrink-0" />
-        <div className="min-w-0">
-          <div className="font-semibold truncate text-slate-200">Unarmed Strike</div>
-          <div className="text-[10px] text-slate-400 truncate">Melee Attack</div>
+      <div data-testid="weapon-col-attack" className={FIRST_CELL}>
+        <div className="flex items-center space-x-1.5 min-w-0">
+          {/* Keeps the name aligned with rows that have an equip toggle */}
+          <span aria-hidden="true" className="w-[15px] shrink-0" />
+          <div className="min-w-0">
+            <div className="font-semibold leading-tight text-slate-200">Unarmed Strike</div>
+            <div className={SUB_LABEL}>Melee Attack</div>
+          </div>
         </div>
       </div>
       <AttackCells attack={attack} />
-      <div className="hidden sm:block" />
+      <div data-testid="weapon-col-notes" className={NOTES_CELL} />
     </div>
   );
 }
@@ -488,13 +508,13 @@ export default function WeaponsCard({ character, onUpdateCharacter }) {
 
         <div
           data-testid="weapons-column-labels"
-          className={`${GRID_COLS} px-2.5 text-[10px] text-slate-400 font-medium`}
+          className={`${GRID_COLS} px-3`}
         >
-          <span>Attack</span>
-          <span>Range</span>
-          <span>Hit / DC</span>
-          <span>Damage</span>
-          <span className="hidden sm:block">Notes</span>
+          <span data-testid="weapon-col-attack" className={`min-w-0 pr-2.5 ${LABEL}`}>Attack</span>
+          <span data-testid="weapon-col-range" className={`${LABEL_CELL} ${LABEL}`}>Range</span>
+          <span data-testid="weapon-col-hit" className={`${LABEL_CELL} ${LABEL}`}>Hit / DC</span>
+          <span data-testid="weapon-col-damage" className={`${LABEL_CELL} ${LABEL}`}>Damage</span>
+          <span data-testid="weapon-col-notes" className={`${LABEL_CELL} hidden sm:block ${LABEL}`}>Notes</span>
         </div>
 
         {weaponItems.length === 0 && (
@@ -504,7 +524,7 @@ export default function WeaponsCard({ character, onUpdateCharacter }) {
               type="button"
               aria-label="+ Add Weapon"
               onClick={openAddForm}
-              className="text-[11px] text-dnd-gold hover:text-dnd-gold-light transition-colors cursor-pointer"
+              className="text-[10px] text-dnd-gold hover:underline cursor-pointer"
             >
               + Add Weapon
             </button>
@@ -517,7 +537,7 @@ export default function WeaponsCard({ character, onUpdateCharacter }) {
             <button
               type="button"
               onClick={() => updateSheet({ weaponsPanel: { ...(sheet.weaponsPanel || {}), hideUnequipped: false } })}
-              className="text-[11px] text-dnd-gold hover:text-dnd-gold-light transition-colors cursor-pointer"
+              className="text-[10px] text-dnd-gold hover:underline cursor-pointer"
             >
               Show
             </button>

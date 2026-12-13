@@ -149,6 +149,46 @@ describe('WeaponsCard', () => {
     });
   });
 
+  it('separates columns with subtle dividers that line up with the labels', () => {
+    renderCard();
+    const cols = ['attack', 'range', 'hit', 'damage', 'notes'];
+    const check = (container) => {
+      const cells = within(container).getAllByTestId(/^weapon-col-/);
+      expect(cells.map((c) => c.getAttribute('data-testid'))).toEqual(cols.map((c) => `weapon-col-${c}`));
+      expect(cells[0]).not.toHaveClass('border-l');
+      cells.slice(1).forEach((cell) => expect(cell).toHaveClass('border-l', 'px-2.5'));
+      return cells;
+    };
+    const rowCells = check(screen.getByTestId('weapon-row-itm_rapier'));
+    rowCells.slice(1).forEach((cell) => expect(cell).toHaveClass('border-white/5'));
+    check(screen.getByTestId('weapon-row-unarmed'));
+    // Labels keep the same spacing with an invisible divider, so columns align
+    const labelCells = check(screen.getByTestId('weapons-column-labels'));
+    labelCells.slice(1).forEach((cell) => expect(cell).toHaveClass('border-transparent'));
+  });
+
+  it('uses uniform row padding and the app text hierarchy', () => {
+    renderCard();
+    const row = screen.getByTestId('weapon-row-itm_rapier');
+    expect(row).toHaveClass('px-3', 'py-2', 'text-xs');
+    expect(screen.getByTestId('weapon-row-unarmed')).toHaveClass('px-3', 'py-2', 'text-xs');
+    expect(screen.getByTestId('weapons-column-labels')).toHaveClass('px-3');
+
+    // Primary values: 12px semibold; names wrap instead of truncating
+    const name = within(row).getByText('Rapier');
+    expect(name).toHaveClass('font-semibold', 'line-clamp-2');
+    expect(name).not.toHaveClass('truncate');
+    expect(within(row).getByText('1d8+3')).toHaveClass('font-semibold');
+    expect(within(row).getByText('5 ft.')).toHaveClass('font-semibold');
+    // Sub-labels: 10px medium slate, like Spell Attack / Spell DC
+    ['Melee Weapon', 'Reach', 'Piercing'].forEach((text) => {
+      expect(within(row).getByText(text)).toHaveClass('text-[10px]', 'text-slate-400', 'font-medium');
+    });
+    // Notes read as body text, column labels as sub-labels
+    expect(within(row).getByText('Martial, Finesse')).toHaveClass('text-[11px]', 'text-slate-400');
+    expect(within(screen.getByTestId('weapons-column-labels')).getByText('Attack')).toHaveClass('text-[10px]', 'text-slate-400', 'font-medium');
+  });
+
   it('computes a finesse melee row', () => {
     renderCard();
     const row = screen.getByTestId('weapon-row-itm_rapier');
