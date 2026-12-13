@@ -14,6 +14,7 @@ import {
   formatFeatStatBadge,
 } from '../../utils/featsCatalogue';
 import { estimateLinesFromText, getLineBucket, getColorConfig, ColorDropdown, RESOURCE_COLORS, SteppedTextarea } from './ItemsCard';
+import { isResourceTracked } from '../../utils/dndCalculations';
 
 export function normalizeFeats(rawFeats) {
   if (!Array.isArray(rawFeats)) return [];
@@ -137,6 +138,8 @@ function ResourceEditForm({
   resource,
   editName,
   setEditName,
+  editTracked,
+  setEditTracked,
   editMax,
   setEditMax,
   editReset,
@@ -184,11 +187,11 @@ function ResourceEditForm({
         </button>
       </div>
 
-      <div className="flex flex-col sm:flex-row gap-2">
+      <div className="flex flex-col sm:flex-row sm:items-end gap-2">
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between mb-0.5">
             <label htmlFor={resource ? `edit-res-name-${resource.id}` : 'edit-res-name'} className="block text-[10px] text-slate-400">
-              Resource Name
+              Feature Name
             </label>
             {editNameError && (
               <span className="text-[9px] text-red-400 font-semibold">Name required</span>
@@ -196,7 +199,7 @@ function ResourceEditForm({
           </div>
           <input
             id={resource ? `edit-res-name-${resource.id}` : 'edit-res-name'}
-            aria-label="Edit Resource Name"
+            aria-label="Edit Feature Name"
             type="text"
             value={editName}
             onChange={(e) => {
@@ -211,38 +214,56 @@ function ResourceEditForm({
           />
         </div>
 
-        <div className="flex gap-2 shrink-0">
-          <div className="w-16">
-            <label htmlFor={resource ? `edit-res-max-${resource.id}` : 'edit-res-max'} className="block text-[10px] text-slate-400 mb-0.5 text-center">
-              Max Uses
-            </label>
-            <input
-              id={resource ? `edit-res-max-${resource.id}` : 'edit-res-max'}
-              aria-label="Edit Max Uses"
-              type="number"
-              min="1"
-              value={editMax}
-              onChange={(e) => setEditMax(e.target.value)}
-              className="w-full px-2 py-1 rounded bg-dnd-panel/70 text-slate-200 text-xs text-center focus:outline-none focus:ring-1 focus:ring-white/20 h-[26px]"
-            />
-          </div>
+        <div className="flex items-end gap-2 shrink-0 flex-wrap">
+          <button
+            type="button"
+            aria-pressed={Boolean(editTracked)}
+            onClick={() => setEditTracked((prev) => !prev)}
+            className={`px-2 py-1 rounded text-xs font-medium transition-colors cursor-pointer h-[26px] whitespace-nowrap ${
+              editTracked
+                ? 'bg-dnd-gold/15 text-dnd-gold'
+                : 'bg-dnd-panel/70 text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            Track Uses
+          </button>
 
-          <div className="w-28">
-            <label htmlFor={resource ? `edit-res-reset-${resource.id}` : 'edit-res-reset'} className="block text-[10px] text-slate-400 mb-0.5">
-              Reset Timing
-            </label>
-            <select
-              id={resource ? `edit-res-reset-${resource.id}` : 'edit-res-reset'}
-              aria-label="Edit Reset Timing"
-              value={editReset}
-              onChange={(e) => setEditReset(e.target.value)}
-              className="w-full px-2 py-1 rounded bg-dnd-panel/70 text-slate-200 text-xs focus:outline-none focus:ring-1 focus:ring-white/20 h-[26px]"
-            >
-              <option value="LR">Long Rest</option>
-              <option value="SR">Short Rest</option>
-              <option value="Manual">Manual</option>
-            </select>
-          </div>
+          {editTracked && (
+            <>
+              <div className="w-16">
+                <label htmlFor={resource ? `edit-res-max-${resource.id}` : 'edit-res-max'} className="block text-[10px] text-slate-400 mb-0.5 text-center">
+                  Max Uses
+                </label>
+                <input
+                  id={resource ? `edit-res-max-${resource.id}` : 'edit-res-max'}
+                  aria-label="Edit Max Uses"
+                  type="number"
+                  min="1"
+                  value={editMax}
+                  onChange={(e) => setEditMax(e.target.value)}
+                  className="w-full px-2 py-1 rounded bg-dnd-panel/70 text-slate-200 text-xs text-center focus:outline-none focus:ring-1 focus:ring-white/20 h-[26px]"
+                />
+              </div>
+
+              <div className="w-28">
+                <label htmlFor={resource ? `edit-res-reset-${resource.id}` : 'edit-res-reset'} className="block text-[10px] text-slate-400 mb-0.5">
+                  Reset Timing
+                </label>
+                <select
+                  id={resource ? `edit-res-reset-${resource.id}` : 'edit-res-reset'}
+                  aria-label="Edit Reset Timing"
+                  value={editReset}
+                  onChange={(e) => setEditReset(e.target.value)}
+                  className="w-full px-2 py-1 rounded bg-dnd-panel/70 text-slate-200 text-xs focus:outline-none focus:ring-1 focus:ring-white/20 h-[26px]"
+                >
+                  <option value="LR">Long Rest</option>
+                  <option value="SR">Short Rest</option>
+                  <option value="Dawn">Dawn</option>
+                  <option value="Manual">Manual</option>
+                </select>
+              </div>
+            </>
+          )}
 
           <ColorDropdown
             colors={RESOURCE_COLORS}
@@ -261,9 +282,9 @@ function ResourceEditForm({
         </label>
         <SteppedTextarea
           id={resource ? `edit-res-note-${resource.id}` : 'edit-res-note'}
-          aria-label="Edit Resource Description"
+          aria-label="Edit Feature Description"
           bucket={editBucket}
-          placeholder="Resource rules, description, or notes..."
+          placeholder="Feature rules, description, or notes..."
           value={editNote}
           onChange={(e) => setEditNote(e.target.value)}
         />
@@ -383,7 +404,7 @@ function ResourceDetailViewer({
                   {statBadge}
                 </span>
               )}
-              {viewingResource && (
+              {viewingResource && isResourceTracked(viewingResource) && (
                 <>
                   <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white/10 text-slate-200">
                     {viewingResource.current ?? 0} / {viewingResource.max ?? 0}
@@ -853,6 +874,7 @@ export default function ResourcesCard({
   const isAdding = externalIsAdding !== undefined ? externalIsAdding : internalIsAdding;
   const setIsAdding = onSetIsAdding || setInternalIsAdding;
   const [newResourceName, setNewResourceName] = useState('');
+  const [newResourceTracked, setNewResourceTracked] = useState(false);
   const [newResourceMax, setNewResourceMax] = useState('3');
   const [newResourceReset, setNewResourceReset] = useState('LR');
   const [newResourceNote, setNewResourceNote] = useState('');
@@ -864,6 +886,7 @@ export default function ResourcesCard({
   const [viewingResourceId, setViewingResourceId] = useState(null);
   const [editingResourceId, setEditingResourceId] = useState(null);
   const [editName, setEditName] = useState('');
+  const [editTracked, setEditTracked] = useState(true);
   const [editMax, setEditMax] = useState('1');
   const [editReset, setEditReset] = useState('LR');
   const [editNote, setEditNote] = useState('');
@@ -1190,10 +1213,9 @@ export default function ResourcesCard({
   };
 
   const handleResetAll = () => {
-    const updated = (trackedResources || []).map((res) => ({
-      ...res,
-      current: res.max ?? 0,
-    }));
+    const updated = (trackedResources || []).map((res) =>
+      isResourceTracked(res) ? { ...res, current: res.max ?? 0 } : res
+    );
     onUpdateResources?.(updated);
   };
 
@@ -1204,19 +1226,30 @@ export default function ResourcesCard({
       return;
     }
 
-    const maxVal = Math.max(1, Number(newResourceMax) || 1);
-    const newRes = {
+    const baseRes = {
       id: `res_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       name: newResourceName.trim(),
-      max: maxVal,
-      current: maxVal,
-      resetOn: newResourceReset,
       note: newResourceNote.trim(),
       color: newResourceColor || 'none',
     };
 
+    const maxVal = Math.max(1, Number(newResourceMax) || 1);
+    const newRes = newResourceTracked
+      ? {
+          ...baseRes,
+          tracked: true,
+          max: maxVal,
+          current: maxVal,
+          resetOn: newResourceReset,
+        }
+      : {
+          ...baseRes,
+          tracked: false,
+        };
+
     onUpdateResources?.([...(trackedResources || []), newRes]);
     setNewResourceName('');
+    setNewResourceTracked(false);
     setNewResourceMax('3');
     setNewResourceReset('LR');
     setNewResourceNote('');
@@ -1254,6 +1287,7 @@ export default function ResourcesCard({
   const handleStartEdit = (resource, e) => {
     e?.stopPropagation?.();
     setEditName(resource.name || '');
+    setEditTracked(isResourceTracked(resource));
     setEditMax(String(resource.max ?? 1));
     setEditReset(resource.resetOn || 'LR');
     setEditNote(resource.note || resource.description || '');
@@ -1280,9 +1314,20 @@ export default function ResourcesCard({
     const targetRes = (trackedResources || []).find((r) => r.id === editingResourceId);
     const updated = (trackedResources || []).map((res) => {
       if (res.id !== editingResourceId) return res;
+      if (!editTracked) {
+        return {
+          id: res.id,
+          ...(res.linkedFeatId ? { linkedFeatId: res.linkedFeatId } : {}),
+          name: editName.trim(),
+          tracked: false,
+          note: editNote.trim(),
+          color: editColor || 'none',
+        };
+      }
       return {
         ...res,
         name: editName.trim(),
+        tracked: true,
         max: maxVal,
         current: Math.min(res.current ?? maxVal, maxVal),
         resetOn: editReset,
@@ -1349,6 +1394,8 @@ export default function ResourcesCard({
         resource: resourceToDisplay,
         editName,
         setEditName,
+        editTracked,
+        setEditTracked,
         editMax,
         setEditMax,
         editReset,
@@ -1562,14 +1609,14 @@ export default function ResourcesCard({
         )}
       </div>
 
-      {/* 3. Tracked Resources Subdivision */}
+      {/* 3. Features Subdivision */}
       <div data-testid="tracked-resources-subdivision" className="pt-1.5 border-t border-white/5 space-y-1.5">
         <div className="flex items-center justify-between text-[10px] text-slate-400 font-medium">
           <span className="flex items-center gap-1">
-            <AirplaneHelix45degIcon size={10} className="text-amber-400" /> Tracked Resources:
+            <AirplaneHelix45degIcon size={10} className="text-amber-400" /> Features:
           </span>
           <div className="flex items-center space-x-2">
-            {trackedResources && trackedResources.length > 0 && (
+            {(trackedResources || []).some(isResourceTracked) && (
               <button
                 type="button"
                 onClick={handleResetAll}
@@ -1583,7 +1630,13 @@ export default function ResourcesCard({
             )}
             <button
               type="button"
-              onClick={() => setIsAdding(!isAdding)}
+              onClick={() => {
+                if (!isAdding) {
+                  setNewResourceTracked(false);
+                  setNameError(false);
+                }
+                setIsAdding(!isAdding);
+              }}
               className="text-dnd-gold hover:text-dnd-gold-light cursor-pointer"
             >
               + Add
@@ -1591,7 +1644,7 @@ export default function ResourcesCard({
           </div>
         </div>
 
-        {/* Add resource inline drawer */}
+        {/* Add feature inline drawer */}
         {isAdding && (
         <form
           ref={addFormRef}
@@ -1606,11 +1659,12 @@ export default function ResourcesCard({
           className="p-2.5 rounded-lg bg-dnd-card space-y-2 text-xs shadow-sm ring-1 ring-dnd-gold/30"
         >
           <div className="flex items-center justify-between">
-            <span className="font-bold text-dnd-gold text-[11px]">New Tracked Resource</span>
+            <span className="font-bold text-dnd-gold text-[11px]">New Feature</span>
             <button
               type="button"
               onClick={() => {
                 setNameError(false);
+                setNewResourceTracked(false);
                 setNewResourceNote('');
                 setNewResourceColor('none');
                 setIsAddColorMenuOpen(false);
@@ -1621,11 +1675,11 @@ export default function ResourcesCard({
               <X size={13} />
             </button>
           </div>
-          <div className="flex flex-col sm:flex-row gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-end gap-2">
             <div className="flex-1 min-w-0">
               <div className="flex items-center justify-between mb-0.5">
                 <label htmlFor="res-name" className="block text-[10px] text-slate-400">
-                  Resource Name
+                  Feature Name
                 </label>
                 {nameError && (
                   <span className="text-[9px] text-red-400 font-semibold">Name required</span>
@@ -1633,9 +1687,9 @@ export default function ResourcesCard({
               </div>
               <input
                 id="res-name"
-                aria-label="Resource Name"
+                aria-label="Feature Name"
                 type="text"
-                placeholder="e.g. Chronal Shift"
+                placeholder="e.g. Second Wind, Sneak Attack"
                 value={newResourceName}
                 onChange={(e) => {
                   setNewResourceName(e.target.value);
@@ -1648,37 +1702,55 @@ export default function ResourcesCard({
                 }`}
               />
             </div>
-            <div className="flex gap-2 shrink-0">
-              <div className="w-16">
-                <label htmlFor="res-max" className="block text-[10px] text-slate-400 mb-0.5 text-center">
-                  Max Uses
-                </label>
-                <input
-                  id="res-max"
-                  aria-label="Max Uses"
-                  type="number"
-                  min="1"
-                  value={newResourceMax}
-                  onChange={(e) => setNewResourceMax(e.target.value)}
-                  className="w-full px-2 py-1 rounded bg-dnd-panel/70 text-slate-200 text-xs text-center focus:outline-none focus:ring-1 focus:ring-white/20 h-[26px]"
-                />
-              </div>
-              <div className="w-28">
-                <label htmlFor="res-reset" className="block text-[10px] text-slate-400 mb-0.5">
-                  Reset Timing
-                </label>
-                <select
-                  id="res-reset"
-                  aria-label="Reset Timing"
-                  value={newResourceReset}
-                  onChange={(e) => setNewResourceReset(e.target.value)}
-                  className="w-full px-2 py-1 rounded bg-dnd-panel/70 text-slate-200 text-xs focus:outline-none focus:ring-1 focus:ring-white/20 h-[26px]"
-                >
-                  <option value="LR">Long Rest</option>
-                  <option value="SR">Short Rest</option>
-                  <option value="Manual">Manual</option>
-                </select>
-              </div>
+            <div className="flex items-end gap-2 shrink-0 flex-wrap">
+              <button
+                type="button"
+                aria-pressed={Boolean(newResourceTracked)}
+                onClick={() => setNewResourceTracked((prev) => !prev)}
+                className={`px-2 py-1 rounded text-xs font-medium transition-colors cursor-pointer h-[26px] whitespace-nowrap ${
+                  newResourceTracked
+                    ? 'bg-dnd-gold/15 text-dnd-gold'
+                    : 'bg-dnd-panel/70 text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                Track Uses
+              </button>
+
+              {newResourceTracked && (
+                <>
+                  <div className="w-16">
+                    <label htmlFor="res-max" className="block text-[10px] text-slate-400 mb-0.5 text-center">
+                      Max Uses
+                    </label>
+                    <input
+                      id="res-max"
+                      aria-label="Max Uses"
+                      type="number"
+                      min="1"
+                      value={newResourceMax}
+                      onChange={(e) => setNewResourceMax(e.target.value)}
+                      className="w-full px-2 py-1 rounded bg-dnd-panel/70 text-slate-200 text-xs text-center focus:outline-none focus:ring-1 focus:ring-white/20 h-[26px]"
+                    />
+                  </div>
+                  <div className="w-28">
+                    <label htmlFor="res-reset" className="block text-[10px] text-slate-400 mb-0.5">
+                      Reset Timing
+                    </label>
+                    <select
+                      id="res-reset"
+                      aria-label="Reset Timing"
+                      value={newResourceReset}
+                      onChange={(e) => setNewResourceReset(e.target.value)}
+                      className="w-full px-2 py-1 rounded bg-dnd-panel/70 text-slate-200 text-xs focus:outline-none focus:ring-1 focus:ring-white/20 h-[26px]"
+                    >
+                      <option value="LR">Long Rest</option>
+                      <option value="SR">Short Rest</option>
+                      <option value="Dawn">Dawn</option>
+                      <option value="Manual">Manual</option>
+                    </select>
+                  </div>
+                </>
+              )}
 
               <ColorDropdown
                 colors={RESOURCE_COLORS}
@@ -1696,9 +1768,9 @@ export default function ResourcesCard({
             </label>
             <SteppedTextarea
               id="res-note"
-              aria-label="Resource Description"
+              aria-label="Feature Description"
               bucket={addBucket}
-              placeholder="e.g. Spend a luck point to roll an additional d20..."
+              placeholder="Feature rules, description, or notes..."
               value={newResourceNote}
               onChange={(e) => setNewResourceNote(e.target.value)}
             />
@@ -1708,6 +1780,7 @@ export default function ResourcesCard({
               type="button"
               onClick={() => {
                 setNameError(false);
+                setNewResourceTracked(false);
                 setNewResourceNote('');
                 setNewResourceColor('none');
                 setIsAddColorMenuOpen(false);
@@ -1721,13 +1794,13 @@ export default function ResourcesCard({
               type="submit"
               className="px-3 py-1 rounded bg-dnd-gold text-slate-950 font-bold hover:bg-dnd-gold-light text-xs"
             >
-              Save Resource
+              Save Feature
             </button>
           </div>
         </form>
       )}
 
-      {/* Steppers Grid */}
+      {/* Features Grid */}
       {trackedResources && trackedResources.length > 0 && (
         <div className="space-y-1">
           {isEditing && (
@@ -1744,6 +1817,7 @@ export default function ResourcesCard({
               viewingResourceId === res.id ||
               (linkedFeat && viewingFeatId === linkedFeat.id);
             const colorCfg = getColorConfig(res.color || 'none');
+            const tracked = isResourceTracked(res);
 
             return (
               <div
@@ -1804,42 +1878,57 @@ export default function ResourcesCard({
                       )}
                     </div>
                     <div className="text-[10px] text-slate-400 truncate">
-                      {res.resetOn ? `Recovers @ ${res.resetOn}` : ''}
+                      {tracked ? (res.resetOn ? `Recovers @ ${res.resetOn}` : '') : 'Passive'}
                     </div>
                   </div>
                 </div>
-                <div
-                  className="relative z-10 flex items-center space-x-1 text-xs bg-dnd-panel/70 px-1.5 py-0.5 rounded-md flex-shrink-0"
-                  onClick={(e) => e.stopPropagation()}
-                  onMouseDown={(e) => e.stopPropagation()}
-                >
-                  <button
-                    type="button"
-                    aria-label={`Decrement ${res.name}`}
-                    onClick={() => handleStep(res.id, -1)}
-                    className="px-1 font-bold text-dnd-gold hover:text-white"
+                {tracked ? (
+                  <div
+                    className="relative z-10 flex items-center space-x-1 text-xs bg-dnd-panel/70 px-1.5 py-0.5 rounded-md flex-shrink-0"
+                    onClick={(e) => e.stopPropagation()}
+                    onMouseDown={(e) => e.stopPropagation()}
                   >
-                    -
-                  </button>
-                  <span className="min-w-[34px] text-center tabular-nums">
-                    <span className="font-bold text-slate-100">{res.current ?? 0}</span>
-                    <span className="font-medium text-slate-400"> / {res.max ?? 0}</span>
-                  </span>
-                  <button
-                    type="button"
-                    aria-label={`Increment ${res.name}`}
-                    onClick={() => handleStep(res.id, 1)}
-                    className="px-1 font-bold text-dnd-gold hover:text-white"
-                  >
-                    +
-                  </button>
-                  {isEditing && (
-                    <ResourceChipDeleteButton
-                      resourceName={res.name}
-                      onDelete={() => handleDeleteResource(res.id)}
-                    />
-                  )}
-                </div>
+                    <button
+                      type="button"
+                      aria-label={`Decrement ${res.name}`}
+                      onClick={() => handleStep(res.id, -1)}
+                      className="px-1 font-bold text-dnd-gold hover:text-white"
+                    >
+                      -
+                    </button>
+                    <span className="min-w-[34px] text-center tabular-nums">
+                      <span className="font-bold text-slate-100">{res.current ?? 0}</span>
+                      <span className="font-medium text-slate-400"> / {res.max ?? 0}</span>
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={`Increment ${res.name}`}
+                      onClick={() => handleStep(res.id, 1)}
+                      className="px-1 font-bold text-dnd-gold hover:text-white"
+                    >
+                      +
+                    </button>
+                    {isEditing && (
+                      <ResourceChipDeleteButton
+                        resourceName={res.name}
+                        onDelete={() => handleDeleteResource(res.id)}
+                      />
+                    )}
+                  </div>
+                ) : (
+                  isEditing && (
+                    <div
+                      className="relative z-10 flex items-center flex-shrink-0"
+                      onClick={(e) => e.stopPropagation()}
+                      onMouseDown={(e) => e.stopPropagation()}
+                    >
+                      <ResourceChipDeleteButton
+                        resourceName={res.name}
+                        onDelete={() => handleDeleteResource(res.id)}
+                      />
+                    </div>
+                  )
+                )}
               </div>
             );
           })}
@@ -1849,7 +1938,7 @@ export default function ResourcesCard({
 
         {(!trackedResources || trackedResources.length === 0) && !isAdding && (
           <div className="min-h-[20px] flex items-center">
-            <span className="text-[11px] text-slate-500 italic">No tracked resources.</span>
+            <span className="text-[11px] text-slate-500 italic">No features recorded.</span>
           </div>
         )}
       </div>

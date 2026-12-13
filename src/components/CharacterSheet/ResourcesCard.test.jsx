@@ -96,17 +96,18 @@ describe('ResourcesCard', () => {
     const openAddBtn = within(screen.getByTestId('tracked-resources-subdivision')).getByRole('button', { name: /^\+ Add$/i });
     fireEvent.click(openAddBtn);
 
-    const nameInput = screen.getByLabelText('Resource Name');
+    fireEvent.click(screen.getByRole('button', { name: /track uses/i }));
+    const nameInput = screen.getByLabelText('Feature Name');
     const maxInput = screen.getByLabelText('Max Uses');
     fireEvent.change(nameInput, { target: { value: 'Chronal Shift' } });
     fireEvent.change(maxInput, { target: { value: '2' } });
 
-    const saveBtn = screen.getByRole('button', { name: /save resource/i });
+    const saveBtn = screen.getByRole('button', { name: /save feature/i });
     fireEvent.click(saveBtn);
 
     expect(handleUpdate).toHaveBeenCalledWith([
       ...mockResources,
-      expect.objectContaining({ name: 'Chronal Shift', max: 2, current: 2 }),
+      expect.objectContaining({ name: 'Chronal Shift', tracked: true, max: 2, current: 2 }),
     ]);
   });
 
@@ -603,8 +604,8 @@ describe('ResourcesCard', () => {
     const editBtn = screen.getByLabelText('Edit Lucky');
     fireEvent.click(editBtn);
 
-    const nameInput = screen.getByLabelText('Edit Resource Name');
-    const descInput = screen.getByLabelText('Edit Resource Description');
+    const nameInput = screen.getByLabelText('Edit Feature Name');
+    const descInput = screen.getByLabelText('Edit Feature Description');
     fireEvent.change(nameInput, { target: { value: 'Lucky (Feat)' } });
     fireEvent.change(descInput, { target: { value: 'Roll an extra d20 when attacking or saving.' } });
 
@@ -689,12 +690,12 @@ describe('ResourcesCard', () => {
     const openAddBtn = within(screen.getByTestId('tracked-resources-subdivision')).getByRole('button', { name: /^\+ Add$/i });
     fireEvent.click(openAddBtn);
 
-    const nameInput = screen.getByLabelText('Resource Name');
-    const noteInput = screen.getByLabelText('Resource Description');
+    const nameInput = screen.getByLabelText('Feature Name');
+    const noteInput = screen.getByLabelText('Feature Description');
     fireEvent.change(nameInput, { target: { value: 'Bardic Inspiration' } });
     fireEvent.change(noteInput, { target: { value: 'Add 1d6 to a roll within 10 minutes.' } });
 
-    const saveBtn = screen.getByRole('button', { name: /save resource/i });
+    const saveBtn = screen.getByRole('button', { name: /save feature/i });
     fireEvent.click(saveBtn);
 
     expect(handleUpdate).toHaveBeenCalledWith([
@@ -721,7 +722,7 @@ describe('ResourcesCard', () => {
     const editBtn = screen.getByLabelText('Edit Lucky');
     fireEvent.click(editBtn);
 
-    const descInput = screen.getByLabelText('Edit Resource Description');
+    const descInput = screen.getByLabelText('Edit Feature Description');
     // Lucky has 'Eldritch Adept' (1 line -> bucket 4)
     expect(descInput).toHaveAttribute('rows', '4');
     expect(descInput.style.minHeight).toBe('90px');
@@ -751,7 +752,7 @@ describe('ResourcesCard', () => {
     const openAddBtn = within(screen.getByTestId('tracked-resources-subdivision')).getByRole('button', { name: /^\+ Add$/i });
     fireEvent.click(openAddBtn);
 
-    const noteInput = screen.getByLabelText('Resource Description');
+    const noteInput = screen.getByLabelText('Feature Description');
     expect(noteInput).toHaveAttribute('rows', '4');
     expect(noteInput.style.minHeight).toBe('90px');
 
@@ -782,10 +783,10 @@ describe('ResourcesCard', () => {
     const amberSwatch = screen.getByRole('button', { name: 'Select amber' });
     fireEvent.click(amberSwatch);
 
-    const nameInput = screen.getByLabelText('Resource Name');
+    const nameInput = screen.getByLabelText('Feature Name');
     fireEvent.change(nameInput, { target: { value: 'Amber Amulet' } });
 
-    const saveBtn = screen.getByRole('button', { name: /save resource/i });
+    const saveBtn = screen.getByRole('button', { name: /save feature/i });
     fireEvent.click(saveBtn);
 
     expect(handleUpdate).toHaveBeenCalledWith([
@@ -1030,7 +1031,7 @@ describe('ResourcesCard', () => {
 
     // 3. Clear subdivision headers
     expect(within(featsSection).getByText(/^Feats/i)).toBeInTheDocument();
-    expect(within(resourcesSection).getByText(/^Tracked Resources/i)).toBeInTheDocument();
+    expect(within(resourcesSection).getByText(/^Features:/i)).toBeInTheDocument();
     expect(within(notesSection).getByText(/^Feature Notes/i)).toBeInTheDocument();
   });
 
@@ -1121,5 +1122,154 @@ describe('ResourcesCard', () => {
     const viewerCard = screen.getByTestId('resource-viewer-card');
     expect(viewerCard.className).not.toContain('ring-1 ring-white/10');
     expect(viewerCard.className).not.toContain('border');
+  });
+
+  it('allows creating an untracked passive feature by default and toggling Track Uses to create a tracked feature', () => {
+    const handleUpdate = vi.fn();
+    const { rerender } = render(
+      <ResourcesCard
+        trackedResources={[]}
+        featuresNotes=""
+        onUpdateResources={handleUpdate}
+      />
+    );
+
+    expect(screen.getByText('No features recorded.')).toBeInTheDocument();
+
+    const openAddBtn = within(screen.getByTestId('tracked-resources-subdivision')).getByRole('button', { name: /^\+ Add$/i });
+    fireEvent.click(openAddBtn);
+
+    const trackToggle = screen.getByRole('button', { name: /track uses/i });
+    expect(trackToggle).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByLabelText('Max Uses')).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Feature Name'), { target: { value: 'Sneak Attack' } });
+    fireEvent.change(screen.getByLabelText('Feature Description'), { target: { value: 'Extra 1d6 damage once per turn.' } });
+    fireEvent.click(screen.getByRole('button', { name: /^save feature$/i }));
+
+    expect(handleUpdate).toHaveBeenCalledWith([
+      expect.objectContaining({
+        name: 'Sneak Attack',
+        tracked: false,
+        note: 'Extra 1d6 damage once per turn.',
+      }),
+    ]);
+
+    const savedPassive = handleUpdate.mock.calls[0][0][0];
+    rerender(
+      <ResourcesCard
+        trackedResources={[savedPassive]}
+        featuresNotes=""
+        onUpdateResources={handleUpdate}
+      />
+    );
+
+    expect(screen.queryByLabelText('Increment Sneak Attack')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Decrement Sneak Attack')).not.toBeInTheDocument();
+
+    // Re-open + Add and toggle Track Uses on
+    fireEvent.click(within(screen.getByTestId('tracked-resources-subdivision')).getByRole('button', { name: /^\+ Add$/i }));
+    const trackToggle2 = screen.getByRole('button', { name: /track uses/i });
+    fireEvent.click(trackToggle2);
+    expect(trackToggle2).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.change(screen.getByLabelText('Feature Name'), { target: { value: 'Second Wind' } });
+    fireEvent.change(screen.getByLabelText('Max Uses'), { target: { value: '2' } });
+    fireEvent.change(screen.getByLabelText('Reset Timing'), { target: { value: 'SR' } });
+    fireEvent.click(screen.getByRole('button', { name: /^save feature$/i }));
+
+    expect(handleUpdate).toHaveBeenLastCalledWith([
+      savedPassive,
+      expect.objectContaining({
+        name: 'Second Wind',
+        tracked: true,
+        max: 2,
+        current: 2,
+        resetOn: 'SR',
+      }),
+    ]);
+  });
+
+  it('renders untracked feature without stepper, opens detail viewer without rest badge, and allows toggling tracking in edit mode', () => {
+    const handleUpdate = vi.fn();
+    const features = [
+      { id: 'f_passive', name: 'Evasion', tracked: false, note: 'Take no damage on a successful DEX save.' },
+      { id: 'f_tracked', name: 'Action Surge', current: 1, max: 1, resetOn: 'SR', note: 'Take one additional action.' },
+    ];
+    render(
+      <ResourcesCard
+        trackedResources={features}
+        featuresNotes=""
+        onUpdateResources={handleUpdate}
+      />
+    );
+
+    const cards = screen.getAllByTestId('tracked-resource-item');
+    expect(within(cards[0]).getByText('Passive')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Increment Evasion')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Decrement Evasion')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Increment Action Surge')).toBeInTheDocument();
+
+    // Click untracked feature -> opens detail viewer without rest badge or 0 / 0
+    fireEvent.click(cards[0]);
+    const viewer = screen.getByTestId('resource-viewer-card');
+    expect(within(viewer).getByText('Take no damage on a successful DEX save.')).toBeInTheDocument();
+    expect(within(viewer).queryByText(/Recovers @/i)).not.toBeInTheDocument();
+    expect(within(viewer).queryByText('0 / 0')).not.toBeInTheDocument();
+
+    // Edit and toggle Track Uses on
+    fireEvent.click(screen.getByLabelText('Edit Evasion'));
+    const trackToggle = screen.getByRole('button', { name: /track uses/i });
+    expect(trackToggle).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(trackToggle);
+    expect(trackToggle).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.change(screen.getByLabelText('Edit Max Uses'), { target: { value: '2' } });
+    fireEvent.change(screen.getByLabelText('Edit Reset Timing'), { target: { value: 'SR' } });
+    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+
+    expect(handleUpdate).toHaveBeenCalledWith([
+      expect.objectContaining({
+        id: 'f_passive',
+        name: 'Evasion',
+        tracked: true,
+        max: 2,
+        current: 2,
+        resetOn: 'SR',
+      }),
+      features[1],
+    ]);
+  });
+
+  it('Reset button only resets tracked features and hides when only untracked features exist', () => {
+    const handleUpdate = vi.fn();
+    const mixed = [
+      { id: 'f_tracked', name: 'Ki', tracked: true, current: 0, max: 3, resetOn: 'SR' },
+      { id: 'f_untracked', name: 'Darkvision', tracked: false, note: '60 ft' },
+    ];
+    const { rerender } = render(
+      <ResourcesCard
+        trackedResources={mixed}
+        featuresNotes=""
+        onUpdateResources={handleUpdate}
+      />
+    );
+
+    const resetBtn = screen.getByRole('button', { name: /reset all resources/i });
+    fireEvent.click(resetBtn);
+
+    expect(handleUpdate).toHaveBeenCalledWith([
+      { id: 'f_tracked', name: 'Ki', tracked: true, current: 3, max: 3, resetOn: 'SR' },
+      { id: 'f_untracked', name: 'Darkvision', tracked: false, note: '60 ft' },
+    ]);
+
+    rerender(
+      <ResourcesCard
+        trackedResources={[{ id: 'f_untracked', name: 'Darkvision', tracked: false, note: '60 ft' }]}
+        featuresNotes=""
+        onUpdateResources={handleUpdate}
+      />
+    );
+    expect(screen.queryByRole('button', { name: /reset all resources/i })).not.toBeInTheDocument();
   });
 });
