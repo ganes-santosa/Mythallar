@@ -47,7 +47,7 @@ export function WeaponStatsLine({ weapon }) {
           key={tag.label}
           data-testid="weapon-tag"
           title={tag.title}
-          className={`px-1.5 py-0.5 rounded bg-white/10 text-[10px] font-medium text-slate-200 ${tag.title ? 'cursor-help' : ''}`}
+          className={`px-1.5 py-0.5 rounded bg-dnd-panel text-[10px] font-medium text-slate-300 ${tag.title ? 'cursor-help' : ''}`}
         >
           {tag.label}
         </span>

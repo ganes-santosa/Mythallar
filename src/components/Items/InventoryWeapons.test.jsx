@@ -99,6 +99,31 @@ describe('Inventory weapon display', () => {
     expect(card.querySelectorAll('.lucide-sword')).toHaveLength(0);
   });
 
+  it('places the divider below the stat chips, above the notes', () => {
+    render(<ItemsCard items={ITEMS} onUpdateItems={vi.fn()} />);
+    fireEvent.click(screen.getByTestId('item-chip-w2'));
+    const card = screen.getByTestId('item-viewer-card');
+    const extra = within(card).getByTestId('item-viewer-extra');
+    const notes = within(card).getByTestId('item-viewer-notes');
+
+    expect(extra).not.toHaveClass('border-t');
+    expect(extra.nextElementSibling).toBe(notes);
+    expect(notes).toHaveClass('border-t', 'border-white/5');
+    // Chips use the in-card control tone, with no outlines
+    const tag = within(extra).getAllByTestId('weapon-tag')[0];
+    expect(tag).toHaveClass('bg-dnd-panel');
+    expect(tag.className).not.toMatch(/\bring-|\bborder\b/);
+  });
+
+  it('uses the standard card tone with a colour glow, like the item chips', () => {
+    render(<ItemsCard items={ITEMS} onUpdateItems={vi.fn()} />);
+    fireEvent.click(screen.getByTestId('item-chip-w2'));
+    const card = screen.getByTestId('item-viewer-card');
+    expect(card).toHaveClass('bg-dnd-card');
+    expect(card.className).not.toMatch(/bg-(slate|purple|emerald|sky|amber|rose)-\d+/);
+    expect(card.style.backgroundImage).toContain('linear-gradient');
+  });
+
   it('keeps the category icon for non-weapon items', () => {
     render(<ItemsCard items={ITEMS} onUpdateItems={vi.fn()} />);
     fireEvent.click(screen.getByTestId('item-chip-i1'));

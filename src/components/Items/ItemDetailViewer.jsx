@@ -79,8 +79,12 @@ export default function ItemDetailViewer({
       <div className="overflow-hidden p-0.5 pb-2">
         <div
           data-testid="item-viewer-card"
-          style={children ? undefined : { height: `${totalViewerHeight}px` }}
-          className={`p-3 rounded-lg flex flex-col justify-between text-xs shadow-sm ${viewerColorCfg.bg} ${viewerColorCfg.text} transition-[height,background-color] duration-300 ease-in-out overflow-hidden`}
+          // Standard nested-card tone; the item's colour shows as the same right-side glow as its chip.
+          style={{
+            backgroundImage: viewerColorCfg.glow,
+            ...(children ? {} : { height: `${totalViewerHeight}px` }),
+          }}
+          className={`p-3 rounded-lg flex flex-col justify-between text-xs shadow-sm bg-dnd-card ${viewerColorCfg.text} transition-[height] duration-300 ease-in-out overflow-hidden`}
         >
           <div className="flex items-center justify-between gap-2 shrink-0">
             <div className="flex items-center space-x-2 min-w-0">
