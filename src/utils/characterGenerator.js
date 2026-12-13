@@ -5,7 +5,8 @@
 
 import { getAbilityModifier, getProficiencyBonus } from './dndCalculations';
 import { calculateFinalAbilities } from './abilityScoreGenerator';
-import { createDefaultSheet } from './storage';
+import { createDefaultSheet, normalizeWeaponBlock } from './storage';
+import { findBaseWeapon } from './weaponCatalogue';
 import { parseEquipmentOptions2024, parseBackgroundGp2014, itemFromString } from './startingWealth';
 import {
   getCachedFeatsCatalogue,
@@ -27,6 +28,7 @@ export function buildLevel1Character({
   selectedBackground = null,
   selectedSpeciesFeat = null,
   featsCatalogue = null,
+  itemsCatalogue = [], // items.json entries; starting weapons take their stats from it
   baseScores = { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
   bgBonusChoice = {}, // 2024 background ASI
   racialChoice = {}, // 2014 racial custom choice (e.g. Half-Elf)
@@ -192,6 +194,20 @@ export function buildLevel1Character({
     items = basicPack;
   }
 
+  // Starting weapons get catalogue stats so they show in the Weapons table.
+  const preferSource = ruleset === '2024' ? 'XPHB' : 'PHB';
+  items = items.map((item) => {
+    const match = findBaseWeapon(item.name, itemsCatalogue, { preferSource });
+    if (!match) return item;
+    return {
+      ...item,
+      // `8 Javelins` keeps its plural name; a single weapon takes the catalogue's name.
+      name: item.quantity === 1 ? match.name : item.name,
+      weapon: normalizeWeaponBlock({ ...match.weapon, baseItem: match.name }),
+      equipped: true,
+    };
+  });
+
   // 8. Smart Feature, Speed & Background Trait Routing
   const speeds = { walk: speed };
   const speedNotes = {};
@@ -282,6 +298,8 @@ export function buildLevel1Character({
     spells: formattedSpells,
     sheet: {
       ...defaultSheet,
+      ruleset,
+      weaponMastery: { kinds: [], maxOverride: null },
       identity: {
         race: raceName,
         subclass: (typeof selectedSubclass === 'string' ? selectedSubclass : selectedSubclass?.name) || '',

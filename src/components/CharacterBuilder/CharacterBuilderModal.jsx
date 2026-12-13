@@ -41,6 +41,7 @@ import {
   calculateFinalAbilities,
 } from '../../utils/abilityScoreGenerator';
 import { buildLevel1Character } from '../../utils/characterGenerator';
+import { loadItemsCatalogue } from '../../utils/itemsCatalogue';
 import { formatModifier, SKILLS_DEFINITION } from '../../utils/dndCalculations';
 import SmoothSize from '../Common/SmoothSize';
 import SlotNumber from '../Common/SlotNumber';
@@ -207,6 +208,18 @@ export default function CharacterBuilderModal({
       setAllBackgrounds(builderData?.backgrounds || []);
       setFeatsCatalogue(featsData || []);
       setIsLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Items catalogue gives starting weapons their stats; the builder works without it.
+  const [itemsCatalogue, setItemsCatalogue] = useState([]);
+  useEffect(() => {
+    let active = true;
+    loadItemsCatalogue().then((list) => {
+      if (active && Array.isArray(list)) setItemsCatalogue(list);
     });
     return () => {
       active = false;
@@ -752,6 +765,7 @@ export default function CharacterBuilderModal({
       selectedBackground,
       selectedSpeciesFeat: canPickSpeciesFeat ? selectedSpeciesFeat : null,
       featsCatalogue,
+      itemsCatalogue,
       baseScores,
       bgBonusChoice,
       racialChoice,

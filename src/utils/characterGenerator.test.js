@@ -201,6 +201,59 @@ describe('characterGenerator', () => {
       expect(char.sheet.items.find((i) => i.name === 'Pouch').quantity).toBe(2);
     });
 
+    const weaponStats = (overrides) => ({
+      category: 'martial',
+      attackType: 'melee',
+      damage: '2d6',
+      damageType: 'slashing',
+      properties: ['heavy', 'two-handed'],
+      ...overrides,
+    });
+    const itemsCatalogue = [
+      { name: 'Greatsword', source: 'PHB', weapon: weaponStats({ mastery: null }) },
+      { name: 'Greatsword', source: 'XPHB', weapon: weaponStats({ mastery: 'graze' }) },
+      { name: 'Javelin', source: 'XPHB', weapon: weaponStats({ category: 'simple', damage: '1d6', damageType: 'piercing', properties: ['thrown'], range: { normal: 30, long: 120 }, mastery: 'slow' }) },
+      { name: 'Chain Mail', source: 'XPHB' },
+    ];
+
+    it('2024: starting weapons get catalogue stats and start equipped', () => {
+      const char = buildLevel1Character({
+        ruleset: '2024',
+        selectedClass: { name: 'Fighter', equipmentText: 'Choose A or B: (A) Chain Mail, Greatsword, 8 Javelins, and 4 GP; or (B) 155 GP' },
+        selectedBackground: bg2024,
+        classEquipmentOption: 'A',
+        backgroundEquipmentOption: 'B',
+        itemsCatalogue,
+      });
+      const sword = char.sheet.items.find((i) => i.name === 'Greatsword');
+      expect(sword.equipped).toBe(true);
+      expect(sword.weapon).toMatchObject({ baseItem: 'Greatsword', kind: 'Greatsword', damage: '2d6', mastery: 'graze' });
+
+      const javelins = char.sheet.items.find((i) => i.name === 'Javelins');
+      expect(javelins.quantity).toBe(8);
+      expect(javelins.weapon).toMatchObject({ baseItem: 'Javelin', kind: 'Javelin', range: { normal: 30, long: 120 } });
+
+      const mail = char.sheet.items.find((i) => i.name === 'Chain Mail');
+      expect(mail).not.toHaveProperty('weapon');
+      expect(mail).not.toHaveProperty('equipped');
+    });
+
+    it('leaves starting items unchanged without a catalogue', () => {
+      const char = buildLevel1Character({
+        ruleset: '2024', selectedClass: cls2024, selectedBackground: bg2024,
+        classEquipmentOption: 'A', backgroundEquipmentOption: 'A',
+      });
+      expect(char.sheet.items.some((i) => 'weapon' in i || 'equipped' in i)).toBe(false);
+    });
+
+    it('records the ruleset and an empty weapon mastery on the sheet', () => {
+      const char2024 = buildLevel1Character({ ruleset: '2024', selectedClass: cls2024 });
+      expect(char2024.sheet.ruleset).toBe('2024');
+      expect(char2024.sheet.weaponMastery).toEqual({ kinds: [], maxOverride: null });
+      const char2014 = buildLevel1Character({ ruleset: '2014', selectedClass: cls2014 });
+      expect(char2014.sheet.ruleset).toBe('2014');
+    });
+
     it('2024: gold for both is 205 GP with no items', () => {
       const char = buildLevel1Character({
         ruleset: '2024', selectedClass: cls2024, selectedBackground: bg2024,

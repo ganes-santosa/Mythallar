@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import React from 'react';
 import CharacterBuilderModal from './CharacterBuilderModal';
 
@@ -221,6 +221,43 @@ describe('CharacterBuilderModal', () => {
       })
     );
     expect(handleClose).toHaveBeenCalled();
+  });
+
+  it('gives starting weapons their catalogue stats', async () => {
+    const baseFetch = global.fetch;
+    global.fetch = vi.fn().mockImplementation((url) => {
+      if (url.includes('items.json')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => [
+            {
+              name: 'Greatsword',
+              source: 'XPHB',
+              weapon: { category: 'martial', attackType: 'melee', damage: '2d6', damageType: 'slashing', properties: ['heavy', 'two-handed'], mastery: 'graze' },
+            },
+          ],
+        });
+      }
+      return baseFetch(url);
+    });
+    const { resetItemsCatalogueCache } = await import('../../utils/itemsCatalogue');
+    resetItemsCatalogueCache();
+
+    const handleCreate = vi.fn();
+    render(<CharacterBuilderModal isOpen={true} onClose={vi.fn()} onCreate={handleCreate} />);
+    await screen.findByRole('heading', { name: /Choose your ruleset/i });
+    await waitFor(() => expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('items.json')));
+    await act(async () => {});
+
+    fireEvent.click(screen.getByRole('button', { name: /8\.\s*Equipment/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Create Character/i }));
+
+    const created = handleCreate.mock.calls[0][0];
+    const sword = created.sheet.items.find((i) => i.name === 'Greatsword');
+    expect(sword.equipped).toBe(true);
+    expect(sword.weapon).toMatchObject({ baseItem: 'Greatsword', damage: '2d6', mastery: 'graze' });
+    expect(created.sheet.ruleset).toBe('2024');
+    resetItemsCatalogueCache();
   });
 
   it('supports 2014 ruleset navigation sequence and subrace selection', async () => {
