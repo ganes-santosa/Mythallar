@@ -95,6 +95,32 @@ describe('storage', () => {
     });
   });
 
+  it('falls back non-plain-object vitals.speedNotes (null, array) to {} on load', () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      profiles: [
+        {
+          id: 'char_null_notes',
+          name: 'Null Notes',
+          className: 'Fighter',
+          level: 1,
+          sheet: { vitals: { hpCurrent: 10, hpMax: 10, speedNotes: null } },
+        },
+        {
+          id: 'char_array_notes',
+          name: 'Array Notes',
+          className: 'Fighter',
+          level: 1,
+          sheet: { vitals: { hpCurrent: 10, hpMax: 10, speedNotes: ['bad'] } },
+        },
+      ],
+      activeId: 'char_null_notes',
+    }));
+
+    const loaded = loadCharacterProfiles();
+    expect(loaded.profiles[0].sheet.vitals.speedNotes).toEqual({});
+    expect(loaded.profiles[1].sheet.vitals.speedNotes).toEqual({});
+  });
+
   it('populates default sheet data when loading legacy profiles lacking sheet property', () => {
     const legacyProfile = {
       id: 'char_legacy',

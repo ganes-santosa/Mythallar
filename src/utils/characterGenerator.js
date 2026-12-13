@@ -206,7 +206,9 @@ export function buildLevel1Character({
       if (speedTrait.note) {
         speedNotes[speedTrait.key] = speedTrait.note;
       }
-      continue;
+      if (!speedTrait.keepInFeatures) {
+        continue;
+      }
     }
 
     const tracking = classifyFeatureTracking(t, { className, ruleset, modifiers });
@@ -369,29 +371,54 @@ export function buildLevel1Character({
   };
 }
 
-const LEVEL_GATED_TRAIT_RE = /(?:reach|starting at)\s+(?:character\s+)?\d+(?:st|nd|rd|th)?\s+level/i;
+const LEVEL_2_PLUS_GATE_RE =
+  /(?:(?:when|once)\s+you\s+reach|starting\s+at|\bat)\s+(?:character\s+)?(?:levels?\s+(?:[2-9]|\d{2,})|(?:[2-9]|\d{2,})(?:st|nd|rd|th)?\s+level)\b/i;
+
+const LEVEL_2_PLUS_LEADING_GATE_RE =
+  /^\s*(?:(?:when|once)\s+you\s+reach|starting\s+at|at)\s+(?:character\s+)?(?:levels?\s+(?:[2-9]|\d{2,})|(?:[2-9]|\d{2,})(?:st|nd|rd|th)?\s+level)\b/i;
+
+const NON_MOVEMENT_MECHANIC_RE =
+  /\b(?:natural weapons?|unarmed strikes?|claws?|slashing|bludgeoning|piercing|damage|breathe (?:air and )?water|hold your breath|underwater|resistance to|immunity to|advantage on|disadvantage on|saving throws?|attack roll|spell)\b/i;
+
+const REST_RECOVERY_RE =
+  /(?:\buntil you (?:finish|complete) a|\bwhen you finish a|\bonce (?:per|each))\s+(short(?:\s+or\s+long)?|long)\s+rest/i;
+
+const PB_USES_RE = /\bnumber of times equal to your proficiency/i;
+
+function splitIntoSentences(text) {
+  return String(text || '')
+    .split(/(?<=[.!?])\s+|\n+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+function normalizeSpeedKey(word) {
+  const kind = String(word || '').toLowerCase();
+  if (kind === 'flying' || kind === 'fly') return 'fly';
+  if (kind === 'swimming' || kind === 'swim') return 'swim';
+  if (kind === 'climbing' || kind === 'climb') return 'climb';
+  return 'burrow';
+}
 
 function extractSpeedTrait(trait, walkSpeed = 30) {
   const name = String(trait?.name || '').trim();
   const desc = String(trait?.description || '').trim();
   if (!name || !desc) return null;
-  if (LEVEL_GATED_TRAIT_RE.test(desc)) return null;
+  if (LEVEL_2_PLUS_LEADING_GATE_RE.test(desc)) return null;
   if (/^(?:variant feature|animal enhancement|ancestral legacy)\b/i.test(name)) return null;
+
+  const sentences = splitIntoSentences(desc);
+  const speedSentence = sentences.find((s) =>
+    /\b(?:flying|fly|swimming|swim|climbing|climb|burrowing|burrow)\s+speed\b/i.test(s)
+  );
+  if (speedSentence && LEVEL_2_PLUS_GATE_RE.test(speedSentence)) return null;
 
   let key = null;
   const descSpeedMatch = desc.match(
-    /(?:you\s+(?:also\s+)?(?:have|gain))\s+a\s+(flying|swimming|climbing|burrowing)\s+speed/i
+    /(?:you\s+(?:also\s+)?(?:have|gain))\s+a\s+(flying|fly|swimming|swim|climbing|climb|burrowing|burrow)\s+speed/i
   );
   if (descSpeedMatch) {
-    const kind = descSpeedMatch[1].toLowerCase();
-    key =
-      kind === 'flying'
-        ? 'fly'
-        : kind === 'swimming'
-        ? 'swim'
-        : kind === 'climbing'
-        ? 'climb'
-        : 'burrow';
+    key = normalizeSpeedKey(descSpeedMatch[1]);
   } else if (/^(?:flight|winged)$/i.test(name)) {
     key = 'fly';
   } else if (/^swim(?:\s+speed)?$/i.test(name)) {
@@ -405,12 +432,13 @@ function extractSpeedTrait(trait, walkSpeed = 30) {
   if (!key) return null;
 
   let distance = null;
-  if (/\bequal\s+to\s+(?:your\s+)?walking\s+speed\b/i.test(desc)) {
+  if (/\bequal\s+to\s+(?:your\s+)?(?:walking\s+)?speed\b/i.test(desc)) {
     distance = Number(walkSpeed) || 30;
   } else {
     const feetMatch =
-      desc.match(/(?:flying|swimming|climbing|burrowing)\s+speed\s+of\s+(\d+)\s*(?:feet|ft\.?)\b/i) ||
-      desc.match(/\b(\d+)\s*(?:feet|ft\.?)\b/i);
+      desc.match(
+        /(?:flying|fly|swimming|swim|climbing|climb|burrowing|burrow)\s+speed\s+of\s+(\d+)\s*(?:feet|ft\.?)\b/i
+      ) || desc.match(/\b(\d+)\s*(?:feet|ft\.?)\b/i);
     if (feetMatch) {
       distance = parseInt(feetMatch[1], 10);
     }
@@ -422,6 +450,7 @@ function extractSpeedTrait(trait, walkSpeed = 30) {
     key,
     distance,
     note: desc,
+    keepInFeatures: NON_MOVEMENT_MECHANIC_RE.test(desc),
   };
 }
 
@@ -443,9 +472,12 @@ function classifyFeatureTracking(feature, { ruleset, modifiers } = {}) {
 
   switch (name) {
     case 'rage':
-    case 'second wind':
     case 'innate sorcery':
       return { tracked: true, max: 2, resetOn: 'LR' };
+    case 'second wind':
+      return ruleset === '2014'
+        ? { tracked: true, max: 1, resetOn: 'SR' }
+        : { tracked: true, max: 2, resetOn: 'LR' };
     case 'bardic inspiration':
       return { tracked: true, max: Math.max(1, modifiers?.cha ?? 0), resetOn: 'LR' };
     case 'lay on hands':
@@ -464,17 +496,42 @@ function classifyFeatureTracking(feature, { ruleset, modifiers } = {}) {
       break;
   }
 
-  if (
-    desc &&
-    !/^(?:when you reach|starting at)\s+(?:character\s+)?\d+(?:st|nd|rd|th)?\s+level/i.test(desc)
-  ) {
-    const isPbUses = /\bnumber of times equal to your proficiency/i.test(desc);
-    const restMatch = desc.match(
-      /(?:\buntil you (?:finish|complete) a|\bwhen you finish a|\bonce (?:per|each))\s+(short(?:\s+or\s+long)?|long)\s+rest/i
-    );
-    if (restMatch) {
-      const resetOn = /\bshort\b/i.test(restMatch[1]) ? 'SR' : 'LR';
-      return { tracked: true, max: isPbUses ? 2 : 1, resetOn };
+  if (desc && !LEVEL_2_PLUS_LEADING_GATE_RE.test(desc)) {
+    const paragraphs = desc.split(/\n{2,}/);
+    const isPbUses = PB_USES_RE.test(desc);
+    const level1Pb = getProficiencyBonus(1);
+
+    for (const para of paragraphs) {
+      let inGatedSection = false;
+      let hasUngatedLimitedSpell = false;
+
+      for (const sentence of splitIntoSentences(para)) {
+        const isDamageScaling = /\bdamage increases\b/i.test(sentence);
+        if (!isDamageScaling && LEVEL_2_PLUS_GATE_RE.test(sentence)) {
+          inGatedSection = true;
+          continue;
+        }
+        if (
+          !inGatedSection &&
+          /\byou can (?:also )?cast\b/i.test(sentence) &&
+          !/\bcantrip\b/i.test(sentence) &&
+          !/\bunlimited number of times\b/i.test(sentence)
+        ) {
+          hasUngatedLimitedSpell = true;
+        }
+
+        const restMatch = sentence.match(REST_RECOVERY_RE);
+        if (restMatch) {
+          if (
+            inGatedSection &&
+            !(hasUngatedLimitedSpell && /\b(?:any of (?:these|those|them)|either)\b/i.test(sentence))
+          ) {
+            continue;
+          }
+          const resetOn = /\bshort\b/i.test(restMatch[1]) ? 'SR' : 'LR';
+          return { tracked: true, max: isPbUses ? level1Pb : 1, resetOn };
+        }
+      }
     }
   }
 

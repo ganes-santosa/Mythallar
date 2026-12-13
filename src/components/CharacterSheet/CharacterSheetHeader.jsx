@@ -76,6 +76,8 @@ function CharacterSheetHeader({
     vitals.speedNotes && typeof vitals.speedNotes === 'object' && !Array.isArray(vitals.speedNotes)
       ? vitals.speedNotes
       : {};
+  const latestSpeedNotesRef = useRef(speedNotes);
+  latestSpeedNotesRef.current = speedNotes;
   const [isAddingSpeed, setIsAddingSpeed] = useState(false);
   const [newSpeedType, setNewSpeedType] = useState('fly');
   const [customSpeedLabel, setCustomSpeedLabel] = useState('');
@@ -93,11 +95,12 @@ function CharacterSheetHeader({
 
   const handleUpdateSpeed = (key, val) => {
     const nextSpeeds = { ...speeds };
-    const nextSpeedNotes = { ...speedNotes };
+    const nextSpeedNotes = { ...latestSpeedNotesRef.current };
     const isRemoving = val === null || val === undefined;
     if (isRemoving) {
       delete nextSpeeds[key];
       delete nextSpeedNotes[key];
+      latestSpeedNotesRef.current = nextSpeedNotes;
       if (expandedSpeedNoteKey === key) {
         setExpandedSpeedNoteKey(null);
       }
@@ -125,9 +128,10 @@ function CharacterSheetHeader({
   const handleUpdateSpeedNote = (key, text) => {
     if (!key) return;
     const trimmed = (text ?? '').trim();
-    const current = (typeof speedNotes[key] === 'string' ? speedNotes[key] : '').trim();
+    const baseNotes = latestSpeedNotesRef.current;
+    const current = (typeof baseNotes[key] === 'string' ? baseNotes[key] : '').trim();
     if (trimmed === current) return;
-    const nextNotes = { ...speedNotes };
+    const nextNotes = { ...baseNotes };
     if (trimmed) {
       nextNotes[key] = trimmed;
     } else {
@@ -136,6 +140,7 @@ function CharacterSheetHeader({
         setExpandedSpeedNoteKey(null);
       }
     }
+    latestSpeedNotesRef.current = nextNotes;
     onUpdateCharacter?.({
       ...character,
       sheet: {
@@ -943,6 +948,9 @@ function CharacterSheetHeader({
                                     aria-label={`Edit ${label} speed note`}
                                     aria-expanded={isNoteEditing}
                                     title={note ? `Edit ${label} speed note` : `Add ${label} speed note`}
+                                    onMouseDown={(e) => {
+                                      if (isNoteEditing) e.preventDefault();
+                                    }}
                                     onClick={() => {
                                       if (isNoteEditing) {
                                         setEditingSpeedNoteKey(null);

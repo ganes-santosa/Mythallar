@@ -33,4 +33,19 @@ describe('weaponMasteries', () => {
     expect(normalizeWeaponMasteries(null)).toEqual([]);
     expect(normalizeWeaponMasteries(undefined)).toEqual([]);
   });
+
+  it('resolves duplicate ID collisions and filters out whitespace-only entries', () => {
+    const normalized = normalizeWeaponMasteries([
+      'Vex',
+      'Vex',
+      '   ',
+      { id: 'wm_dup', name: 'Nick', weapons: 'Dagger' },
+      { id: 'wm_dup', name: 'Push', weapons: 'Pike' },
+      { name: '   ' },
+    ]);
+
+    expect(normalized).toHaveLength(4);
+    expect(normalized.map((m) => m.id)).toEqual(['wm_vex', 'wm_vex_2', 'wm_dup', 'wm_dup_2']);
+    expect(normalized.map((m) => m.name)).toEqual(['Vex', 'Vex', 'Nick', 'Push']);
+  });
 });

@@ -644,6 +644,145 @@ describe('characterGenerator', () => {
           expect.objectContaining({ name: 'Second Wind', tracked: true, max: 2, current: 2, resetOn: 'LR' }),
         ])
       );
+
+      const fighter2014 = buildLevel1Character({
+        name: 'Tordek',
+        ruleset: '2014',
+        selectedClass: {
+          name: 'Fighter',
+          hitDie: 10,
+          level1Features: [{ name: 'Second Wind', description: 'Regain 1d10 + level HP.' }],
+        },
+      });
+      expect(fighter2014.sheet.trackedResources).toEqual([
+        expect.objectContaining({ name: 'Second Wind', tracked: true, max: 1, current: 1, resetOn: 'SR' }),
+      ]);
+    });
+
+    it('keeps real 2024 and legacy level-gated traits untracked (and no Level-1 fly speed)', () => {
+      const char = buildLevel1Character({
+        name: 'Level 1 Tester',
+        ruleset: '2024',
+        selectedClass: { name: 'Fighter', hitDie: 10, level1Features: [] },
+        selectedSpecies: {
+          name: 'Test Species',
+          speed: 30,
+          traits: [
+            {
+              name: 'Draconic Flight',
+              description:
+                "When you reach character level 5, you can channel draconic magic to give yourself temporary flight. As a Bonus Action, you sprout spectral wings on your back that last for 10 minutes or until you retract the wings (no action required) or have the Incapacitated condition. During that time, you have a Fly Speed equal to your Speed. Your wings appear to be made of the same energy as your Breath Weapon. Once you use this trait, you can't use it again until you finish a Long Rest.",
+            },
+            {
+              name: 'Celestial Revelation',
+              description:
+                "When you reach character level 3, you can transform as a Bonus Action using one of the options below (choose the option each time you transform). The transformation lasts for 1 minute or until you end it (no action required). Once you transform, you can't do so again until you finish a Long Rest.\n\n• Heavenly Wings: Until the transformation ends, you have a Fly Speed equal to your Speed.",
+            },
+            {
+              name: 'Large Form',
+              description:
+                "Starting at character level 5, you can change your size to Large as a Bonus Action if you're in a big enough space. This transformation lasts for 10 minutes or until you end it (no action required). Once you use this trait, you can't use it again until you finish a Long Rest.",
+            },
+            {
+              name: 'Metallic Breath Weapon',
+              description:
+                "At 5th level, you gain a second breath weapon. Once you use your Metallic Breath Weapon, you can't do so again until you finish a long rest.",
+            },
+            {
+              name: 'Gem Flight',
+              description:
+                "Starting at 5th level, you can use a bonus action to manifest spectral wings on your body. These wings last for 1 minute. For the duration, you gain a flying speed equal to your walking speed and can hover. Once you use this trait, you can't do so again until you finish a long rest.",
+            },
+            {
+              name: 'Drow Magic',
+              description:
+                'You know the dancing lights cantrip. When you reach 3rd level, you can cast the faerie fire spell once with this trait; you regain the ability to cast it when you finish a long rest. When you reach 5th level, you can also cast the darkness spell once per day with this trait; you regain the ability to cast it when you finish a long rest.',
+            },
+            {
+              name: 'Fairy Magic',
+              description:
+                "You know the druidcraft cantrip. Starting at 3rd level, you can cast the faerie fire spell with this trait. Starting at 5th level, you can also cast the enlarge/reduce spell with this trait. Once you cast faerie fire or enlarge/reduce with this trait, you can't cast that spell with it again until you finish a long rest.",
+            },
+            {
+              name: 'Infernal Legacy',
+              description:
+                'You know the thaumaturgy cantrip. Once you reach 3rd level, you can cast the hellish rebuke spell as a 2nd-level spell with this trait; you regain the ability to cast it when you finish a long rest. Once you reach 5th level, you can also cast the darkness spell once per day with this trait; you regain the ability to cast it when you finish a long rest.',
+            },
+          ],
+        },
+      });
+
+      expect(char.sheet.vitals.speeds).toEqual({ walk: 30 });
+      expect(char.sheet.vitals.speedNotes).toEqual({});
+      for (const traitName of [
+        'Draconic Flight',
+        'Celestial Revelation',
+        'Large Form',
+        'Metallic Breath Weapon',
+        'Gem Flight',
+        'Drow Magic',
+        'Fairy Magic',
+        'Infernal Legacy',
+      ]) {
+        const entry = char.sheet.trackedResources.find((r) => r.name === traitName);
+        expect(entry).toEqual(expect.objectContaining({ name: traitName, tracked: false }));
+      }
+    });
+
+    it('keeps multi-effect speed traits in both vitals.speeds and Features while extracting speed notes', () => {
+      const clawsDesc =
+        'Because of your claws, you have a climbing speed of 20 feet. In addition, your claws are natural weapons, which you can use to make unarmed strikes. If you hit with them, you deal slashing damage equal to 1d4 + your Strength modifier, instead of the bludgeoning damage normal for an unarmed strike.';
+      const seaDesc = 'You have a swimming speed of 30 feet, and you can breathe air and water.';
+
+      const char = buildLevel1Character({
+        name: 'Multi Speed',
+        ruleset: '2014',
+        selectedClass: { name: 'Rogue', hitDie: 8, level1Features: [] },
+        selectedSpecies: {
+          name: 'Hybrid',
+          speed: 30,
+          traits: [
+            { name: "Cat's Claws", description: clawsDesc },
+            { name: 'Child of the Sea', description: seaDesc },
+          ],
+        },
+      });
+
+      expect(char.sheet.vitals.speeds).toEqual({ walk: 30, climb: 20, swim: 30 });
+      expect(char.sheet.vitals.speedNotes).toEqual({
+        climb: clawsDesc,
+        swim: seaDesc,
+      });
+      expect(char.sheet.trackedResources).toEqual([
+        expect.objectContaining({ name: "Cat's Claws", tracked: false, note: clawsDesc }),
+        expect.objectContaining({ name: 'Child of the Sea', tracked: false, note: seaDesc }),
+      ]);
+    });
+
+    it('supports 2024 "equal to your Speed" phrasing, Fly Speed wording, and PB-scaled species traits', () => {
+      const flyDesc = 'You have a Fly Speed equal to your Speed while you are not wearing heavy armor.';
+      const breathDesc =
+        'This damage increases by 1d10 when you reach character levels 5 (2d10), 11 (3d10), and 17 (4d10).\n\nYou can use this Breath Weapon a number of times equal to your Proficiency, and you regain all expended uses when you finish a Long Rest.';
+
+      const char = buildLevel1Character({
+        name: 'Draco',
+        ruleset: '2024',
+        selectedClass: { name: 'Paladin', hitDie: 10, level1Features: [] },
+        selectedSpecies: {
+          name: 'Winged Dragonborn',
+          speed: 35,
+          traits: [
+            { name: 'Wings', description: flyDesc },
+            { name: 'Breath Weapon', description: breathDesc },
+          ],
+        },
+      });
+
+      expect(char.sheet.vitals.speeds).toEqual({ walk: 35, fly: 35 });
+      expect(char.sheet.vitals.speedNotes).toEqual({ fly: flyDesc });
+      expect(char.sheet.trackedResources).toEqual([
+        expect.objectContaining({ name: 'Breath Weapon', tracked: true, max: 2, current: 2, resetOn: 'LR' }),
+      ]);
     });
   });
 });

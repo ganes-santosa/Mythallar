@@ -1403,4 +1403,136 @@ describe('ResourcesCard', () => {
     fireEvent.click(chipDelBtn);
     expect(handleUpdateMasteries).toHaveBeenLastCalledWith([]);
   });
+
+  it('keeps feat tracking OFF when linked resource is tracked: false and sets tracked: true when re-enabled', () => {
+    const handleUpdateFeats = vi.fn();
+    const handleUpdateResources = vi.fn();
+    const feat = { id: 'feat_lucky', name: 'Lucky', note: 'Luck points.' };
+    const untrackedLinked = {
+      id: 'res_lucky',
+      linkedFeatId: 'feat_lucky',
+      name: 'Lucky',
+      tracked: false,
+      note: 'Luck points.',
+      color: 'none',
+    };
+
+    render(
+      <ResourcesCard
+        trackedResources={[untrackedLinked]}
+        featuresNotes=""
+        feats={[feat]}
+        isEditing={false}
+        onUpdateFeats={handleUpdateFeats}
+        onUpdateResources={handleUpdateResources}
+      />
+    );
+
+    // Clicking the feat chip opens feat viewer (since linked resource is untracked), then Edit opens FeatForm
+    fireEvent.click(screen.getByTestId('feat-chip-feat_lucky'));
+    expect(screen.getByTestId('feat-viewer-card')).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText('Edit Lucky'));
+
+    const trackCheckbox = screen.getByLabelText('Track Resource');
+    expect(trackCheckbox).not.toBeChecked();
+
+    // Re-enable tracking and save
+    fireEvent.click(trackCheckbox);
+    fireEvent.change(screen.getByLabelText('Tracked Resource Max'), { target: { value: '3' } });
+    fireEvent.click(screen.getByRole('button', { name: /^Update Feat$/i }));
+
+    expect(handleUpdateResources).toHaveBeenCalledWith([
+      expect.objectContaining({
+        id: 'res_lucky',
+        linkedFeatId: 'feat_lucky',
+        tracked: true,
+        max: 3,
+        current: 3,
+      }),
+    ]);
+  });
+
+  it('strips max, current, and resetOn when untoggling Track Uses in resource edit mode and preserves extra metadata', () => {
+    function StatefulHarness({ onUpdateSpy }) {
+      const [resources, setResources] = React.useState([
+        {
+          id: 'res_1',
+          name: 'Second Wind',
+          tracked: true,
+          max: 2,
+          current: 1,
+          resetOn: 'LR',
+          note: 'Heal as bonus action.',
+          color: 'none',
+          customMeta: 'keep-me',
+        },
+      ]);
+      return (
+        <ResourcesCard
+          trackedResources={resources}
+          featuresNotes=""
+          onUpdateResources={(next) => {
+            onUpdateSpy(next);
+            setResources(next);
+          }}
+        />
+      );
+    }
+
+    const handleUpdate = vi.fn();
+    render(<StatefulHarness onUpdateSpy={handleUpdate} />);
+
+    fireEvent.click(screen.getByLabelText('View Second Wind details'));
+    fireEvent.click(screen.getByLabelText('Edit Second Wind'));
+
+    const trackToggle = screen.getByRole('button', { name: /track uses/i });
+    expect(trackToggle).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(trackToggle);
+    expect(trackToggle).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(screen.getByRole('button', { name: /^Save Changes$/i }));
+
+    const saved = handleUpdate.mock.calls[0][0][0];
+    expect(saved).toEqual({
+      id: 'res_1',
+      name: 'Second Wind',
+      tracked: false,
+      note: 'Heal as bonus action.',
+      color: 'none',
+      customMeta: 'keep-me',
+    });
+    expect(saved).not.toHaveProperty('max');
+    expect(saved).not.toHaveProperty('current');
+    expect(saved).not.toHaveProperty('resetOn');
+
+    expect(screen.getByText('Passive')).toBeInTheDocument();
+  });
+
+  it('preserves saved mastery name in delete button aria-label when draft name is cleared and uses Title Case error', () => {
+    render(
+      <ResourcesCard
+        trackedResources={[]}
+        featuresNotes=""
+        weaponMasteries={[
+          { id: 'wm1', name: 'Topple', weapons: 'Halberd', note: 'Knock Prone.', color: 'none' },
+        ]}
+        onUpdateWeaponMasteries={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByTestId('mastery-chip-wm1'));
+    fireEvent.click(screen.getByLabelText('Edit Topple'));
+
+    const nameInput = screen.getByLabelText('Mastery Name');
+    fireEvent.change(nameInput, { target: { value: '' } });
+
+    // Validation error uses Title Case
+    fireEvent.click(screen.getByRole('button', { name: /^Update Mastery$/i }));
+    expect(screen.getByText('Name Required')).toBeInTheDocument();
+
+    // Delete button keeps saved name "Topple"
+    const editForm = screen.getByTestId('mastery-edit-form');
+    const delBtn = within(editForm).getByRole('button', { name: 'Delete Topple' });
+    fireEvent.click(delBtn);
+    expect(delBtn).toHaveAttribute('aria-label', 'Click again to delete Topple');
+  });
 });

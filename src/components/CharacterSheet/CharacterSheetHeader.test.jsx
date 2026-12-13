@@ -1123,4 +1123,96 @@ describe('CharacterSheetHeader', () => {
     expect(updated.sheet.vitals.speedNotes).toEqual({});
     expect(screen.queryByRole('button', { name: 'Fly speed note' })).not.toBeInTheDocument();
   });
+
+  it('closes the speed note editor cleanly when clicking the Pencil button while the note input is focused', () => {
+    function StatefulHarness({ onUpdateSpy }) {
+      const [char, setChar] = React.useState({
+        ...mockCharacter,
+        sheet: {
+          ...mockCharacter.sheet,
+          vitals: {
+            ...mockCharacter.sheet.vitals,
+            speed: 30,
+            speeds: { walk: 30, fly: 30 },
+            speedNotes: { fly: 'Hover only' },
+          },
+        },
+      });
+      return (
+        <CharacterSheetHeader
+          character={char}
+          profiles={[char]}
+          onUpdateCharacter={(next) => {
+            onUpdateSpy(next);
+            setChar(next);
+          }}
+        />
+      );
+    }
+
+    const handleUpdate = vi.fn();
+    render(<StatefulHarness onUpdateSpy={handleUpdate} />);
+
+    fireEvent.click(screen.getByLabelText('Edit Profile'));
+    const pencilBtn = screen.getByRole('button', { name: 'Edit Fly speed note' });
+    fireEvent.click(pencilBtn);
+
+    const noteInput = screen.getByLabelText('Fly Speed Note');
+    noteInput.focus();
+    expect(noteInput).toBeInTheDocument();
+
+    // Simulate real mouse sequence: mousedown (preventDefault skips blur) -> click
+    const mouseDownEvent = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+    pencilBtn.dispatchEvent(mouseDownEvent);
+    expect(mouseDownEvent.defaultPrevented).toBe(true);
+    fireEvent.click(pencilBtn);
+
+    expect(screen.queryByLabelText('Fly Speed Note')).not.toBeInTheDocument();
+    expect(pencilBtn).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('preserves a committed speed note when removing a different speed chip while the note input is focused', () => {
+    function StatefulHarness({ onUpdateSpy }) {
+      const [char, setChar] = React.useState({
+        ...mockCharacter,
+        sheet: {
+          ...mockCharacter.sheet,
+          vitals: {
+            ...mockCharacter.sheet.vitals,
+            speed: 30,
+            speeds: { walk: 30, fly: 30, swim: 30 },
+            speedNotes: {},
+          },
+        },
+      });
+      return (
+        <CharacterSheetHeader
+          character={char}
+          profiles={[char]}
+          onUpdateCharacter={(next) => {
+            onUpdateSpy(next);
+            setChar(next);
+          }}
+        />
+      );
+    }
+
+    const handleUpdate = vi.fn();
+    render(<StatefulHarness onUpdateSpy={handleUpdate} />);
+
+    fireEvent.click(screen.getByLabelText('Edit Profile'));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Fly speed note' }));
+
+    const noteInput = screen.getByLabelText('Fly Speed Note');
+    fireEvent.change(noteInput, { target: { value: 'No heavy armor' } });
+
+    // Simulate real browser order when clicking Remove Swim speed while Fly note input has focus:
+    // blur fires first, then click before React re-renders with updated character prop.
+    fireEvent.blur(noteInput);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Swim speed' }));
+
+    const lastCall = handleUpdate.mock.calls[handleUpdate.mock.calls.length - 1][0];
+    expect(lastCall.sheet.vitals.speeds).toEqual({ walk: 30, fly: 30 });
+    expect(lastCall.sheet.vitals.speedNotes).toEqual({ fly: 'No heavy armor' });
+  });
 });

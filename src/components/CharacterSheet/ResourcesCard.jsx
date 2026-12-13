@@ -892,7 +892,7 @@ function FeatDetailViewer({
   );
 }
 
-// ponytail: extracted so useTwoClickConfirm hook works per-row inside .map()
+// Extracted so useTwoClickConfirm hook works per-row inside .map()
 function MasteryChipDeleteButton({ masteryName, onDelete }) {
   const { armed, handleClick } = useTwoClickConfirm(onDelete);
 
@@ -919,6 +919,7 @@ function MasteryChipDeleteButton({ masteryName, onDelete }) {
 function MasteryForm({
   formRef,
   editingMasteryId,
+  savedName,
   preset,
   onSelectPreset,
   name,
@@ -960,7 +961,7 @@ function MasteryForm({
         </span>
         <div className="flex items-center space-x-1.5 shrink-0">
           {editingMasteryId && onDelete && (
-            <ResourceViewerDeleteButton resourceName={name} onDelete={onDelete} />
+            <ResourceViewerDeleteButton resourceName={savedName || name} onDelete={onDelete} />
           )}
           <button
             type="button"
@@ -1006,7 +1007,7 @@ function MasteryForm({
               Mastery Name
             </label>
             {nameError && (
-              <span className="text-[9px] text-red-400 font-semibold">Name required</span>
+              <span className="text-[9px] text-red-400 font-semibold">Name Required</span>
             )}
           </div>
           <input
@@ -1320,6 +1321,7 @@ export default function ResourcesCard({
                   ...r,
                   linkedFeatId: editingFeatId,
                   name: trimmed,
+                  tracked: true,
                   max: maxVal,
                   current: Math.min(r.current ?? maxVal, maxVal),
                   resetOn: featResourceReset,
@@ -1334,6 +1336,7 @@ export default function ResourcesCard({
             id: `res_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
             linkedFeatId: editingFeatId,
             name: trimmed,
+            tracked: true,
             max: maxVal,
             current: maxVal,
             resetOn: featResourceReset,
@@ -1368,6 +1371,7 @@ export default function ResourcesCard({
         id: `res_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         linkedFeatId: newFeatObj.id,
         name: trimmed,
+        tracked: true,
         max: maxVal,
         current: maxVal,
         resetOn: featResourceReset,
@@ -1406,7 +1410,7 @@ export default function ResourcesCard({
     const linked = findLinkedResource(feat);
     setViewingMasteryId(null);
     setEditingMasteryId(null);
-    if (linked) {
+    if (linked && isResourceTracked(linked)) {
       setViewingFeatId(null);
       setEditingFeatId(null);
       setViewingResourceId((prev) => (prev === linked.id ? null : linked.id));
@@ -1442,7 +1446,7 @@ export default function ResourcesCard({
     setFeatStatChoice(modifiersToStatChoice(feat.statModifiers));
     setIsFeatColorMenuOpen(false);
     setFeatNameError(false);
-    if (linked) {
+    if (linked && isResourceTracked(linked)) {
       setFeatTrackResource(true);
       setFeatResourceMax(String(linked.max ?? 1));
       setFeatResourceReset(linked.resetOn || 'LR');
@@ -1666,9 +1670,9 @@ export default function ResourcesCard({
     const updated = (trackedResources || []).map((res) => {
       if (res.id !== editingResourceId) return res;
       if (!editTracked) {
+        const { max: _max, current: _current, resetOn: _resetOn, ...rest } = res;
         return {
-          id: res.id,
-          ...(res.linkedFeatId ? { linkedFeatId: res.linkedFeatId } : {}),
+          ...rest,
           name: editName.trim(),
           tracked: false,
           note: editNote.trim(),
@@ -1739,8 +1743,13 @@ export default function ResourcesCard({
     onDelete: editingFeatId ? () => handleDeleteFeat(editingFeatId) : undefined,
   };
 
+  const editingMastery = editingMasteryId
+    ? normalizedMasteries.find((m) => m.id === editingMasteryId)
+    : null;
+
   const masteryFormProps = {
     editingMasteryId,
+    savedName: editingMastery?.name || '',
     preset: masteryPreset,
     onSelectPreset: handleSelectMasteryPreset,
     name: masteryName,

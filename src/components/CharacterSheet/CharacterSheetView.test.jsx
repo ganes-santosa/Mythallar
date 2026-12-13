@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import React from 'react';
 import CharacterSheetView from './CharacterSheetView';
 
@@ -410,7 +410,7 @@ describe('CharacterSheetView', () => {
 
     // Add Nick mastery
     const masterySection = screen.getByTestId('weapon-masteries-subdivision');
-    const addMasteryBtn = masterySection.querySelector('button');
+    const addMasteryBtn = within(masterySection).getByRole('button', { name: /^\+ Add$/i });
     fireEvent.click(addMasteryBtn);
 
     fireEvent.change(screen.getByLabelText('Mastery Preset'), { target: { value: 'nick' } });
