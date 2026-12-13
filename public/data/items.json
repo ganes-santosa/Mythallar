@@ -187,7 +187,10 @@
     "rarity": "uncommon",
     "color": "emerald",
     "requiresAttunement": false,
-    "description": "Weapon, Uncommon\n\nYou have a {=bonusWeapon} bonus to attack and damage rolls made with this magic weapon."
+    "description": "Weapon, Uncommon\n\nYou have a {=bonusWeapon} bonus to attack and damage rolls made with this magic weapon.",
+    "weaponVariant": {
+      "magicBonus": 1
+    }
   },
   {
     "name": "+1 Weapon",
@@ -197,7 +200,10 @@
     "rarity": "uncommon",
     "color": "emerald",
     "requiresAttunement": false,
-    "description": "Weapon, Uncommon\n\nYou have a {=bonusWeapon} bonus to attack and damage rolls made with this magic weapon."
+    "description": "Weapon, Uncommon\n\nYou have a {=bonusWeapon} bonus to attack and damage rolls made with this magic weapon.",
+    "weaponVariant": {
+      "magicBonus": 1
+    }
   },
   {
     "name": "+1 Weapon (no damage)",
@@ -417,7 +423,10 @@
     "rarity": "rare",
     "color": "sky",
     "requiresAttunement": false,
-    "description": "Weapon, Rare\n\nYou have a {=bonusWeapon} bonus to attack and damage rolls made with this magic weapon."
+    "description": "Weapon, Rare\n\nYou have a {=bonusWeapon} bonus to attack and damage rolls made with this magic weapon.",
+    "weaponVariant": {
+      "magicBonus": 2
+    }
   },
   {
     "name": "+2 Weapon",
@@ -427,7 +436,10 @@
     "rarity": "rare",
     "color": "sky",
     "requiresAttunement": false,
-    "description": "Weapon, Rare\n\nYou have a {=bonusWeapon} bonus to attack and damage rolls made with this magic weapon."
+    "description": "Weapon, Rare\n\nYou have a {=bonusWeapon} bonus to attack and damage rolls made with this magic weapon.",
+    "weaponVariant": {
+      "magicBonus": 2
+    }
   },
   {
     "name": "+2 Weapon (no damage)",
@@ -647,7 +659,10 @@
     "rarity": "very rare",
     "color": "purple",
     "requiresAttunement": false,
-    "description": "Weapon, Very Rare\n\nYou have a {=bonusWeapon} bonus to attack and damage rolls made with this magic weapon."
+    "description": "Weapon, Very Rare\n\nYou have a {=bonusWeapon} bonus to attack and damage rolls made with this magic weapon.",
+    "weaponVariant": {
+      "magicBonus": 3
+    }
   },
   {
     "name": "+3 Weapon",
@@ -657,7 +672,10 @@
     "rarity": "very rare",
     "color": "purple",
     "requiresAttunement": false,
-    "description": "Weapon, Very Rare\n\nYou have a {=bonusWeapon} bonus to attack and damage rolls made with this magic weapon."
+    "description": "Weapon, Very Rare\n\nYou have a {=bonusWeapon} bonus to attack and damage rolls made with this magic weapon.",
+    "weaponVariant": {
+      "magicBonus": 3
+    }
   },
   {
     "name": "+3 Weapon (no damage)",
@@ -726,7 +744,10 @@
     "rarity": "rare",
     "color": "sky",
     "requiresAttunement": true,
-    "description": "Weapon, Rare (Requires Attunement)\n\nThe black blade of this sword is crafted from a mysterious arcane alloy. You gain a {=bonusWeapon} bonus to attack and damage rolls made with this magic weapon. While the sword is on your person, you are immune to effects that turn undead.\n\nDark Blessing: While holding the sword, you can use an action to give yourself 1d4 + 4 temporary hit points. This property can't be used again until the next dusk.\n\nDisheartening Strike: When you hit a creature with an attack using this weapon, you can fill the target with unsettling dread: the target has disadvantage on the next saving throw it makes before the end of your next turn. The creature ignores this effect if it's immune to the frightened condition. Once you use this property, you can't do so again until the next dusk."
+    "description": "Weapon, Rare (Requires Attunement)\n\nThe black blade of this sword is crafted from a mysterious arcane alloy. You gain a {=bonusWeapon} bonus to attack and damage rolls made with this magic weapon. While the sword is on your person, you are immune to effects that turn undead.\n\nDark Blessing: While holding the sword, you can use an action to give yourself 1d4 + 4 temporary hit points. This property can't be used again until the next dusk.\n\nDisheartening Strike: When you hit a creature with an attack using this weapon, you can fill the target with unsettling dread: the target has disadvantage on the next saving throw it makes before the end of your next turn. The creature ignores this effect if it's immune to the frightened condition. Once you use this property, you can't do so again until the next dusk.",
+    "weaponVariant": {
+      "magicBonus": 1
+    }
   },
   {
     "name": "Acid",
@@ -803,7 +824,10 @@
     "rarity": "unknown",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Weapon\n\nWhenever you hit an object with this weapon, the hit is a critical hit."
+    "description": "Weapon\n\nWhenever you hit an object with this weapon, the hit is a critical hit.",
+    "weaponVariant": {
+      "magicBonus": 0
+    }
   },
   {
     "name": "Adamantine Weapon",
@@ -1311,7 +1335,25 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Ranged Weapon"
+    "description": "Ranged Weapon",
+    "weapon": {
+      "kind": "Antimatter Rifle",
+      "category": "martial",
+      "attackType": "ranged",
+      "damage": "6d8",
+      "versatileDamage": null,
+      "damageType": "necrotic",
+      "range": {
+        "normal": 120,
+        "long": 360
+      },
+      "properties": [
+        "ammunition",
+        "reload",
+        "two-handed"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Antimatter Rifle",
@@ -1320,7 +1362,25 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Ranged Weapon"
+    "description": "Ranged Weapon",
+    "weapon": {
+      "kind": "Antimatter Rifle",
+      "category": "martial",
+      "attackType": "ranged",
+      "damage": "6d8",
+      "versatileDamage": null,
+      "damageType": "necrotic",
+      "range": {
+        "normal": 120,
+        "long": 360
+      },
+      "properties": [
+        "ammunition",
+        "reload",
+        "two-handed"
+      ],
+      "mastery": "sap"
+    }
   },
   {
     "name": "Antitoxin",
@@ -1901,7 +1961,10 @@
     "rarity": "legendary",
     "color": "amber",
     "requiresAttunement": true,
-    "description": "Weapon, Legendary (Requires Attunement)\n\nThis weapon is decorated with dragon heads, claws, wings, scales, or Draconic letters. When it steeps in a dragon's hoard, it absorbs the energy of the dragon's breath weapon and deals damage of that type with its special properties.\n\nWhenever you roll a 20 on your attack roll with this weapon, each creature of your choice within 5 feet of the target takes 5 damage of the type dealt by the dragon's breath weapon.\n\nYou gain a {=bonusWeapon} bonus to attack and damage rolls made using the weapon. On a hit, the weapon deals an extra 3d6 damage of the type dealt by the dragon's breath weapon.\n\nAs an action, you can unleash a 60-foot cone of destructive energy from the weapon. Each creature in that area must make a 18 Dexterity saving throw, taking 12d6 damage of the type dealt by the dragon's breath weapon on a failed save, or half as much damage on a successful one. Once this action is used, it can't be used again until the next dawn."
+    "description": "Weapon, Legendary (Requires Attunement)\n\nThis weapon is decorated with dragon heads, claws, wings, scales, or Draconic letters. When it steeps in a dragon's hoard, it absorbs the energy of the dragon's breath weapon and deals damage of that type with its special properties.\n\nWhenever you roll a 20 on your attack roll with this weapon, each creature of your choice within 5 feet of the target takes 5 damage of the type dealt by the dragon's breath weapon.\n\nYou gain a {=bonusWeapon} bonus to attack and damage rolls made using the weapon. On a hit, the weapon deals an extra 3d6 damage of the type dealt by the dragon's breath weapon.\n\nAs an action, you can unleash a 60-foot cone of destructive energy from the weapon. Each creature in that area must make a 18 Dexterity saving throw, taking 12d6 damage of the type dealt by the dragon's breath weapon on a failed save, or half as much damage on a successful one. Once this action is used, it can't be used again until the next dawn.",
+    "weaponVariant": {
+      "magicBonus": 3
+    }
   },
   {
     "name": "Ascendant Scaled Ornament",
@@ -2196,7 +2259,24 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Ranged Weapon"
+    "description": "Ranged Weapon",
+    "weapon": {
+      "kind": "Automatic Pistol",
+      "category": "martial",
+      "attackType": "ranged",
+      "damage": "2d6",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": {
+        "normal": 50,
+        "long": 150
+      },
+      "properties": [
+        "ammunition",
+        "reload"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Automatic Rifle",
@@ -2205,7 +2285,26 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Ranged Weapon"
+    "description": "Ranged Weapon",
+    "weapon": {
+      "kind": "Automatic Rifle",
+      "category": "martial",
+      "attackType": "ranged",
+      "damage": "2d8",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": {
+        "normal": 80,
+        "long": 240
+      },
+      "properties": [
+        "ammunition",
+        "burst-fire",
+        "reload",
+        "two-handed"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Automatic Rifle",
@@ -2214,7 +2313,26 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Ranged Weapon"
+    "description": "Ranged Weapon",
+    "weapon": {
+      "kind": "Automatic Rifle",
+      "category": "martial",
+      "attackType": "ranged",
+      "damage": "2d8",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": {
+        "normal": 80,
+        "long": 240
+      },
+      "properties": [
+        "ammunition",
+        "burst-fire",
+        "reload",
+        "two-handed"
+      ],
+      "mastery": "slow"
+    }
   },
   {
     "name": "Aviana's Feather",
@@ -2780,7 +2898,20 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Battleaxe",
+      "category": "martial",
+      "attackType": "melee",
+      "damage": "1d8",
+      "versatileDamage": "1d10",
+      "damageType": "slashing",
+      "range": null,
+      "properties": [
+        "versatile"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Battleaxe",
@@ -2789,7 +2920,20 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Battleaxe",
+      "category": "martial",
+      "attackType": "melee",
+      "damage": "1d8",
+      "versatileDamage": "1d10",
+      "damageType": "slashing",
+      "range": null,
+      "properties": [
+        "versatile"
+      ],
+      "mastery": "topple"
+    }
   },
   {
     "name": "Bauble of True Blood",
@@ -3120,7 +3264,10 @@
     "rarity": "rare",
     "color": "sky",
     "requiresAttunement": true,
-    "description": "Weapon, Rare (Requires Attunement)\n\nYou gain a +1 bonus to attack and damage rolls made with this magic weapon. In addition, while you are attuned to this weapon, your hit point maximum increases by 1 for each level you have attained.\n\nCurse: This axe is cursed, and becoming attuned to it extends the curse to you. As long as you remain cursed, you are unwilling to part with the axe, keeping it within reach at all times. You also have disadvantage on attack rolls with weapons other than this one, unless no foe is within 60 feet of you that you can see or hear.\n\nWhenever a hostile creature damages you while the axe is in your possession, you must succeed on a 15 Wisdom saving throw or go berserk. While berserk, you must use your action each round to attack the creature nearest to you with the axe. If you can make extra attacks as part of the Attack action, you use those extra attacks, moving to attack the next nearest creature after you fell your current target. If you have multiple possible targets, you attack one at random. You are berserk until you start your turn with no creatures within 60 feet of you that you can see or hear."
+    "description": "Weapon, Rare (Requires Attunement)\n\nYou gain a +1 bonus to attack and damage rolls made with this magic weapon. In addition, while you are attuned to this weapon, your hit point maximum increases by 1 for each level you have attained.\n\nCurse: This axe is cursed, and becoming attuned to it extends the curse to you. As long as you remain cursed, you are unwilling to part with the axe, keeping it within reach at all times. You also have disadvantage on attack rolls with weapons other than this one, unless no foe is within 60 feet of you that you can see or hear.\n\nWhenever a hostile creature damages you while the axe is in your possession, you must succeed on a 15 Wisdom saving throw or go berserk. While berserk, you must use your action each round to attack the creature nearest to you with the axe. If you can make extra attacks as part of the Attack action, you use those extra attacks, moving to attack the next nearest creature after you fell your current target. If you have multiple possible targets, you attack one at random. You are berserk until you start your turn with no creatures within 60 feet of you that you can see or hear.",
+    "weaponVariant": {
+      "magicBonus": 1
+    }
   },
   {
     "name": "Berserker Axe",
@@ -3383,7 +3530,10 @@
     "rarity": "very rare",
     "color": "purple",
     "requiresAttunement": true,
-    "description": "Weapon, Very Rare (Requires Attunement)\n\nWhen you attack a creature with this magic weapon and roll a 20 on the attack roll, the creature must make a 15 Constitution saving throw in addition to suffering the attack's normal effects. On a failed save, the creature is restrained and must make another Constitution saving throw at the end of each of its turns. If it successfully saves against this effect three times, the effect ends. If it fails its saves three times, it is turned to stone and subjected to the petrified condition for 1 hour.\n\nA creature is immune to this effect if it is immune to damage of the weapon's type, does not have a body made of flesh, or has legendary actions.\n\nCurse: This weapon is cursed, and becoming attuned to it extends the curse to you. Until the curse is broken with a remove curse spell or similar magic, you are unwilling to part with the weapon. Whenever you attack a creature with this weapon and roll a 1 on the attack roll, you must succeed on a 15 Constitution saving throw or be restrained and forced to make additional saves against being petrified, as above."
+    "description": "Weapon, Very Rare (Requires Attunement)\n\nWhen you attack a creature with this magic weapon and roll a 20 on the attack roll, the creature must make a 15 Constitution saving throw in addition to suffering the attack's normal effects. On a failed save, the creature is restrained and must make another Constitution saving throw at the end of each of its turns. If it successfully saves against this effect three times, the effect ends. If it fails its saves three times, it is turned to stone and subjected to the petrified condition for 1 hour.\n\nA creature is immune to this effect if it is immune to damage of the weapon's type, does not have a body made of flesh, or has legendary actions.\n\nCurse: This weapon is cursed, and becoming attuned to it extends the curse to you. Until the curse is broken with a remove curse spell or similar magic, you are unwilling to part with the weapon. Whenever you attack a creature with this weapon and roll a 1 on the attack roll, you must succeed on a 15 Constitution saving throw or be restrained and forced to make additional saves against being petrified, as above.",
+    "weaponVariant": {
+      "magicBonus": 0
+    }
   },
   {
     "name": "Blanket",
@@ -3565,7 +3715,10 @@
     "rarity": "very rare",
     "color": "purple",
     "requiresAttunement": true,
-    "description": "Weapon, Very Rare (Requires Attunement)\n\nThe hilt of this sword bears a carnelian engraved with the blood rune.\n\nYou can add your Constitution modifier (minimum of {=bonusWeaponDamage}) to the damage rolls of attacks made with this weapon.\n\nInvoking the Rune: When you target a creature with an attack using this weapon, you can invoke the sword's rune, causing it to flare with crimson light and infusing your attack with bloodthirsty precision. You then spend and roll one of your unspent Hit Dice and add the number rolled to the attack roll. You can choose to invoke the rune after rolling the d20. If this attack hits, you can also spend and roll any number of your unspent Hit Dice and add the total rolled to the weapon's damage. Once the rune has been invoked, it can't be invoked again until the next dawn."
+    "description": "Weapon, Very Rare (Requires Attunement)\n\nThe hilt of this sword bears a carnelian engraved with the blood rune.\n\nYou can add your Constitution modifier (minimum of {=bonusWeaponDamage}) to the damage rolls of attacks made with this weapon.\n\nInvoking the Rune: When you target a creature with an attack using this weapon, you can invoke the sword's rune, causing it to flare with crimson light and infusing your attack with bloodthirsty precision. You then spend and roll one of your unspent Hit Dice and add the number rolled to the attack roll. You can choose to invoke the rune after rolling the d20. If this attack hits, you can also spend and roll any number of your unspent Hit Dice and add the total rolled to the weapon's damage. Once the rune has been invoked, it can't be invoked again until the next dawn.",
+    "weaponVariant": {
+      "magicBonus": 0
+    }
   },
   {
     "name": "Bloodstone",
@@ -3602,7 +3755,24 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Ranged Weapon"
+    "description": "Ranged Weapon",
+    "weapon": {
+      "kind": "Blowgun",
+      "category": "martial",
+      "attackType": "ranged",
+      "damage": "1",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": {
+        "normal": 25,
+        "long": 100
+      },
+      "properties": [
+        "ammunition",
+        "loading"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Blowgun",
@@ -3611,7 +3781,24 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Ranged Weapon"
+    "description": "Ranged Weapon",
+    "weapon": {
+      "kind": "Blowgun",
+      "category": "martial",
+      "attackType": "ranged",
+      "damage": "1",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": {
+        "normal": 25,
+        "long": 100
+      },
+      "properties": [
+        "ammunition",
+        "loading"
+      ],
+      "mastery": "vex"
+    }
   },
   {
     "name": "Blowgun Needle",
@@ -4101,7 +4288,10 @@
     "rarity": "rare",
     "color": "sky",
     "requiresAttunement": true,
-    "description": "Weapon, Rare (Requires Attunement)\n\nAmmunition fired from this bow blazes brightly. When you hit with an attack roll using this bow, the target takes an extra 1d6 fire damage. If the target is a flammable, nonmagical object, it catches fire, taking 1d6 fire damage at the start of each of your turns until a creature uses an action to extinguish the flames."
+    "description": "Weapon, Rare (Requires Attunement)\n\nAmmunition fired from this bow blazes brightly. When you hit with an attack roll using this bow, the target takes an extra 1d6 fire damage. If the target is a flammable, nonmagical object, it catches fire, taking 1d6 fire damage at the start of each of your turns until a creature uses an action to extinguish the flames.",
+    "weaponVariant": {
+      "magicBonus": 0
+    }
   },
   {
     "name": "Bow of Melodies",
@@ -4111,7 +4301,10 @@
     "rarity": "very rare",
     "color": "purple",
     "requiresAttunement": true,
-    "description": "Weapon, Very Rare (Requires Attunement)\n\nThis bow has multiple strings and resembles a lyre or small harp. By strumming the strings while setting an arrow to the bow, you imbue the arrow with magic.\n\nYou can play one of the following melodies when you use the bow to make a ranged weapon attack. You must choose to do so before you make the attack roll, and you can play only one melody per attack.\n\nMelody of Precision: If you're proficient in Performance, you gain a +1 bonus to the attack roll. If you have expertise in Performance, you gain a +2 bonus instead.\n\nMelody of Reverberation: The melody you strum echoes loudly. On a hit, the target takes extra thunder damage equal to your Charisma modifier."
+    "description": "Weapon, Very Rare (Requires Attunement)\n\nThis bow has multiple strings and resembles a lyre or small harp. By strumming the strings while setting an arrow to the bow, you imbue the arrow with magic.\n\nYou can play one of the following melodies when you use the bow to make a ranged weapon attack. You must choose to do so before you make the attack roll, and you can play only one melody per attack.\n\nMelody of Precision: If you're proficient in Performance, you gain a +1 bonus to the attack roll. If you have expertise in Performance, you gain a +2 bonus instead.\n\nMelody of Reverberation: The melody you strum echoes loudly. On a hit, the target takes extra thunder damage equal to your Charisma modifier.",
+    "weaponVariant": {
+      "magicBonus": 0
+    }
   },
   {
     "name": "Bowl of Commanding Water Elementals",
@@ -5458,6 +5651,16 @@
     "description": "Wondrous Item, Artifact (Requires Attunement)\n\nThis solid, hand-sized flake of rock is a minor piece of the Stone of Creation and contains a portion of its power.\n\nLinked Room: Each chip of creation is inextricably linked to its own demiplanar room, as per the demiplane spell. This room exists as long as both this chip and the Stone of Creation do. A door to the room only exists when created using a demiplane spell, whether a chip of creation is used in the casting or not.\n\nDemiplane: While attuned to a chip of creation, you can cast demiplane at will but only to reach the demiplanar room associated with that chip of creation or another demiplane that you know the nature and contents of, and only if the target demiplane was created by another piece of the Stone of Creation.\n\nDestroying a Chip: A chip of creation is an artifact in its own right and impervious to most damage, but a disintegrate spell is sufficient to destroy it. After it has been attuned once, a chip that has gone 1d4 + 1 days unattuned becomes an inert, powerless bit of rock. If the Stone of Creation is destroyed, all its chips break attunement, lose all magical properties, and linked demiplanar rooms cease to exist at once. Creatures or objects within the room are instantly expelled into the immediate vicinity of the destroyed chip. If it reaches the Elemental Chaos or is struck by a forked, metal rod attuned to the Elemental Chaos (as per the plane shift spell), a chip is destroyed."
   },
   {
+    "name": "Chroapicosoa Fruit",
+    "source": "MisMV2",
+    "typeLine": "Wondrous Item, Common",
+    "category": "magic",
+    "rarity": "common",
+    "color": "slate",
+    "requiresAttunement": false,
+    "description": "Wondrous Item, Common\n\nThis icosahedron-shaped fruit is sour but delicious. As a Bonus Action, you can eat the fruit; roll on the Chroapicosoa Fruit Effects table to determine the effect.\n\nOnce you have consumed a fruit, 1d3 - 1 seeds remain. A seed planted in soil and watered daily for 30 days takes root as a chroapicosoa tree. The new tree produces its first fruit in 5d100 years.\n\nChroapicosoa Fruit Effects: [Table]"
+  },
+  {
     "name": "Chronolometer",
     "source": "AI",
     "typeLine": "Wondrous Item, Very Rare (Requires Attunement)",
@@ -5944,7 +6147,20 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Club",
+      "category": "simple",
+      "attackType": "melee",
+      "damage": "1d4",
+      "versatileDamage": null,
+      "damageType": "bludgeoning",
+      "range": null,
+      "properties": [
+        "light"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Club",
@@ -5953,7 +6169,20 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Club",
+      "category": "simple",
+      "attackType": "melee",
+      "damage": "1d4",
+      "versatileDamage": null,
+      "damageType": "bludgeoning",
+      "range": null,
+      "properties": [
+        "light"
+      ],
+      "mastery": "slow"
+    }
   },
   {
     "name": "Cobbler's Tools",
@@ -6293,7 +6522,10 @@
     "rarity": "rare",
     "color": "sky",
     "requiresAttunement": true,
-    "description": "Weapon, Rare (Requires Attunement)\n\nYou gain a {=bonusWeapon} bonus to attack and damage rolls made with this magic weapon.\n\nWhen you hit an undead creature with an attack using this weapon, the attack deals an extra 1d8 damage of the weapon's type, and the creature has disadvantage on saving throws against effects that turn undead until the start of your next turn."
+    "description": "Weapon, Rare (Requires Attunement)\n\nYou gain a {=bonusWeapon} bonus to attack and damage rolls made with this magic weapon.\n\nWhen you hit an undead creature with an attack using this weapon, the attack deals an extra 1d8 damage of the weapon's type, and the creature has disadvantage on saving throws against effects that turn undead until the start of your next turn.",
+    "weaponVariant": {
+      "magicBonus": 1
+    }
   },
   {
     "name": "Corrupted Ashbringer",
@@ -6663,7 +6895,10 @@
     "rarity": "rare",
     "color": "sky",
     "requiresAttunement": true,
-    "description": "Weapon, Rare (Requires Attunement)\n\nThis magic sword's blade is fashioned from a horn or spine from a crystal dragon. When you hit with an attack roll using this sword, the target takes an extra 1d8 radiant damage.\n\nThe sword has 3 charges and regains 1d3 expended charges daily at dawn. When you hit a creature with an attack roll using the sword, you can expend 1 charge to regain a number of hit points equal to the extra radiant damage the sword dealt.\n\nWhile you're holding the sword, you can use a bonus action to cause it to shed bright light in a 30-foot radius and dim light for an additional 30 feet, to cause it to shed dim light in a 10-foot radius, or to douse the light."
+    "description": "Weapon, Rare (Requires Attunement)\n\nThis magic sword's blade is fashioned from a horn or spine from a crystal dragon. When you hit with an attack roll using this sword, the target takes an extra 1d8 radiant damage.\n\nThe sword has 3 charges and regains 1d3 expended charges daily at dawn. When you hit a creature with an attack roll using the sword, you can expend 1 charge to regain a number of hit points equal to the extra radiant damage the sword dealt.\n\nWhile you're holding the sword, you can use a bonus action to cause it to shed bright light in a 30-foot radius and dim light for an additional 30 feet, to cause it to shed dim light in a 10-foot radius, or to douse the light.",
+    "weaponVariant": {
+      "magicBonus": 0
+    }
   },
   {
     "name": "Crystalline Chronicle",
@@ -6790,7 +7025,25 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Dagger",
+      "category": "simple",
+      "attackType": "melee",
+      "damage": "1d4",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": {
+        "normal": 20,
+        "long": 60
+      },
+      "properties": [
+        "finesse",
+        "light",
+        "thrown"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Dagger",
@@ -6799,7 +7052,25 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Dagger",
+      "category": "simple",
+      "attackType": "melee",
+      "damage": "1d4",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": {
+        "normal": 20,
+        "long": 60
+      },
+      "properties": [
+        "finesse",
+        "light",
+        "thrown"
+      ],
+      "mastery": "nick"
+    }
   },
   {
     "name": "Dagger of Blindsight",
@@ -6868,7 +7139,10 @@
     "rarity": "very rare",
     "color": "purple",
     "requiresAttunement": true,
-    "description": "Weapon, Very Rare (Requires Attunement)\n\nYou can use a bonus action to toss this magic sword into the air and speak the command word. When you do so, the sword begins to hover, flies up to 30 feet, and attacks one creature of your choice within 5 feet of it. The sword uses your attack roll and ability score modifier to damage rolls.\n\nWhile the sword hovers, you can use a bonus action to cause it to fly up to 30 feet to another spot within 30 feet of you. As part of the same bonus action, you can cause the sword to attack one creature within 5 feet of it.\n\nAfter the hovering sword attacks for the fourth time, it flies up to 30 feet and tries to return to your hand. If you have no hand free, it falls to the ground at your feet. If the sword has no unobstructed path to you, it moves as close to you as it can and then falls to the ground. It also ceases to hover if you grasp it or move more than 30 feet away from it."
+    "description": "Weapon, Very Rare (Requires Attunement)\n\nYou can use a bonus action to toss this magic sword into the air and speak the command word. When you do so, the sword begins to hover, flies up to 30 feet, and attacks one creature of your choice within 5 feet of it. The sword uses your attack roll and ability score modifier to damage rolls.\n\nWhile the sword hovers, you can use a bonus action to cause it to fly up to 30 feet to another spot within 30 feet of you. As part of the same bonus action, you can cause the sword to attack one creature within 5 feet of it.\n\nAfter the hovering sword attacks for the fourth time, it flies up to 30 feet and tries to return to your hand. If you have no hand free, it falls to the ground at your feet. If the sword has no unobstructed path to you, it moves as close to you as it can and then falls to the ground. It also ceases to hover if you grasp it or move more than 30 feet away from it.",
+    "weaponVariant": {
+      "magicBonus": 0
+    }
   },
   {
     "name": "Dancing Sword",
@@ -6878,7 +7152,10 @@
     "rarity": "very rare",
     "color": "purple",
     "requiresAttunement": true,
-    "description": "Weapon, Very Rare (Requires Attunement)\n\nYou can take a Bonus Action to toss this magic weapon into the air. When you do so, the weapon begins to hover, flies up to 30 feet, and attacks one creature of your choice within 5 feet of itself. The weapon uses your attack roll and adds your ability modifier to damage rolls.\n\nWhile the weapon hovers, you can take a Bonus Action to cause it to fly up to 30 feet to another spot within 30 feet of you. As part of the same Bonus Action, you can cause the weapon to attack one creature within 5 feet of the weapon.\n\nAfter the hovering weapon attacks for the fourth time, it flies back to you and tries to return to your hand. If you have no hand free, the weapon falls to the ground in your space. If the weapon has no unobstructed path to you, it moves as close to you as it can and then falls to the ground. It also ceases to hover if you grasp it or are more than 30 feet away from it."
+    "description": "Weapon, Very Rare (Requires Attunement)\n\nYou can take a Bonus Action to toss this magic weapon into the air. When you do so, the weapon begins to hover, flies up to 30 feet, and attacks one creature of your choice within 5 feet of itself. The weapon uses your attack roll and adds your ability modifier to damage rolls.\n\nWhile the weapon hovers, you can take a Bonus Action to cause it to fly up to 30 feet to another spot within 30 feet of you. As part of the same Bonus Action, you can cause the weapon to attack one creature within 5 feet of the weapon.\n\nAfter the hovering weapon attacks for the fourth time, it flies back to you and tries to return to your hand. If you have no hand free, the weapon falls to the ground in your space. If the weapon has no unobstructed path to you, it moves as close to you as it can and then falls to the ground. It also ceases to hover if you grasp it or are more than 30 feet away from it.",
+    "weaponVariant": {
+      "magicBonus": 0
+    }
   },
   {
     "name": "Danoth's Visor (Awakened)",
@@ -6943,7 +7220,24 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Ranged Weapon"
+    "description": "Ranged Weapon",
+    "weapon": {
+      "kind": "Dart",
+      "category": "simple",
+      "attackType": "ranged",
+      "damage": "1d4",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": {
+        "normal": 20,
+        "long": 60
+      },
+      "properties": [
+        "finesse",
+        "thrown"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Dart",
@@ -6952,7 +7246,24 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Ranged Weapon"
+    "description": "Ranged Weapon",
+    "weapon": {
+      "kind": "Dart",
+      "category": "simple",
+      "attackType": "ranged",
+      "damage": "1d4",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": {
+        "normal": 20,
+        "long": 60
+      },
+      "properties": [
+        "finesse",
+        "thrown"
+      ],
+      "mastery": "vex"
+    }
   },
   {
     "name": "Dawnbringer",
@@ -7131,7 +7442,10 @@
     "rarity": "legendary",
     "color": "amber",
     "requiresAttunement": true,
-    "description": "Weapon, Legendary (Requires Attunement)\n\nYou gain a +3 bonus to attack and damage rolls made with this magic weapon.\n\nThe first time you attack with the sword on each of your turns, you can transfer some or all of the sword's bonus to your Armor Class, instead of using the bonus on any attacks that turn. For example, you could reduce the bonus to your attack and damage rolls to +1 and gain a +2 bonus to AC. The adjusted bonuses remain in effect until the start of your next turn, although you must hold the sword to gain a bonus to AC from it."
+    "description": "Weapon, Legendary (Requires Attunement)\n\nYou gain a +3 bonus to attack and damage rolls made with this magic weapon.\n\nThe first time you attack with the sword on each of your turns, you can transfer some or all of the sword's bonus to your Armor Class, instead of using the bonus on any attacks that turn. For example, you could reduce the bonus to your attack and damage rolls to +1 and gain a +2 bonus to AC. The adjusted bonuses remain in effect until the start of your next turn, although you must hold the sword to gain a bonus to AC from it.",
+    "weaponVariant": {
+      "magicBonus": 3
+    }
   },
   {
     "name": "Defender",
@@ -7211,7 +7525,10 @@
     "rarity": "very rare",
     "color": "purple",
     "requiresAttunement": true,
-    "description": "Weapon, Very Rare (Requires Attunement)\n\nYou have a {=bonusWeapon} bonus to attack and damage rolls made with this magic weapon. In addition, when you're damaged by a creature in reach, you may use your reaction to make one melee attack against it with this weapon.\n\nCurse: You're unwilling to part with this weapon while attuned to it. While attuned, you have disadvantage on attack rolls with weapons other than this one. Whenever a hostile creature damages you, you must succeed on a 15 Wisdom saving throw or go berserk. While berserk, you must use your action on each of your turns to attack the creature nearest to you with the weapon. If you can make extra attacks as part of the Attack action, you use those extra attacks, moving to attack the next nearest creature after you fell your current target. If you have multiple possible targets, you attack one at random. You're berserk until you start your turn with no creatures within 60 feet of you that you can see or hear. Alternatively, an ally can use an action to make a 15 Charisma (Persuasion) check and if successful, you're no longer berserk. Only the Remove Curse spell allows you to end attunement to this item.\n\nCorrupting: This item corrupts. See the \"Infernal Item Corruption\" section."
+    "description": "Weapon, Very Rare (Requires Attunement)\n\nYou have a {=bonusWeapon} bonus to attack and damage rolls made with this magic weapon. In addition, when you're damaged by a creature in reach, you may use your reaction to make one melee attack against it with this weapon.\n\nCurse: You're unwilling to part with this weapon while attuned to it. While attuned, you have disadvantage on attack rolls with weapons other than this one. Whenever a hostile creature damages you, you must succeed on a 15 Wisdom saving throw or go berserk. While berserk, you must use your action on each of your turns to attack the creature nearest to you with the weapon. If you can make extra attacks as part of the Attack action, you use those extra attacks, moving to attack the next nearest creature after you fell your current target. If you have multiple possible targets, you attack one at random. You're berserk until you start your turn with no creatures within 60 feet of you that you can see or hear. Alternatively, an ally can use an action to make a 15 Charisma (Persuasion) check and if successful, you're no longer berserk. Only the Remove Curse spell allows you to end attunement to this item.\n\nCorrupting: This item corrupts. See the \"Infernal Item Corruption\" section.",
+    "weaponVariant": {
+      "magicBonus": 2
+    }
   },
   {
     "name": "Demonomicon of Iggwilv",
@@ -7584,7 +7901,21 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon\n\nSpecial: If you attack with a double-bladed scimitar as part of the Attack action on your turn, you can use a bonus action immediately after to make a melee attack with it. This attack deals 1d4 slashing damage on a hit, instead of 2d4."
+    "description": "Melee Weapon\n\nSpecial: If you attack with a double-bladed scimitar as part of the Attack action on your turn, you can use a bonus action immediately after to make a melee attack with it. This attack deals 1d4 slashing damage on a hit, instead of 2d4.",
+    "weapon": {
+      "kind": "Double-Bladed Scimitar",
+      "category": "martial",
+      "attackType": "melee",
+      "damage": "2d4",
+      "versatileDamage": null,
+      "damageType": "slashing",
+      "range": null,
+      "properties": [
+        "special",
+        "two-handed"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Dowsing Dagger",
@@ -7661,7 +7992,10 @@
     "rarity": "rare",
     "color": "sky",
     "requiresAttunement": false,
-    "description": "Weapon, Rare\n\nYou gain a +1 bonus to attack and damage rolls made with this magic weapon.\n\nWhen you hit a dragon with this weapon, the dragon takes an extra 3d6 damage of the weapon's type. For the purpose of this weapon, \"dragon\" refers to any creature with the dragon type, including dragon turtles and wyverns."
+    "description": "Weapon, Rare\n\nYou gain a +1 bonus to attack and damage rolls made with this magic weapon.\n\nWhen you hit a dragon with this weapon, the dragon takes an extra 3d6 damage of the weapon's type. For the purpose of this weapon, \"dragon\" refers to any creature with the dragon type, including dragon turtles and wyverns.",
+    "weaponVariant": {
+      "magicBonus": 1
+    }
   },
   {
     "name": "Dragon Slayer",
@@ -7691,7 +8025,10 @@
     "rarity": "rare",
     "color": "sky",
     "requiresAttunement": true,
-    "description": "Weapon, Rare (Requires Attunement)\n\nThe limb tips of this magic bow are shaped like a dragon's wings, and the weapon is infused with the essence of a chromatic, gem, or metallic dragon's breath. When you hit with an attack roll using this magic bow, the target takes an extra 1d6 damage of the same type as the breath infused in the bow—acid, cold, fire, force, lightning, necrotic, poison, psychic, radiant, or thunder.\n\nIf you load no ammunition in the weapon, it produces its own, automatically creating one piece of magic ammunition when you pull back the string. The ammunition created by the bow vanishes the instant after it hits or misses a target."
+    "description": "Weapon, Rare (Requires Attunement)\n\nThe limb tips of this magic bow are shaped like a dragon's wings, and the weapon is infused with the essence of a chromatic, gem, or metallic dragon's breath. When you hit with an attack roll using this magic bow, the target takes an extra 1d6 damage of the same type as the breath infused in the bow—acid, cold, fire, force, lightning, necrotic, poison, psychic, radiant, or thunder.\n\nIf you load no ammunition in the weapon, it produces its own, automatically creating one piece of magic ammunition when you pull back the string. The ammunition created by the bow vanishes the instant after it hits or misses a target.",
+    "weaponVariant": {
+      "magicBonus": 0
+    }
   },
   {
     "name": "Dragon's Blood",
@@ -7875,7 +8212,10 @@
     "rarity": "unknown (magic)",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Weapon, Unknown (Magic)\n\nYou have a {=bonusWeapon} bonus to attack and damage rolls made with this weapon. This weapon loses its enchantment bonus permanently if it is exposed to sunlight for 1 hour or longer."
+    "description": "Weapon, Unknown (Magic)\n\nYou have a {=bonusWeapon} bonus to attack and damage rolls made with this weapon. This weapon loses its enchantment bonus permanently if it is exposed to sunlight for 1 hour or longer.",
+    "weaponVariant": {
+      "magicBonus": 1
+    }
   },
   {
     "name": "Drow +2 Armor",
@@ -7895,7 +8235,10 @@
     "rarity": "unknown (magic)",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Weapon, Unknown (Magic)\n\nYou have a {=bonusWeapon} bonus to attack and damage rolls made with this weapon. This weapon loses its enchantment bonus permanently if it is exposed to sunlight for 1 hour or longer."
+    "description": "Weapon, Unknown (Magic)\n\nYou have a {=bonusWeapon} bonus to attack and damage rolls made with this weapon. This weapon loses its enchantment bonus permanently if it is exposed to sunlight for 1 hour or longer.",
+    "weaponVariant": {
+      "magicBonus": 2
+    }
   },
   {
     "name": "Drow +3 Armor",
@@ -7915,7 +8258,10 @@
     "rarity": "unknown (magic)",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Weapon, Unknown (Magic)\n\nYou have a {=bonusWeapon} bonus to attack and damage rolls made with this weapon. This weapon loses its enchantment bonus permanently if it is exposed to sunlight for 1 hour or longer."
+    "description": "Weapon, Unknown (Magic)\n\nYou have a {=bonusWeapon} bonus to attack and damage rolls made with this weapon. This weapon loses its enchantment bonus permanently if it is exposed to sunlight for 1 hour or longer.",
+    "weaponVariant": {
+      "magicBonus": 3
+    }
   },
   {
     "name": "Drow Poison",
@@ -9866,7 +10212,18 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Flail",
+      "category": "martial",
+      "attackType": "melee",
+      "damage": "1d8",
+      "versatileDamage": null,
+      "damageType": "bludgeoning",
+      "range": null,
+      "properties": [],
+      "mastery": null
+    }
   },
   {
     "name": "Flail",
@@ -9875,7 +10232,18 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Flail",
+      "category": "martial",
+      "attackType": "melee",
+      "damage": "1d8",
+      "versatileDamage": null,
+      "damageType": "bludgeoning",
+      "range": null,
+      "properties": [],
+      "mastery": "sap"
+    }
   },
   {
     "name": "Flail of Tiamat",
@@ -9895,7 +10263,10 @@
     "rarity": "rare",
     "color": "sky",
     "requiresAttunement": true,
-    "description": "Weapon, Rare (Requires Attunement)\n\nYou can use a bonus action to speak this magic sword's command word, causing flames to erupt from the blade. These flames shed bright light in a 40-foot radius and dim light for an additional 40 feet. While the sword is ablaze, it deals an extra 2d6 fire damage to any target it hits. The flames last until you use a bonus action to speak the command word again or until you drop or sheathe the sword."
+    "description": "Weapon, Rare (Requires Attunement)\n\nYou can use a bonus action to speak this magic sword's command word, causing flames to erupt from the blade. These flames shed bright light in a 40-foot radius and dim light for an additional 40 feet. While the sword is ablaze, it deals an extra 2d6 fire damage to any target it hits. The flames last until you use a bonus action to speak the command word again or until you drop or sheathe the sword.",
+    "weaponVariant": {
+      "magicBonus": 0
+    }
   },
   {
     "name": "Flame Tongue",
@@ -10136,7 +10507,10 @@
     "rarity": "very rare",
     "color": "purple",
     "requiresAttunement": true,
-    "description": "Weapon, Very Rare (Requires Attunement)\n\nThis weapon appears ordinary, but it bears strong illusion magic that allows its wielder to skillfully deceive opponents.\n\nYou have a {=bonusWeapon} bonus to attack and damage rolls made with this magic weapon. While wielding it, you also gain the following benefits:\n\n• Fool's Feint: As a bonus action, you can feint, choosing a creature within 5 feet of you as your target. Until the start of your next turn, you have advantage on attack rolls against the target. Once this bonus action is used, it can't be used again until the next dawn.\n\n• Misdirect: When a creature within 60 feet of you targets you with an attack roll, you can use your reaction to require that creature to make a 15 Intelligence saving throw. On a failed save, the attack instead targets another creature of your choice that is within the attacker's reach. Once this reaction has been used, it can't be used again until the next dawn."
+    "description": "Weapon, Very Rare (Requires Attunement)\n\nThis weapon appears ordinary, but it bears strong illusion magic that allows its wielder to skillfully deceive opponents.\n\nYou have a {=bonusWeapon} bonus to attack and damage rolls made with this magic weapon. While wielding it, you also gain the following benefits:\n\n• Fool's Feint: As a bonus action, you can feint, choosing a creature within 5 feet of you as your target. Until the start of your next turn, you have advantage on attack rolls against the target. Once this bonus action is used, it can't be used again until the next dawn.\n\n• Misdirect: When a creature within 60 feet of you targets you with an attack roll, you can use your reaction to require that creature to make a 15 Intelligence saving throw. On a failed save, the attack instead targets another creature of your choice that is within the attacker's reach. Once this reaction has been used, it can't be used again until the next dawn.",
+    "weaponVariant": {
+      "magicBonus": 2
+    }
   },
   {
     "name": "Force Absorbing Tattoo",
@@ -10222,7 +10596,10 @@
     "rarity": "very rare",
     "color": "purple",
     "requiresAttunement": true,
-    "description": "Weapon, Very Rare (Requires Attunement)\n\nWhen you hit with an attack using this magic sword, the target takes an extra 1d6 cold damage. In addition, while you hold the sword, you have resistance to fire damage.\n\nIn freezing temperatures, the blade sheds bright light in a 10-foot radius and dim light for an additional 10 feet.\n\nWhen you draw this weapon, you can extinguish all nonmagical flames within 30 feet of you. This property can be used no more than once per hour."
+    "description": "Weapon, Very Rare (Requires Attunement)\n\nWhen you hit with an attack using this magic sword, the target takes an extra 1d6 cold damage. In addition, while you hold the sword, you have resistance to fire damage.\n\nIn freezing temperatures, the blade sheds bright light in a 10-foot radius and dim light for an additional 10 feet.\n\nWhen you draw this weapon, you can extinguish all nonmagical flames within 30 feet of you. This property can be used no more than once per hour.",
+    "weaponVariant": {
+      "magicBonus": 0
+    }
   },
   {
     "name": "Frost Brand",
@@ -10308,7 +10685,10 @@
     "rarity": "rare",
     "color": "sky",
     "requiresAttunement": true,
-    "description": "Weapon, Rare (Requires Attunement)\n\nChoose a magical bonus of +1 to +3. This sword gains that bonus to its attack and damage rolls. For each point of bonus you choose for the sword, you take a corresponding penalty (−1 to −3) to your death saving throws. You can change this magical bonus each day at dawn.\n\nCurse: This weapon is cursed, and becoming attuned to it extends the curse to you. Until the curse is broken with a remove curse spell or similar magic, you are unwilling to part with the weapon."
+    "description": "Weapon, Rare (Requires Attunement)\n\nChoose a magical bonus of +1 to +3. This sword gains that bonus to its attack and damage rolls. For each point of bonus you choose for the sword, you take a corresponding penalty (−1 to −3) to your death saving throws. You can change this magical bonus each day at dawn.\n\nCurse: This weapon is cursed, and becoming attuned to it extends the curse to you. Until the curse is broken with a remove curse spell or similar magic, you are unwilling to part with the weapon.",
+    "weaponVariant": {
+      "magicBonus": 0
+    }
   },
   {
     "name": "Garb of Light and Shadow",
@@ -10510,7 +10890,10 @@
     "rarity": "rare",
     "color": "sky",
     "requiresAttunement": false,
-    "description": "Weapon, Rare\n\nYou gain a +1 bonus to attack and damage rolls made with this magic weapon.\n\nWhen you hit a giant with it, the giant takes an extra 2d6 damage of the weapon's type and must succeed on a 15 Strength saving throw or fall prone. For the purpose of this weapon, \"giant\" refers to any creature with the giant type, including ettins and trolls."
+    "description": "Weapon, Rare\n\nYou gain a +1 bonus to attack and damage rolls made with this magic weapon.\n\nWhen you hit a giant with it, the giant takes an extra 2d6 damage of the weapon's type and must succeed on a 15 Strength saving throw or fall prone. For the purpose of this weapon, \"giant\" refers to any creature with the giant type, including ettins and trolls.",
+    "weaponVariant": {
+      "magicBonus": 1
+    }
   },
   {
     "name": "Giant Slayer",
@@ -10565,7 +10948,22 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Glaive",
+      "category": "martial",
+      "attackType": "melee",
+      "damage": "1d10",
+      "versatileDamage": null,
+      "damageType": "slashing",
+      "range": null,
+      "properties": [
+        "heavy",
+        "reach",
+        "two-handed"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Glaive",
@@ -10574,7 +10972,22 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Glaive",
+      "category": "martial",
+      "attackType": "melee",
+      "damage": "1d10",
+      "versatileDamage": null,
+      "damageType": "slashing",
+      "range": null,
+      "properties": [
+        "heavy",
+        "reach",
+        "two-handed"
+      ],
+      "mastery": "graze"
+    }
   },
   {
     "name": "Glamoured Studded Leather",
@@ -10649,7 +11062,10 @@
     "rarity": "rare",
     "color": "sky",
     "requiresAttunement": true,
-    "description": "Weapon, Rare (Requires Attunement)\n\nThis silver-and-black bow is engraved with the phases of the moon. You gain a {=bonusWeapon} bonus to attack and damage rolls made with this magic weapon.\n\nWhen you hit with a ranged attack roll using this magic bow, the target takes an extra 1d6 radiant damage. If you load no ammunition in the weapon, it produces its own, automatically creating one piece of magic ammunition when you make a ranged attack with it. The ammunition created by the bow vanishes the instant after it hits or misses a target.\n\nWhile wielding this magic bow, you can use a bonus action to enter a semi-incorporeal state until the start of your next turn. While semi-incorporeal, you have resistance to bludgeoning, piercing, and slashing damage. Once this bonus action is used, it can't be used again until the next dawn."
+    "description": "Weapon, Rare (Requires Attunement)\n\nThis silver-and-black bow is engraved with the phases of the moon. You gain a {=bonusWeapon} bonus to attack and damage rolls made with this magic weapon.\n\nWhen you hit with a ranged attack roll using this magic bow, the target takes an extra 1d6 radiant damage. If you load no ammunition in the weapon, it produces its own, automatically creating one piece of magic ammunition when you make a ranged attack with it. The ammunition created by the bow vanishes the instant after it hits or misses a target.\n\nWhile wielding this magic bow, you can use a bonus action to enter a semi-incorporeal state until the start of your next turn. While semi-incorporeal, you have resistance to bludgeoning, piercing, and slashing damage. Once this bonus action is used, it can't be used again until the next dawn.",
+    "weaponVariant": {
+      "magicBonus": 1
+    }
   },
   {
     "name": "Gloomwrought Armor",
@@ -11276,7 +11692,21 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Greataxe",
+      "category": "martial",
+      "attackType": "melee",
+      "damage": "1d12",
+      "versatileDamage": null,
+      "damageType": "slashing",
+      "range": null,
+      "properties": [
+        "heavy",
+        "two-handed"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Greataxe",
@@ -11285,7 +11715,21 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Greataxe",
+      "category": "martial",
+      "attackType": "melee",
+      "damage": "1d12",
+      "versatileDamage": null,
+      "damageType": "slashing",
+      "range": null,
+      "properties": [
+        "heavy",
+        "two-handed"
+      ],
+      "mastery": "cleave"
+    }
   },
   {
     "name": "Greatclub",
@@ -11294,7 +11738,20 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Greatclub",
+      "category": "simple",
+      "attackType": "melee",
+      "damage": "1d8",
+      "versatileDamage": null,
+      "damageType": "bludgeoning",
+      "range": null,
+      "properties": [
+        "two-handed"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Greatclub",
@@ -11303,7 +11760,20 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Greatclub",
+      "category": "simple",
+      "attackType": "melee",
+      "damage": "1d8",
+      "versatileDamage": null,
+      "damageType": "bludgeoning",
+      "range": null,
+      "properties": [
+        "two-handed"
+      ],
+      "mastery": "push"
+    }
   },
   {
     "name": "Greater Silver Sword",
@@ -11322,7 +11792,21 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Greatsword",
+      "category": "martial",
+      "attackType": "melee",
+      "damage": "2d6",
+      "versatileDamage": null,
+      "damageType": "slashing",
+      "range": null,
+      "properties": [
+        "heavy",
+        "two-handed"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Greatsword",
@@ -11331,7 +11815,21 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Greatsword",
+      "category": "martial",
+      "attackType": "melee",
+      "damage": "2d6",
+      "versatileDamage": null,
+      "damageType": "slashing",
+      "range": null,
+      "properties": [
+        "heavy",
+        "two-handed"
+      ],
+      "mastery": "graze"
+    }
   },
   {
     "name": "Green Chromatic Rose",
@@ -11575,7 +12073,22 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Halberd",
+      "category": "martial",
+      "attackType": "melee",
+      "damage": "1d10",
+      "versatileDamage": null,
+      "damageType": "slashing",
+      "range": null,
+      "properties": [
+        "heavy",
+        "reach",
+        "two-handed"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Halberd",
@@ -11584,7 +12097,22 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Halberd",
+      "category": "martial",
+      "attackType": "melee",
+      "damage": "1d10",
+      "versatileDamage": null,
+      "damageType": "slashing",
+      "range": null,
+      "properties": [
+        "heavy",
+        "reach",
+        "two-handed"
+      ],
+      "mastery": "cleave"
+    }
   },
   {
     "name": "Half Plate Armor",
@@ -11669,7 +12197,25 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Ranged Weapon"
+    "description": "Ranged Weapon",
+    "weapon": {
+      "kind": "Hand Crossbow",
+      "category": "martial",
+      "attackType": "ranged",
+      "damage": "1d6",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": {
+        "normal": 30,
+        "long": 120
+      },
+      "properties": [
+        "ammunition",
+        "light",
+        "loading"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Hand Crossbow",
@@ -11678,7 +12224,25 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Ranged Weapon"
+    "description": "Ranged Weapon",
+    "weapon": {
+      "kind": "Hand Crossbow",
+      "category": "martial",
+      "attackType": "ranged",
+      "damage": "1d6",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": {
+        "normal": 30,
+        "long": 120
+      },
+      "properties": [
+        "ammunition",
+        "light",
+        "loading"
+      ],
+      "mastery": "vex"
+    }
   },
   {
     "name": "Hand Drum",
@@ -11716,7 +12280,24 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Handaxe",
+      "category": "simple",
+      "attackType": "melee",
+      "damage": "1d6",
+      "versatileDamage": null,
+      "damageType": "slashing",
+      "range": {
+        "normal": 20,
+        "long": 60
+      },
+      "properties": [
+        "light",
+        "thrown"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Handaxe",
@@ -11725,7 +12306,24 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Handaxe",
+      "category": "simple",
+      "attackType": "melee",
+      "damage": "1d6",
+      "versatileDamage": null,
+      "damageType": "slashing",
+      "range": {
+        "normal": 20,
+        "long": 60
+      },
+      "properties": [
+        "light",
+        "thrown"
+      ],
+      "mastery": "vex"
+    }
   },
   {
     "name": "Handheld mirror set in a painted wooden frame",
@@ -11968,7 +12566,26 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Ranged Weapon"
+    "description": "Ranged Weapon",
+    "weapon": {
+      "kind": "Heavy Crossbow",
+      "category": "martial",
+      "attackType": "ranged",
+      "damage": "1d10",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": {
+        "normal": 100,
+        "long": 400
+      },
+      "properties": [
+        "ammunition",
+        "heavy",
+        "loading",
+        "two-handed"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Heavy Crossbow",
@@ -11977,7 +12594,26 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Ranged Weapon"
+    "description": "Ranged Weapon",
+    "weapon": {
+      "kind": "Heavy Crossbow",
+      "category": "martial",
+      "attackType": "ranged",
+      "damage": "1d10",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": {
+        "normal": 100,
+        "long": 400
+      },
+      "properties": [
+        "ammunition",
+        "heavy",
+        "loading",
+        "two-handed"
+      ],
+      "mastery": "push"
+    }
   },
   {
     "name": "Heliacal Wand of Celestial Prowess",
@@ -12007,7 +12643,10 @@
     "rarity": "uncommon",
     "color": "emerald",
     "requiresAttunement": false,
-    "description": "Weapon, Uncommon\n\nThis weapon is fashioned from infernal iron and traced with veins of hellfire that shed dim light in a 5-foot-radius.\n\nAny humanoid killed by an attack made with this weapon has its soul funneled into the River Styx, where it's reborn instantly as a lemure devil."
+    "description": "Weapon, Uncommon\n\nThis weapon is fashioned from infernal iron and traced with veins of hellfire that shed dim light in a 5-foot-radius.\n\nAny humanoid killed by an attack made with this weapon has its soul funneled into the River Styx, where it's reborn instantly as a lemure devil.",
+    "weaponVariant": {
+      "magicBonus": 0
+    }
   },
   {
     "name": "Helm of Awareness",
@@ -12366,7 +13005,10 @@
     "rarity": "legendary",
     "color": "amber",
     "requiresAttunement": true,
-    "description": "Weapon, Legendary (Requires Attunement By A Paladin)\n\nYou gain a +3 bonus to attack and damage rolls made with this magic weapon. When you hit a fiend or an undead with it, that creature takes an extra 2d10 radiant damage.\n\nWhile you hold the drawn sword, it creates an aura in a 10-foot radius around you. You and all creatures friendly to you in the aura have advantage on saving throws against spells and other magical effects. If you have 17 or more levels in the paladin class, the radius of the aura increases to 30 feet."
+    "description": "Weapon, Legendary (Requires Attunement By A Paladin)\n\nYou gain a +3 bonus to attack and damage rolls made with this magic weapon. When you hit a fiend or an undead with it, that creature takes an extra 2d10 radiant damage.\n\nWhile you hold the drawn sword, it creates an aura in a 10-foot radius around you. You and all creatures friendly to you in the aura have advantage on saving throws against spells and other magical effects. If you have 17 or more levels in the paladin class, the radius of the aura increases to 30 feet.",
+    "weaponVariant": {
+      "magicBonus": 3
+    }
   },
   {
     "name": "Holy Avenger",
@@ -12452,7 +13094,20 @@
     "rarity": "unknown",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon\n\nOn a hit with this weapon, the wielder can forgo dealing damage and attempt to trip the target, in which case the target must succeed on a Strength saving throw or fall prone. The DC is 8 + the wielder's Strength modifier + the wielder's proficiency bonus."
+    "description": "Melee Weapon\n\nOn a hit with this weapon, the wielder can forgo dealing damage and attempt to trip the target, in which case the target must succeed on a Strength saving throw or fall prone. The DC is 8 + the wielder's Strength modifier + the wielder's proficiency bonus.",
+    "weapon": {
+      "kind": "Hooked Shortspear",
+      "category": "martial",
+      "attackType": "melee",
+      "damage": "1d4",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": null,
+      "properties": [
+        "light"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Hoopak",
@@ -12461,7 +13116,26 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon\n\nA hoopak is a sturdy stick with a sling at one end and a pointed tip at the other.\n\nSpecial: When you make a melee attack with this weapon, you ignore its ammunition property. You can use the hoopak as a martial ranged weapon. If you do, it uses the ammunition property, uses sling bullets, and deals 1d4 bludgeoning damage on a hit."
+    "description": "Melee Weapon\n\nA hoopak is a sturdy stick with a sling at one end and a pointed tip at the other.\n\nSpecial: When you make a melee attack with this weapon, you ignore its ammunition property. You can use the hoopak as a martial ranged weapon. If you do, it uses the ammunition property, uses sling bullets, and deals 1d4 bludgeoning damage on a hit.",
+    "weapon": {
+      "kind": "Hoopak",
+      "category": "martial",
+      "attackType": "melee",
+      "damage": "1d6",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": {
+        "normal": 40,
+        "long": 160
+      },
+      "properties": [
+        "ammunition",
+        "finesse",
+        "special",
+        "two-handed"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Horizon Puzzle Cube",
@@ -12743,7 +13417,25 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Ranged Weapon"
+    "description": "Ranged Weapon",
+    "weapon": {
+      "kind": "Hunting Rifle",
+      "category": "martial",
+      "attackType": "ranged",
+      "damage": "2d10",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": {
+        "normal": 80,
+        "long": 240
+      },
+      "properties": [
+        "ammunition",
+        "reload",
+        "two-handed"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Hunting Rifle",
@@ -12752,7 +13444,25 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Ranged Weapon"
+    "description": "Ranged Weapon",
+    "weapon": {
+      "kind": "Hunting Rifle",
+      "category": "martial",
+      "attackType": "ranged",
+      "damage": "2d10",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": {
+        "normal": 80,
+        "long": 240
+      },
+      "properties": [
+        "ammunition",
+        "reload",
+        "two-handed"
+      ],
+      "mastery": "slow"
+    }
   },
   {
     "name": "Hunting Trap",
@@ -13915,7 +14625,23 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Javelin",
+      "category": "simple",
+      "attackType": "melee",
+      "damage": "1d6",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": {
+        "normal": 30,
+        "long": 120
+      },
+      "properties": [
+        "thrown"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Javelin",
@@ -13924,7 +14650,23 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Javelin",
+      "category": "simple",
+      "attackType": "melee",
+      "damage": "1d6",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": {
+        "normal": 30,
+        "long": 120
+      },
+      "properties": [
+        "thrown"
+      ],
+      "mastery": "slow"
+    }
   },
   {
     "name": "Javelin of Backbiting",
@@ -14356,7 +15098,21 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon\n\nSpecial: You have disadvantage when you use a lance to attack a target within 5 feet of you. Also, a lance requires two hands to wield when you aren't mounted."
+    "description": "Melee Weapon\n\nSpecial: You have disadvantage when you use a lance to attack a target within 5 feet of you. Also, a lance requires two hands to wield when you aren't mounted.",
+    "weapon": {
+      "kind": "Lance",
+      "category": "martial",
+      "attackType": "melee",
+      "damage": "1d12",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": null,
+      "properties": [
+        "reach",
+        "special"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Lance",
@@ -14365,7 +15121,22 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon\n\nA Lance requires two hands to wield when you aren't mounted."
+    "description": "Melee Weapon\n\nA Lance requires two hands to wield when you aren't mounted.",
+    "weapon": {
+      "kind": "Lance",
+      "category": "martial",
+      "attackType": "melee",
+      "damage": "1d10",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": null,
+      "properties": [
+        "heavy",
+        "reach",
+        "two-handed"
+      ],
+      "mastery": "topple"
+    }
   },
   {
     "name": "Lantern of Revealing",
@@ -14557,7 +15328,24 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Ranged Weapon"
+    "description": "Ranged Weapon",
+    "weapon": {
+      "kind": "Laser Pistol",
+      "category": "martial",
+      "attackType": "ranged",
+      "damage": "3d6",
+      "versatileDamage": null,
+      "damageType": "radiant",
+      "range": {
+        "normal": 40,
+        "long": 120
+      },
+      "properties": [
+        "ammunition",
+        "reload"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Laser Pistol",
@@ -14566,7 +15354,24 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Ranged Weapon"
+    "description": "Ranged Weapon",
+    "weapon": {
+      "kind": "Laser Pistol",
+      "category": "martial",
+      "attackType": "ranged",
+      "damage": "3d6",
+      "versatileDamage": null,
+      "damageType": "radiant",
+      "range": {
+        "normal": 40,
+        "long": 120
+      },
+      "properties": [
+        "ammunition",
+        "reload"
+      ],
+      "mastery": "vex"
+    }
   },
   {
     "name": "Laser Rifle",
@@ -14575,7 +15380,25 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Ranged Weapon"
+    "description": "Ranged Weapon",
+    "weapon": {
+      "kind": "Laser Rifle",
+      "category": "martial",
+      "attackType": "ranged",
+      "damage": "3d8",
+      "versatileDamage": null,
+      "damageType": "radiant",
+      "range": {
+        "normal": 100,
+        "long": 300
+      },
+      "properties": [
+        "ammunition",
+        "reload",
+        "two-handed"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Laser Rifle",
@@ -14584,7 +15407,25 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Ranged Weapon"
+    "description": "Ranged Weapon",
+    "weapon": {
+      "kind": "Laser Rifle",
+      "category": "martial",
+      "attackType": "ranged",
+      "damage": "3d8",
+      "versatileDamage": null,
+      "damageType": "radiant",
+      "range": {
+        "normal": 100,
+        "long": 300
+      },
+      "properties": [
+        "ammunition",
+        "reload",
+        "two-handed"
+      ],
+      "mastery": "slow"
+    }
   },
   {
     "name": "Lash of Immolation",
@@ -14735,7 +15576,25 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Ranged Weapon"
+    "description": "Ranged Weapon",
+    "weapon": {
+      "kind": "Light Crossbow",
+      "category": "simple",
+      "attackType": "ranged",
+      "damage": "1d8",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": {
+        "normal": 80,
+        "long": 320
+      },
+      "properties": [
+        "ammunition",
+        "loading",
+        "two-handed"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Light Crossbow",
@@ -14744,7 +15603,25 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Ranged Weapon"
+    "description": "Ranged Weapon",
+    "weapon": {
+      "kind": "Light Crossbow",
+      "category": "simple",
+      "attackType": "ranged",
+      "damage": "1d8",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": {
+        "normal": 80,
+        "long": 320
+      },
+      "properties": [
+        "ammunition",
+        "loading",
+        "two-handed"
+      ],
+      "mastery": "slow"
+    }
   },
   {
     "name": "Light Hammer",
@@ -14753,7 +15630,24 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Light Hammer",
+      "category": "simple",
+      "attackType": "melee",
+      "damage": "1d4",
+      "versatileDamage": null,
+      "damageType": "bludgeoning",
+      "range": {
+        "normal": 20,
+        "long": 60
+      },
+      "properties": [
+        "light",
+        "thrown"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Light Hammer",
@@ -14762,7 +15656,24 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Light Hammer",
+      "category": "simple",
+      "attackType": "melee",
+      "damage": "1d4",
+      "versatileDamage": null,
+      "damageType": "bludgeoning",
+      "range": {
+        "normal": 20,
+        "long": 60
+      },
+      "properties": [
+        "light",
+        "thrown"
+      ],
+      "mastery": "nick"
+    }
   },
   {
     "name": "Light Repeating Crossbow",
@@ -14772,7 +15683,24 @@
     "rarity": "unknown",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Ranged Weapon\n\nThis crossbow is fitted with a cartridge that can hold up to six crossbow bolts. It automatically reloads after firing until the cartridge runs out of ammunition. Reloading the cartridge takes an action."
+    "description": "Ranged Weapon\n\nThis crossbow is fitted with a cartridge that can hold up to six crossbow bolts. It automatically reloads after firing until the cartridge runs out of ammunition. Reloading the cartridge takes an action.",
+    "weapon": {
+      "kind": "Light Repeating Crossbow",
+      "category": "simple",
+      "attackType": "ranged",
+      "damage": "1d8",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": {
+        "normal": 40,
+        "long": 160
+      },
+      "properties": [
+        "ammunition",
+        "two-handed"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Light's Vengeance",
@@ -14953,7 +15881,25 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Ranged Weapon"
+    "description": "Ranged Weapon",
+    "weapon": {
+      "kind": "Longbow",
+      "category": "martial",
+      "attackType": "ranged",
+      "damage": "1d8",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": {
+        "normal": 150,
+        "long": 600
+      },
+      "properties": [
+        "ammunition",
+        "heavy",
+        "two-handed"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Longbow",
@@ -14962,7 +15908,25 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Ranged Weapon"
+    "description": "Ranged Weapon",
+    "weapon": {
+      "kind": "Longbow",
+      "category": "martial",
+      "attackType": "ranged",
+      "damage": "1d8",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": {
+        "normal": 150,
+        "long": 600
+      },
+      "properties": [
+        "ammunition",
+        "heavy",
+        "two-handed"
+      ],
+      "mastery": "slow"
+    }
   },
   {
     "name": "Longbow of the Healing Hearth",
@@ -15008,7 +15972,20 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Longsword",
+      "category": "martial",
+      "attackType": "melee",
+      "damage": "1d8",
+      "versatileDamage": "1d10",
+      "damageType": "slashing",
+      "range": null,
+      "properties": [
+        "versatile"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Longsword",
@@ -15017,7 +15994,20 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Longsword",
+      "category": "martial",
+      "attackType": "melee",
+      "damage": "1d8",
+      "versatileDamage": "1d10",
+      "damageType": "slashing",
+      "range": null,
+      "properties": [
+        "versatile"
+      ],
+      "mastery": "sap"
+    }
   },
   {
     "name": "Lord's Ensemble",
@@ -15095,7 +16085,10 @@
     "rarity": "legendary",
     "color": "amber",
     "requiresAttunement": true,
-    "description": "Weapon, Legendary (Requires Attunement)\n\nYou gain a +1 bonus to attack and damage rolls made with this magic weapon. While the sword is on your person, you also gain a +1 bonus to saving throws.\n\nLuck: If the sword is on your person, you can call on its luck (no action required) to reroll one attack roll, ability check, or saving throw you dislike. You must use the second roll. This property can't be used again until the next dawn.\n\nWish: The sword has 1d4 - 1 charges. While holding it, you can use an action to expend 1 charge and cast the wish spell from it. This property can't be used again until the next dawn. The sword loses this property if it has no charges."
+    "description": "Weapon, Legendary (Requires Attunement)\n\nYou gain a +1 bonus to attack and damage rolls made with this magic weapon. While the sword is on your person, you also gain a +1 bonus to saving throws.\n\nLuck: If the sword is on your person, you can call on its luck (no action required) to reroll one attack roll, ability check, or saving throw you dislike. You must use the second roll. This property can't be used again until the next dawn.\n\nWish: The sword has 1d4 - 1 charges. While holding it, you can use an action to expend 1 charge and cast the wish spell from it. This property can't be used again until the next dawn. The sword loses this property if it has no charges.",
+    "weaponVariant": {
+      "magicBonus": 1
+    }
   },
   {
     "name": "Luck Blade",
@@ -15219,7 +16212,18 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Mace",
+      "category": "simple",
+      "attackType": "melee",
+      "damage": "1d6",
+      "versatileDamage": null,
+      "damageType": "bludgeoning",
+      "range": null,
+      "properties": [],
+      "mastery": null
+    }
   },
   {
     "name": "Mace",
@@ -15228,7 +16232,18 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Mace",
+      "category": "simple",
+      "attackType": "melee",
+      "damage": "1d6",
+      "versatileDamage": null,
+      "damageType": "bludgeoning",
+      "range": null,
+      "properties": [],
+      "mastery": "sap"
+    }
   },
   {
     "name": "Mace of Disruption",
@@ -15846,7 +16861,21 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Maul",
+      "category": "martial",
+      "attackType": "melee",
+      "damage": "2d6",
+      "versatileDamage": null,
+      "damageType": "bludgeoning",
+      "range": null,
+      "properties": [
+        "heavy",
+        "two-handed"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Maul",
@@ -15855,7 +16884,21 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Maul",
+      "category": "martial",
+      "attackType": "melee",
+      "damage": "2d6",
+      "versatileDamage": null,
+      "damageType": "bludgeoning",
+      "range": null,
+      "properties": [
+        "heavy",
+        "two-handed"
+      ],
+      "mastery": "topple"
+    }
   },
   {
     "name": "Mechanical Wonder (Domestic)",
@@ -16106,7 +17149,10 @@
     "rarity": "rare",
     "color": "sky",
     "requiresAttunement": true,
-    "description": "Weapon, Rare (Requires Attunement By A Specific Individual)\n\nMind flayers can turn any nonmagical sword into a mind blade. Only one creature can attune to it: either a specific mind flayer or one of its thralls. In the hands of any other creature, the mind blade functions as a normal sword of its kind. In the hands of its intended wielder, the mind blade is a magic weapon that deals an extra 2d6 psychic damage to any target it hits."
+    "description": "Weapon, Rare (Requires Attunement By A Specific Individual)\n\nMind flayers can turn any nonmagical sword into a mind blade. Only one creature can attune to it: either a specific mind flayer or one of its thralls. In the hands of any other creature, the mind blade functions as a normal sword of its kind. In the hands of its intended wielder, the mind blade is a magic weapon that deals an extra 2d6 psychic damage to any target it hits.",
+    "weaponVariant": {
+      "magicBonus": 0
+    }
   },
   {
     "name": "Mind Carapace Armor",
@@ -16440,7 +17486,10 @@
     "rarity": "common",
     "color": "slate",
     "requiresAttunement": false,
-    "description": "Weapon, Common\n\nIn darkness, the unsheathed blade of this sword sheds moonlight, creating bright light in a 15-foot radius and dim light for an additional 15 feet."
+    "description": "Weapon, Common\n\nIn darkness, the unsheathed blade of this sword sheds moonlight, creating bright light in a 15-foot radius and dim light for an additional 15 feet.",
+    "weaponVariant": {
+      "magicBonus": 0
+    }
   },
   {
     "name": "Moon-Touched Sword",
@@ -16450,7 +17499,10 @@
     "rarity": "common",
     "color": "slate",
     "requiresAttunement": false,
-    "description": "Weapon, Common\n\nIn Darkness, the unsheathed blade of this weapon sheds moonlight, creating Bright Light in a 15-foot radius and Dim Light for an additional 15 feet."
+    "description": "Weapon, Common\n\nIn Darkness, the unsheathed blade of this weapon sheds moonlight, creating Bright Light in a 15-foot radius and Dim Light for an additional 15 feet.",
+    "weaponVariant": {
+      "magicBonus": 0
+    }
   },
   {
     "name": "Moonblade",
@@ -16506,7 +17558,18 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Morningstar",
+      "category": "martial",
+      "attackType": "melee",
+      "damage": "1d8",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": null,
+      "properties": [],
+      "mastery": null
+    }
   },
   {
     "name": "Morningstar",
@@ -16515,7 +17578,18 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Morningstar",
+      "category": "martial",
+      "attackType": "melee",
+      "damage": "1d8",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": null,
+      "properties": [],
+      "mastery": "sap"
+    }
   },
   {
     "name": "Moss Agate",
@@ -16618,7 +17692,25 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Ranged Weapon"
+    "description": "Ranged Weapon",
+    "weapon": {
+      "kind": "Musket",
+      "category": "martial",
+      "attackType": "ranged",
+      "damage": "1d12",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": {
+        "normal": 40,
+        "long": 120
+      },
+      "properties": [
+        "ammunition",
+        "loading",
+        "two-handed"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Musket",
@@ -16627,7 +17719,25 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Ranged Weapon"
+    "description": "Ranged Weapon",
+    "weapon": {
+      "kind": "Musket",
+      "category": "martial",
+      "attackType": "ranged",
+      "damage": "1d12",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": {
+        "normal": 40,
+        "long": 120
+      },
+      "properties": [
+        "ammunition",
+        "loading",
+        "two-handed"
+      ],
+      "mastery": "slow"
+    }
   },
   {
     "name": "Mystery Key",
@@ -16955,7 +18065,24 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Ranged Weapon\n\nSpecial: A Large or smaller creature hit by a net is restrained until it is freed. A net has no effect on creatures that are formless, or creatures that are Huge or larger. A creature can use its action to make a 10 Strength check, freeing itself or another creature within its reach on a success. Dealing 5 slashing damage to the net (AC 10) also frees the creature without harming it, ending the effect and destroying the net. When you use an action, bonus action, or reaction to attack with a net, you can make only one attack regardless of the number of attacks you can normally make."
+    "description": "Ranged Weapon\n\nSpecial: A Large or smaller creature hit by a net is restrained until it is freed. A net has no effect on creatures that are formless, or creatures that are Huge or larger. A creature can use its action to make a 10 Strength check, freeing itself or another creature within its reach on a success. Dealing 5 slashing damage to the net (AC 10) also frees the creature without harming it, ending the effect and destroying the net. When you use an action, bonus action, or reaction to attack with a net, you can make only one attack regardless of the number of attacks you can normally make.",
+    "weapon": {
+      "kind": "Net",
+      "category": "martial",
+      "attackType": "ranged",
+      "damage": null,
+      "versatileDamage": null,
+      "damageType": null,
+      "range": {
+        "normal": 5,
+        "long": 15
+      },
+      "properties": [
+        "special",
+        "thrown"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Net",
@@ -17081,7 +18208,10 @@
     "rarity": "very rare",
     "color": "purple",
     "requiresAttunement": true,
-    "description": "Weapon, Very Rare (Requires Attunement)\n\nYou gain a +2 bonus to attack and damage rolls made with this magic weapon.\n\nThe sword has 1d8 + 1 charges. If you score a critical hit against a creature that has fewer than 100 hit points, it must succeed on a 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body (a construct or an undead is immune). The sword loses 1 charge if the creature is slain. When the sword has no charges remaining, it loses this property."
+    "description": "Weapon, Very Rare (Requires Attunement)\n\nYou gain a +2 bonus to attack and damage rolls made with this magic weapon.\n\nThe sword has 1d8 + 1 charges. If you score a critical hit against a creature that has fewer than 100 hit points, it must succeed on a 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body (a construct or an undead is immune). The sword loses 1 charge if the creature is slain. When the sword has no charges remaining, it loses this property.",
+    "weaponVariant": {
+      "magicBonus": 2
+    }
   },
   {
     "name": "Nine Lives Stealer",
@@ -17110,7 +18240,7 @@
     "rarity": "rare",
     "color": "sky",
     "requiresAttunement": false,
-    "description": "Potion, Rare\n\nNoggenfogger Elixir is an unpredictable potion invented by Marin Noggenfogger, the trade prince of the Steamwheedle Cartel. It is highly coveted by adventurers (particularly goblins), despite or perhaps because of its unpredictable effects. When you drink this potion, roll 1d6: On a 1-2, you take on a skeletal appearance for 1d4 hours, during which time you don't need to breathe. (Not breathing doesn't give you Exhaustion levels.) On a 3-4, you gain the Reduce effect of the Enlarge/Reduce spell for 1d4 hours (no Concentration required). On a 5-6, your rate of descent while falling slows to 60 feet per round for 10 minutes. During that time, you take no damage from falling.\n\nDrinking multiple Noggenfogger Elixirs doesn't require you to roll on the Mixing Potions; Potion Miscibility table in the Dungeon Master's Guide.\n\nThis green potion is oily in the mouth."
+    "description": "Potion, Rare\n\nNoggenfogger Elixir is an unpredictable potion invented by Marin Noggenfogger, the trade prince of the Steamwheedle Cartel. It is highly coveted by adventurers (particularly goblins), despite or perhaps because of its unpredictable effects. When you drink this potion, roll 1d6: On a 1–2, you take on a skeletal appearance for 1d4 hours, during which time you don't need to breathe. (Not breathing doesn't give you Exhaustion levels.) On a 3–4, you gain the Reduce effect of the Enlarge/Reduce spell for 1d4 hours (no Concentration required). On a 5–6, your rate of descent while falling slows to 60 feet per round for 10 minutes. During that time, you take no damage from falling.\n\nDrinking multiple Noggenfogger Elixirs doesn't require you to roll on the Mixing Potions; Potion Miscibility table in the Dungeon Master's Guide.\n\nThis green potion is oily in the mouth."
   },
   {
     "name": "Nolzur's Marvelous Pigments",
@@ -18305,7 +19435,22 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Pike",
+      "category": "martial",
+      "attackType": "melee",
+      "damage": "1d10",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": null,
+      "properties": [
+        "heavy",
+        "reach",
+        "two-handed"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Pike",
@@ -18314,7 +19459,22 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Pike",
+      "category": "martial",
+      "attackType": "melee",
+      "damage": "1d10",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": null,
+      "properties": [
+        "heavy",
+        "reach",
+        "two-handed"
+      ],
+      "mastery": "push"
+    }
   },
   {
     "name": "Pipe of Remembrance",
@@ -18413,7 +19573,24 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Ranged Weapon"
+    "description": "Ranged Weapon",
+    "weapon": {
+      "kind": "Pistol",
+      "category": "martial",
+      "attackType": "ranged",
+      "damage": "1d10",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": {
+        "normal": 30,
+        "long": 90
+      },
+      "properties": [
+        "ammunition",
+        "loading"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Pistol",
@@ -18422,7 +19599,24 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Ranged Weapon"
+    "description": "Ranged Weapon",
+    "weapon": {
+      "kind": "Pistol",
+      "category": "martial",
+      "attackType": "ranged",
+      "damage": "1d10",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": {
+        "normal": 30,
+        "long": 90
+      },
+      "properties": [
+        "ammunition",
+        "loading"
+      ],
+      "mastery": "vex"
+    }
   },
   {
     "name": "Pitcher",
@@ -18771,7 +19965,10 @@
     "rarity": "very rare",
     "color": "purple",
     "requiresAttunement": true,
-    "description": "Weapon, Very Rare (Requires Attunement)\n\nWhen you attack a creature with this magic weapon and roll a 20 on the attack roll, the creature must make a 15 Wisdom saving throw in addition to suffering the attack's normal effects. On a failed save, the creature also suffers the effects of a polymorph spell. Roll a d20 and consult the following table to determine the form the target creature is transformed into.\n\n[Table]\n\nA creature is immune to this effect if it is immune to damage of the weapon's type, is a shapechanger, or has legendary actions.\n\nCurse: This weapon is cursed, and becoming attuned to it extends the curse to you. Until the curse is broken with a remove curse spell or similar magic, you are unwilling to part with the weapon. Whenever you attack a creature with this weapon and roll a 1 on the attack roll, you suffer the effect of a polymorph spell for 1 hour, rolling on the table to determine your new form."
+    "description": "Weapon, Very Rare (Requires Attunement)\n\nWhen you attack a creature with this magic weapon and roll a 20 on the attack roll, the creature must make a 15 Wisdom saving throw in addition to suffering the attack's normal effects. On a failed save, the creature also suffers the effects of a polymorph spell. Roll a d20 and consult the following table to determine the form the target creature is transformed into.\n\n[Table]\n\nA creature is immune to this effect if it is immune to damage of the weapon's type, is a shapechanger, or has legendary actions.\n\nCurse: This weapon is cursed, and becoming attuned to it extends the curse to you. Until the curse is broken with a remove curse spell or similar magic, you are unwilling to part with the weapon. Whenever you attack a creature with this weapon and roll a 1 on the attack roll, you suffer the effect of a polymorph spell for 1 hour, rolling on the table to determine your new form.",
+    "weaponVariant": {
+      "magicBonus": 0
+    }
   },
   {
     "name": "Pony",
@@ -20376,7 +21573,20 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Quarterstaff",
+      "category": "simple",
+      "attackType": "melee",
+      "damage": "1d6",
+      "versatileDamage": "1d8",
+      "damageType": "bludgeoning",
+      "range": null,
+      "properties": [
+        "versatile"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Quarterstaff",
@@ -20385,7 +21595,20 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Quarterstaff",
+      "category": "simple",
+      "attackType": "melee",
+      "damage": "1d6",
+      "versatileDamage": "1d8",
+      "damageType": "bludgeoning",
+      "range": null,
+      "properties": [
+        "versatile"
+      ],
+      "mastery": "topple"
+    }
   },
   {
     "name": "Quarterstaff of the Acrobat",
@@ -20539,7 +21762,20 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Rapier",
+      "category": "martial",
+      "attackType": "melee",
+      "damage": "1d8",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": null,
+      "properties": [
+        "finesse"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Rapier",
@@ -20548,7 +21784,20 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Rapier",
+      "category": "martial",
+      "attackType": "melee",
+      "damage": "1d8",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": null,
+      "properties": [
+        "finesse"
+      ],
+      "mastery": "vex"
+    }
   },
   {
     "name": "Raptor",
@@ -20787,7 +22036,24 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Ranged Weapon"
+    "description": "Ranged Weapon",
+    "weapon": {
+      "kind": "Revolver",
+      "category": "martial",
+      "attackType": "ranged",
+      "damage": "2d8",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": {
+        "normal": 40,
+        "long": 120
+      },
+      "properties": [
+        "ammunition",
+        "reload"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Revolver",
@@ -20796,7 +22062,24 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Ranged Weapon"
+    "description": "Ranged Weapon",
+    "weapon": {
+      "kind": "Revolver",
+      "category": "martial",
+      "attackType": "ranged",
+      "damage": "2d8",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": {
+        "normal": 40,
+        "long": 120
+      },
+      "properties": [
+        "ammunition",
+        "reload"
+      ],
+      "mastery": "sap"
+    }
   },
   {
     "name": "Rhodochrosite",
@@ -22248,7 +23531,10 @@
     "rarity": "very rare",
     "color": "purple",
     "requiresAttunement": true,
-    "description": "Weapon, Very Rare (Requires Attunement)\n\nThis magic weapon has a dull, rusty color or has veins of ruidium running through it. While this weapon is on your person, you gain the following benefits:\n\n• You can breathe water.\n\n• You gain a swimming speed equal to your walking speed.\n\nRuidium Strike: A creature you hit with this weapon takes an extra 2d6 psychic damage.\n\nRuidium Corruption: When you roll a 1 on an attack roll made with this weapon, you must make a 20 Charisma saving throw. On a failed save, you gain 1 level of exhaustion. If you are not already suffering from ruidium corruption, you become corrupted when you fail this save.\n\nIf Ruidium Is Destroyed: If the Apotheon is killed or redeemed, all the ruidium in Exandria is destroyed instantly, and a ruidium weapon becomes a +2 weapon."
+    "description": "Weapon, Very Rare (Requires Attunement)\n\nThis magic weapon has a dull, rusty color or has veins of ruidium running through it. While this weapon is on your person, you gain the following benefits:\n\n• You can breathe water.\n\n• You gain a swimming speed equal to your walking speed.\n\nRuidium Strike: A creature you hit with this weapon takes an extra 2d6 psychic damage.\n\nRuidium Corruption: When you roll a 1 on an attack roll made with this weapon, you must make a 20 Charisma saving throw. On a failed save, you gain 1 level of exhaustion. If you are not already suffering from ruidium corruption, you become corrupted when you fail this save.\n\nIf Ruidium Is Destroyed: If the Apotheon is killed or redeemed, all the ruidium in Exandria is destroyed instantly, and a ruidium weapon becomes a +2 weapon.",
+    "weaponVariant": {
+      "magicBonus": 2
+    }
   },
   {
     "name": "Ruin Card",
@@ -22656,7 +23942,21 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Scimitar",
+      "category": "martial",
+      "attackType": "melee",
+      "damage": "1d6",
+      "versatileDamage": null,
+      "damageType": "slashing",
+      "range": null,
+      "properties": [
+        "finesse",
+        "light"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Scimitar",
@@ -22665,7 +23965,21 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Scimitar",
+      "category": "martial",
+      "attackType": "melee",
+      "damage": "1d6",
+      "versatileDamage": null,
+      "damageType": "slashing",
+      "range": null,
+      "properties": [
+        "finesse",
+        "light"
+      ],
+      "mastery": "nick"
+    }
   },
   {
     "name": "Scimitar of Speed",
@@ -23130,7 +24444,24 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Ranged Weapon"
+    "description": "Ranged Weapon",
+    "weapon": {
+      "kind": "Semiautomatic Pistol",
+      "category": "martial",
+      "attackType": "ranged",
+      "damage": "2d6",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": {
+        "normal": 50,
+        "long": 150
+      },
+      "properties": [
+        "ammunition",
+        "reload"
+      ],
+      "mastery": "vex"
+    }
   },
   {
     "name": "Sending Stone",
@@ -23633,7 +24964,24 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Ranged Weapon"
+    "description": "Ranged Weapon",
+    "weapon": {
+      "kind": "Shortbow",
+      "category": "simple",
+      "attackType": "ranged",
+      "damage": "1d6",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": {
+        "normal": 80,
+        "long": 320
+      },
+      "properties": [
+        "ammunition",
+        "two-handed"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Shortbow",
@@ -23642,7 +24990,24 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Ranged Weapon"
+    "description": "Ranged Weapon",
+    "weapon": {
+      "kind": "Shortbow",
+      "category": "simple",
+      "attackType": "ranged",
+      "damage": "1d6",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": {
+        "normal": 80,
+        "long": 320
+      },
+      "properties": [
+        "ammunition",
+        "two-handed"
+      ],
+      "mastery": "vex"
+    }
   },
   {
     "name": "Shortsword",
@@ -23651,7 +25016,21 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Shortsword",
+      "category": "martial",
+      "attackType": "melee",
+      "damage": "1d6",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": null,
+      "properties": [
+        "finesse",
+        "light"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Shortsword",
@@ -23660,7 +25039,21 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Shortsword",
+      "category": "martial",
+      "attackType": "melee",
+      "damage": "1d6",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": null,
+      "properties": [
+        "finesse",
+        "light"
+      ],
+      "mastery": "vex"
+    }
   },
   {
     "name": "Shotgun",
@@ -23669,7 +25062,25 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Ranged Weapon"
+    "description": "Ranged Weapon",
+    "weapon": {
+      "kind": "Shotgun",
+      "category": "martial",
+      "attackType": "ranged",
+      "damage": "2d8",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": {
+        "normal": 30,
+        "long": 90
+      },
+      "properties": [
+        "ammunition",
+        "reload",
+        "two-handed"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Shotgun",
@@ -23678,7 +25089,25 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Ranged Weapon"
+    "description": "Ranged Weapon",
+    "weapon": {
+      "kind": "Shotgun",
+      "category": "martial",
+      "attackType": "ranged",
+      "damage": "2d8",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": {
+        "normal": 30,
+        "long": 90
+      },
+      "properties": [
+        "ammunition",
+        "reload",
+        "two-handed"
+      ],
+      "mastery": "push"
+    }
   },
   {
     "name": "Shovel",
@@ -23724,7 +25153,20 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Sickle",
+      "category": "simple",
+      "attackType": "melee",
+      "damage": "1d4",
+      "versatileDamage": null,
+      "damageType": "slashing",
+      "range": null,
+      "properties": [
+        "light"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Sickle",
@@ -23733,7 +25175,20 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Sickle",
+      "category": "simple",
+      "attackType": "melee",
+      "damage": "1d4",
+      "versatileDamage": null,
+      "damageType": "slashing",
+      "range": null,
+      "properties": [
+        "light"
+      ],
+      "mastery": "nick"
+    }
   },
   {
     "name": "Signal Whistle",
@@ -24052,7 +25507,10 @@
     "rarity": "unknown",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Weapon\n\nSome monsters that have immunity or resistance to nonmagical weapons are susceptible to silver weapons, so cautious adventurers invest extra coin to plate their weapons with silver. You can silver a single weapon for 100 gp. This cost represents not only the price of the silver, but the time and expertise needed to add silver to the weapon without making it less effective."
+    "description": "Weapon\n\nSome monsters that have immunity or resistance to nonmagical weapons are susceptible to silver weapons, so cautious adventurers invest extra coin to plate their weapons with silver. You can silver a single weapon for 100 gp. This cost represents not only the price of the silver, but the time and expertise needed to add silver to the weapon without making it less effective.",
+    "weaponVariant": {
+      "magicBonus": 0
+    }
   },
   {
     "name": "Silvered Weapon",
@@ -24233,7 +25691,23 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Ranged Weapon"
+    "description": "Ranged Weapon",
+    "weapon": {
+      "kind": "Sling",
+      "category": "simple",
+      "attackType": "ranged",
+      "damage": "1d4",
+      "versatileDamage": null,
+      "damageType": "bludgeoning",
+      "range": {
+        "normal": 30,
+        "long": 120
+      },
+      "properties": [
+        "ammunition"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Sling",
@@ -24242,7 +25716,23 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Ranged Weapon"
+    "description": "Ranged Weapon",
+    "weapon": {
+      "kind": "Sling",
+      "category": "simple",
+      "attackType": "ranged",
+      "damage": "1d4",
+      "versatileDamage": null,
+      "damageType": "bludgeoning",
+      "range": {
+        "normal": 30,
+        "long": 120
+      },
+      "properties": [
+        "ammunition"
+      ],
+      "mastery": "slow"
+    }
   },
   {
     "name": "Sling Bullet",
@@ -24348,7 +25838,10 @@
     "rarity": "uncommon",
     "color": "emerald",
     "requiresAttunement": true,
-    "description": "Weapon, Uncommon (Requires Attunement)\n\nThis weapon is decorated with dragon heads, claws, wings, scales, or Draconic letters. When it steeps in a dragon's hoard, it absorbs the energy of the dragon's breath weapon and deals damage of that type with its special properties.\n\nWhenever you roll a 20 on your attack roll with this weapon, each creature of your choice within 5 feet of the target takes 5 damage of the type dealt by the dragon's breath weapon."
+    "description": "Weapon, Uncommon (Requires Attunement)\n\nThis weapon is decorated with dragon heads, claws, wings, scales, or Draconic letters. When it steeps in a dragon's hoard, it absorbs the energy of the dragon's breath weapon and deals damage of that type with its special properties.\n\nWhenever you roll a 20 on your attack roll with this weapon, each creature of your choice within 5 feet of the target takes 5 damage of the type dealt by the dragon's breath weapon.",
+    "weaponVariant": {
+      "magicBonus": 0
+    }
   },
   {
     "name": "Slumbering Scaled Ornament",
@@ -24623,7 +26116,24 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Spear",
+      "category": "simple",
+      "attackType": "melee",
+      "damage": "1d6",
+      "versatileDamage": "1d8",
+      "damageType": "piercing",
+      "range": {
+        "normal": 20,
+        "long": 60
+      },
+      "properties": [
+        "thrown",
+        "versatile"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Spear",
@@ -24632,7 +26142,24 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Spear",
+      "category": "simple",
+      "attackType": "melee",
+      "damage": "1d6",
+      "versatileDamage": "1d8",
+      "damageType": "piercing",
+      "range": {
+        "normal": 20,
+        "long": 60
+      },
+      "properties": [
+        "thrown",
+        "versatile"
+      ],
+      "mastery": "sap"
+    }
   },
   {
     "name": "Spear of Backbiting",
@@ -25329,7 +26856,20 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Staff"
+    "description": "Staff",
+    "weapon": {
+      "kind": "Staff",
+      "category": "simple",
+      "attackType": "melee",
+      "damage": "1d6",
+      "versatileDamage": "1d8",
+      "damageType": "bludgeoning",
+      "range": null,
+      "properties": [
+        "versatile"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Staff",
@@ -25338,7 +26878,20 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Staff"
+    "description": "Staff",
+    "weapon": {
+      "kind": "Staff",
+      "category": "simple",
+      "attackType": "melee",
+      "damage": "1d6",
+      "versatileDamage": "1d8",
+      "damageType": "bludgeoning",
+      "range": null,
+      "properties": [
+        "versatile"
+      ],
+      "mastery": "topple"
+    }
   },
   {
     "name": "Staff of Adornment",
@@ -25867,7 +27420,10 @@
     "rarity": "rare",
     "color": "sky",
     "requiresAttunement": true,
-    "description": "Weapon, Rare (Requires Attunement)\n\nThis crossbow is crafted from blackened wood, and its limbs bear pearl inlays depicting constellations. You ignore the loading property with this crossbow. If you load no ammunition in the weapon, it produces its own, automatically creating one piece of magic ammunition when you make a ranged attack with it. The ammunition created by the weapon vanishes the instant after it hits or misses a target. The crossbow has 3 charges and regains 1d3 expended charges daily at dawn.\n\nConstellations: The crossbow is decorated with three constellations. As a bonus action, you can tap one of the constellations to invoke it, expending 1 charge and producing one of the following effects:\n\n• Balance: The next time you hit a creature with a ranged attack roll using this crossbow before the end of your next turn, you or another creature of your choice within 30 feet of you can regain hit points equal to 1d8 plus your proficiency bonus.\n\n• Flames: Until the end of your next turn, when you hit a creature with a ranged attack roll using this crossbow, the attack deals an additional 2d8 fire damage.\n\n• Rogue: Until the end of your next turn, you have the invisible condition, and anything you are wearing or carrying is also invisible."
+    "description": "Weapon, Rare (Requires Attunement)\n\nThis crossbow is crafted from blackened wood, and its limbs bear pearl inlays depicting constellations. You ignore the loading property with this crossbow. If you load no ammunition in the weapon, it produces its own, automatically creating one piece of magic ammunition when you make a ranged attack with it. The ammunition created by the weapon vanishes the instant after it hits or misses a target. The crossbow has 3 charges and regains 1d3 expended charges daily at dawn.\n\nConstellations: The crossbow is decorated with three constellations. As a bonus action, you can tap one of the constellations to invoke it, expending 1 charge and producing one of the following effects:\n\n• Balance: The next time you hit a creature with a ranged attack roll using this crossbow before the end of your next turn, you or another creature of your choice within 30 feet of you can regain hit points equal to 1d8 plus your proficiency bonus.\n\n• Flames: Until the end of your next turn, when you hit a creature with a ranged attack roll using this crossbow, the attack deals an additional 2d8 fire damage.\n\n• Rogue: Until the end of your next turn, you have the invisible condition, and anything you are wearing or carrying is also invisible.",
+    "weaponVariant": {
+      "magicBonus": 0
+    }
   },
   {
     "name": "Statuette of Augury",
@@ -25944,7 +27500,10 @@
     "rarity": "rare",
     "color": "sky",
     "requiresAttunement": true,
-    "description": "Weapon, Rare (Requires Attunement)\n\nThis weapon is decorated with dragon heads, claws, wings, scales, or Draconic letters. When it steeps in a dragon's hoard, it absorbs the energy of the dragon's breath weapon and deals damage of that type with its special properties.\n\nWhenever you roll a 20 on your attack roll with this weapon, each creature of your choice within 5 feet of the target takes 5 damage of the type dealt by the dragon's breath weapon.\n\nYou gain a {=bonusWeapon} bonus to attack and damage rolls made using the weapon. On a hit, the weapon deals an extra 1d6 damage of the type dealt by the dragon's breath weapon."
+    "description": "Weapon, Rare (Requires Attunement)\n\nThis weapon is decorated with dragon heads, claws, wings, scales, or Draconic letters. When it steeps in a dragon's hoard, it absorbs the energy of the dragon's breath weapon and deals damage of that type with its special properties.\n\nWhenever you roll a 20 on your attack roll with this weapon, each creature of your choice within 5 feet of the target takes 5 damage of the type dealt by the dragon's breath weapon.\n\nYou gain a {=bonusWeapon} bonus to attack and damage rolls made using the weapon. On a hit, the weapon deals an extra 1d6 damage of the type dealt by the dragon's breath weapon.",
+    "weaponVariant": {
+      "magicBonus": 1
+    }
   },
   {
     "name": "Stirring Scaled Ornament",
@@ -26156,7 +27715,10 @@
     "rarity": "very rare",
     "color": "purple",
     "requiresAttunement": true,
-    "description": "Weapon, Very Rare (Requires Attunement)\n\nYou have a {=bonusWeapon} bonus to attack and damage rolls made with this magic weapon. When you throw it, it deals one extra die of damage on a hit. After you throw it and it hits or misses, it flies back to your hand immediately.\n\nCurse: You're unwilling to part with this weapon while attuned to it. In addition, you have disadvantage on attack rolls made with weapons other than this one. Whenever you roll a 1 on an attack roll using this weapon, your target changes to your closest ally. If there are multiple allies, randomly determine which is the target. Make a new attack roll with advantage against your ally. If the attack hits, in addition to the standard damage you deal an extra 2d6 poison damage. Only the Remove Curse spell allows you to end attunement to this item.\n\nCorrupting: This item corrupts. See the \"Infernal Item Corruption\" section."
+    "description": "Weapon, Very Rare (Requires Attunement)\n\nYou have a {=bonusWeapon} bonus to attack and damage rolls made with this magic weapon. When you throw it, it deals one extra die of damage on a hit. After you throw it and it hits or misses, it flies back to your hand immediately.\n\nCurse: You're unwilling to part with this weapon while attuned to it. In addition, you have disadvantage on attack rolls made with weapons other than this one. Whenever you roll a 1 on an attack roll using this weapon, your target changes to your closest ally. If there are multiple allies, randomly determine which is the target. Make a new attack roll with advantage against your ally. If the attack hits, in addition to the standard damage you deal an extra 2d6 poison damage. Only the Remove Curse spell allows you to end attunement to this item.\n\nCorrupting: This item corrupts. See the \"Infernal Item Corruption\" section.",
+    "weaponVariant": {
+      "magicBonus": 2
+    }
   },
   {
     "name": "Subjugating Breastplate of the Tyrant (*)",
@@ -26413,7 +27975,10 @@
     "rarity": "rare",
     "color": "sky",
     "requiresAttunement": true,
-    "description": "Weapon, Rare (Requires Attunement)\n\nWhen you attack a creature with this magic weapon and roll a 20 on the attack roll, that target takes an extra 10 necrotic damage if it isn't a construct or an undead. You also gain 10 temporary hit points.\n\nNote: According to the SRD, it is an extra {@damage 3d6 necrotic damage, although this is incorrect.}"
+    "description": "Weapon, Rare (Requires Attunement)\n\nWhen you attack a creature with this magic weapon and roll a 20 on the attack roll, that target takes an extra 10 necrotic damage if it isn't a construct or an undead. You also gain 10 temporary hit points.\n\nNote: According to the SRD, it is an extra {@damage 3d6 necrotic damage, although this is incorrect.}",
+    "weaponVariant": {
+      "magicBonus": 0
+    }
   },
   {
     "name": "Sword of Life Stealing",
@@ -26433,7 +27998,10 @@
     "rarity": "very rare",
     "color": "purple",
     "requiresAttunement": true,
-    "description": "Weapon, Very Rare (Requires Attunement)\n\nYou gain a {=bonusWeapon} bonus to attack and damage rolls made with this sword. Hit points lost to this weapon's damage can be regained only through a short or long rest, rather than by regeneration, magic, or any other means.\n\nCurse: You're unwilling to part with this weapon while attuned to it. While attuned to this weapon, you also have disadvantage on attack rolls made with weapons other than this one. The vengeful spirit possessing the sword shares its history and lust for vengeance with the wielder. After each successful long rest, you experience nightmares of the spirit's past, culminating in its death. When you wake, you must make a 11 Constitution saving throw. On a failed save, you only gain the benefits of a short rest. Only the Remove Curse spell allows you to end attunement to this item.\n\nCorrupting: This item corrupts. See the \"Infernal Item Corruption\" section."
+    "description": "Weapon, Very Rare (Requires Attunement)\n\nYou gain a {=bonusWeapon} bonus to attack and damage rolls made with this sword. Hit points lost to this weapon's damage can be regained only through a short or long rest, rather than by regeneration, magic, or any other means.\n\nCurse: You're unwilling to part with this weapon while attuned to it. While attuned to this weapon, you also have disadvantage on attack rolls made with weapons other than this one. The vengeful spirit possessing the sword shares its history and lust for vengeance with the wielder. After each successful long rest, you experience nightmares of the spirit's past, culminating in its death. When you wake, you must make a 11 Constitution saving throw. On a failed save, you only gain the benefits of a short rest. Only the Remove Curse spell allows you to end attunement to this item.\n\nCorrupting: This item corrupts. See the \"Infernal Item Corruption\" section.",
+    "weaponVariant": {
+      "magicBonus": 3
+    }
   },
   {
     "name": "Sword of Sharpness",
@@ -26443,7 +28011,10 @@
     "rarity": "very rare",
     "color": "purple",
     "requiresAttunement": true,
-    "description": "Weapon, Very Rare (Requires Attunement)\n\nWhen you attack an object with this magic sword and hit, maximize your weapon damage dice against the target.\n\nWhen you attack a creature with this weapon and roll a 20 on the attack roll, that target takes an extra 14 slashing damage. Then roll another d20. If you roll a 20, you lop off one of the target's limbs, with the effect of such loss determined by the DM. If the creature has no limb to sever, you lop off a portion of its body instead.\n\nNote: According to the SRD, it is an extra {@damage 4d6 slashing damage, although this is incorrect}.\n\nIn addition, you can speak the sword's command to cause the blade to shed bright light in a 10-foot radius and dim light for an additional 10 feet. Speaking the command word again or sheathing the sword puts out the light."
+    "description": "Weapon, Very Rare (Requires Attunement)\n\nWhen you attack an object with this magic sword and hit, maximize your weapon damage dice against the target.\n\nWhen you attack a creature with this weapon and roll a 20 on the attack roll, that target takes an extra 14 slashing damage. Then roll another d20. If you roll a 20, you lop off one of the target's limbs, with the effect of such loss determined by the DM. If the creature has no limb to sever, you lop off a portion of its body instead.\n\nNote: According to the SRD, it is an extra {@damage 4d6 slashing damage, although this is incorrect}.\n\nIn addition, you can speak the sword's command to cause the blade to shed bright light in a 10-foot radius and dim light for an additional 10 feet. Speaking the command word again or sheathing the sword puts out the light.",
+    "weaponVariant": {
+      "magicBonus": 0
+    }
   },
   {
     "name": "Sword of Sharpness",
@@ -26473,7 +28044,10 @@
     "rarity": "legendary",
     "color": "amber",
     "requiresAttunement": true,
-    "description": "Weapon, Legendary (Requires Attunement)\n\nYou gain a {=bonusWeapon} bonus to attack and damage rolls made with this magic sword.\n\nThis sword can tear the fabric of reality, creating a temporary rift between planes. You can use your action to choose a different plane of existence from the one you're on and slice through an unoccupied space within 5 feet of yourself, creating a rift to that other plane. The rift can be up to 10 feet high and 10 feet wide, and it lasts for 1 minute. Once this property is used, it can't be used again until the next dawn.\n\nYou can specify a target destination, such as the City of Brass on the Elemental Plane of Fire or the palace of Dispater on the second layer of the Nine Hells, and the rift opens in or near that destination (DM's discretion). If you are trying to reach the City of Brass, for example, the rift might appear on the Street of Steel, before the Gate of Ashes, or facing the city from across the Sea of Fire, at the DM's discretion.\n\nAnything that enters the rift is instantly transported to the other plane, appearing in the unoccupied space nearest to the rift."
+    "description": "Weapon, Legendary (Requires Attunement)\n\nYou gain a {=bonusWeapon} bonus to attack and damage rolls made with this magic sword.\n\nThis sword can tear the fabric of reality, creating a temporary rift between planes. You can use your action to choose a different plane of existence from the one you're on and slice through an unoccupied space within 5 feet of yourself, creating a rift to that other plane. The rift can be up to 10 feet high and 10 feet wide, and it lasts for 1 minute. Once this property is used, it can't be used again until the next dawn.\n\nYou can specify a target destination, such as the City of Brass on the Elemental Plane of Fire or the palace of Dispater on the second layer of the Nine Hells, and the rift opens in or near that destination (DM's discretion). If you are trying to reach the City of Brass, for example, the rift might appear on the Street of Steel, before the Gate of Ashes, or facing the city from across the Sea of Fire, at the DM's discretion.\n\nAnything that enters the rift is instantly transported to the other plane, appearing in the unoccupied space nearest to the rift.",
+    "weaponVariant": {
+      "magicBonus": 3
+    }
   },
   {
     "name": "Sword of Vengeance",
@@ -26483,7 +28057,10 @@
     "rarity": "uncommon",
     "color": "emerald",
     "requiresAttunement": true,
-    "description": "Weapon, Uncommon (Requires Attunement)\n\nYou gain a +1 bonus to attack and damage rolls made with this magic weapon.\n\nCurse: This sword is cursed and possessed by a vengeful spirit. Becoming attuned to it extends the curse to you. As long as you remain cursed, you are unwilling to part with the sword, keeping it on your person at all times. While attuned to this weapon, you have disadvantage on attack rolls made with weapons other than this one. In addition, while the sword is on your person, you must succeed on a 15 Wisdom saving throw whenever you take damage in combat. On a failed save you must attack the creature that damaged you until you drop to 0 hit points or it does, or until you can't reach the creature to make a melee attack against it. You can break the curse in the usual ways. Alternatively, casting banishment on the sword forces the vengeful spirit to leave it. The sword then becomes a +1 weapon with no other properties."
+    "description": "Weapon, Uncommon (Requires Attunement)\n\nYou gain a +1 bonus to attack and damage rolls made with this magic weapon.\n\nCurse: This sword is cursed and possessed by a vengeful spirit. Becoming attuned to it extends the curse to you. As long as you remain cursed, you are unwilling to part with the sword, keeping it on your person at all times. While attuned to this weapon, you have disadvantage on attack rolls made with weapons other than this one. In addition, while the sword is on your person, you must succeed on a 15 Wisdom saving throw whenever you take damage in combat. On a failed save you must attack the creature that damaged you until you drop to 0 hit points or it does, or until you can't reach the creature to make a melee attack against it. You can break the curse in the usual ways. Alternatively, casting banishment on the sword forces the vengeful spirit to leave it. The sword then becomes a +1 weapon with no other properties.",
+    "weaponVariant": {
+      "magicBonus": 1
+    }
   },
   {
     "name": "Sword of Vengeance",
@@ -26503,7 +28080,10 @@
     "rarity": "rare",
     "color": "sky",
     "requiresAttunement": true,
-    "description": "Weapon, Rare (Requires Attunement)\n\nHit points lost to this weapon's damage can be regained only through a short or long rest, rather than by regeneration, magic, or any other means.\n\nOnce per turn, when you hit a creature with an attack using this magic weapon, you can wound the target. At the start of each of the wounded creature's turns, it takes 1d4 necrotic damage for each time you've wounded it, and it can then make a 15 Constitution saving throw, ending the effect of all such wounds on itself on a success. Alternatively, the wounded creature, or a creature within 5 feet of it, can use an action to make a 15 Wisdom (Medicine) check, ending the effect of such wounds on it on a success."
+    "description": "Weapon, Rare (Requires Attunement)\n\nHit points lost to this weapon's damage can be regained only through a short or long rest, rather than by regeneration, magic, or any other means.\n\nOnce per turn, when you hit a creature with an attack using this magic weapon, you can wound the target. At the start of each of the wounded creature's turns, it takes 1d4 necrotic damage for each time you've wounded it, and it can then make a 15 Constitution saving throw, ending the effect of all such wounds on itself on a success. Alternatively, the wounded creature, or a creature within 5 feet of it, can use an action to make a 15 Wisdom (Medicine) check, ending the effect of such wounds on it on a success.",
+    "weaponVariant": {
+      "magicBonus": 0
+    }
   },
   {
     "name": "Sword of Wounding",
@@ -27472,7 +29052,24 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Trident",
+      "category": "martial",
+      "attackType": "melee",
+      "damage": "1d6",
+      "versatileDamage": "1d8",
+      "damageType": "piercing",
+      "range": {
+        "normal": 20,
+        "long": 60
+      },
+      "properties": [
+        "thrown",
+        "versatile"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Trident",
@@ -27481,7 +29078,24 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Trident",
+      "category": "martial",
+      "attackType": "melee",
+      "damage": "1d8",
+      "versatileDamage": "1d10",
+      "damageType": "piercing",
+      "range": {
+        "normal": 20,
+        "long": 60
+      },
+      "properties": [
+        "thrown",
+        "versatile"
+      ],
+      "mastery": "topple"
+    }
   },
   {
     "name": "Trident of Fish Command",
@@ -27891,7 +29505,10 @@
     "rarity": "unknown (magic)",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Weapon, Unknown (Magic)\n\nYou have a {=bonusWeapon} bonus to attack and damage rolls made with this weapon.\n\nWhen you roll a 20 with this magic weapon, the target takes an extra 7 {=dmgType} damage.\n\nNote: According to the SRD, it is an extra {@damage 2d6 {=dmgType} damage, although this is incorrect.}"
+    "description": "Weapon, Unknown (Magic)\n\nYou have a {=bonusWeapon} bonus to attack and damage rolls made with this weapon.\n\nWhen you roll a 20 with this magic weapon, the target takes an extra 7 {=dmgType} damage.\n\nNote: According to the SRD, it is an extra {@damage 2d6 {=dmgType} damage, although this is incorrect.}",
+    "weaponVariant": {
+      "magicBonus": 1
+    }
   },
   {
     "name": "Vicious Weapon",
@@ -27901,7 +29518,10 @@
     "rarity": "rare",
     "color": "sky",
     "requiresAttunement": false,
-    "description": "Weapon, Rare\n\nWhen you roll a 20 with this magic weapon, the target takes an extra 7 {=dmgType} damage.\n\nNote: According to the SRD, it is an extra {@damage 2d6 {=dmgType} damage, although this is incorrect.}"
+    "description": "Weapon, Rare\n\nWhen you roll a 20 with this magic weapon, the target takes an extra 7 {=dmgType} damage.\n\nNote: According to the SRD, it is an extra {@damage 2d6 {=dmgType} damage, although this is incorrect.}",
+    "weaponVariant": {
+      "magicBonus": 0
+    }
   },
   {
     "name": "Vicious Weapon",
@@ -27979,7 +29599,10 @@
     "rarity": "legendary",
     "color": "amber",
     "requiresAttunement": true,
-    "description": "Weapon, Legendary (Requires Attunement)\n\nYou gain a +3 bonus to attack and damage rolls made with this magic weapon. In addition, the weapon ignores resistance to slashing damage.\n\nWhen you attack a creature that has at least one head with this weapon and roll a 20 on the attack roll, you cut off one of the creature's heads. The creature dies if it can't survive without the lost head. A creature is immune to this effect if it is immune to slashing damage, doesn't have or need a head, has legendary actions, or the DM decides that the creature is too big for its head to be cut off with this weapon. Such a creature instead takes an extra 6d8 slashing damage from the hit."
+    "description": "Weapon, Legendary (Requires Attunement)\n\nYou gain a +3 bonus to attack and damage rolls made with this magic weapon. In addition, the weapon ignores resistance to slashing damage.\n\nWhen you attack a creature that has at least one head with this weapon and roll a 20 on the attack roll, you cut off one of the creature's heads. The creature dies if it can't survive without the lost head. A creature is immune to this effect if it is immune to slashing damage, doesn't have or need a head, has legendary actions, or the DM decides that the creature is too big for its head to be cut off with this weapon. Such a creature instead takes an extra 6d8 slashing damage from the hit.",
+    "weaponVariant": {
+      "magicBonus": 3
+    }
   },
   {
     "name": "Vorpal Sword",
@@ -28067,7 +29690,10 @@
     "rarity": "very rare",
     "color": "purple",
     "requiresAttunement": true,
-    "description": "Weapon, Very Rare (Requires Attunement)\n\nThis weapon is decorated with dragon heads, claws, wings, scales, or Draconic letters. When it steeps in a dragon's hoard, it absorbs the energy of the dragon's breath weapon and deals damage of that type with its special properties.\n\nWhenever you roll a 20 on your attack roll with this weapon, each creature of your choice within 5 feet of the target takes 5 damage of the type dealt by the dragon's breath weapon.\n\nYou gain a {=bonusWeapon} bonus to attack and damage rolls made using the weapon. On a hit, the weapon deals an extra 2d6 damage of the type dealt by the dragon's breath weapon.\n\nAs an action, you can unleash a 30-foot cone of destructive energy from the weapon. Each creature in that area must make a 16 Dexterity saving throw, taking 8d6 damage of the type dealt by the dragon's breath weapon on a failed save, or half as much damage on a successful one. Once this action is used, it can't be used again until the next dawn."
+    "description": "Weapon, Very Rare (Requires Attunement)\n\nThis weapon is decorated with dragon heads, claws, wings, scales, or Draconic letters. When it steeps in a dragon's hoard, it absorbs the energy of the dragon's breath weapon and deals damage of that type with its special properties.\n\nWhenever you roll a 20 on your attack roll with this weapon, each creature of your choice within 5 feet of the target takes 5 damage of the type dealt by the dragon's breath weapon.\n\nYou gain a {=bonusWeapon} bonus to attack and damage rolls made using the weapon. On a hit, the weapon deals an extra 2d6 damage of the type dealt by the dragon's breath weapon.\n\nAs an action, you can unleash a 30-foot cone of destructive energy from the weapon. Each creature in that area must make a 16 Dexterity saving throw, taking 8d6 damage of the type dealt by the dragon's breath weapon on a failed save, or half as much damage on a successful one. Once this action is used, it can't be used again until the next dawn.",
+    "weaponVariant": {
+      "magicBonus": 2
+    }
   },
   {
     "name": "Wakened Scaled Ornament",
@@ -28534,7 +30160,18 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "War Pick",
+      "category": "martial",
+      "attackType": "melee",
+      "damage": "1d8",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": null,
+      "properties": [],
+      "mastery": null
+    }
   },
   {
     "name": "War Pick",
@@ -28543,7 +30180,20 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "War Pick",
+      "category": "martial",
+      "attackType": "melee",
+      "damage": "1d8",
+      "versatileDamage": "1d10",
+      "damageType": "piercing",
+      "range": null,
+      "properties": [
+        "versatile"
+      ],
+      "mastery": "sap"
+    }
   },
   {
     "name": "Wargong",
@@ -28561,7 +30211,20 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Warhammer",
+      "category": "martial",
+      "attackType": "melee",
+      "damage": "1d8",
+      "versatileDamage": "1d10",
+      "damageType": "bludgeoning",
+      "range": null,
+      "properties": [
+        "versatile"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Warhammer",
@@ -28570,7 +30233,20 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Warhammer",
+      "category": "martial",
+      "attackType": "melee",
+      "damage": "1d8",
+      "versatileDamage": "1d10",
+      "damageType": "bludgeoning",
+      "range": null,
+      "properties": [
+        "versatile"
+      ],
+      "mastery": "push"
+    }
   },
   {
     "name": "Warhorse",
@@ -28740,7 +30416,10 @@
     "rarity": "rare",
     "color": "sky",
     "requiresAttunement": false,
-    "description": "Weapon, Rare\n\nWhen you damage a creature with an attack using this magic weapon, the target can't regain hit points until the start of your next turn."
+    "description": "Weapon, Rare\n\nWhen you damage a creature with an attack using this magic weapon, the target can't regain hit points until the start of your next turn.",
+    "weaponVariant": {
+      "magicBonus": 0
+    }
   },
   {
     "name": "Weapon of Throne's Command",
@@ -28760,7 +30439,10 @@
     "rarity": "uncommon",
     "color": "emerald",
     "requiresAttunement": true,
-    "description": "Weapon, Uncommon (Requires Attunement)\n\nThis magic weapon warns you of danger. While the weapon is on your person, you have advantage on initiative rolls. In addition, you and any of your companions within 30 feet of you can't be surprised, except when incapacitated by something other than nonmagical sleep. The weapon magically awakens you and your companions within range if any of you are sleeping naturally when combat begins."
+    "description": "Weapon, Uncommon (Requires Attunement)\n\nThis magic weapon warns you of danger. While the weapon is on your person, you have advantage on initiative rolls. In addition, you and any of your companions within 30 feet of you can't be surprised, except when incapacitated by something other than nonmagical sleep. The weapon magically awakens you and your companions within range if any of you are sleeping naturally when combat begins.",
+    "weaponVariant": {
+      "magicBonus": 0
+    }
   },
   {
     "name": "Weapon of Warning",
@@ -28912,7 +30594,21 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Whip",
+      "category": "martial",
+      "attackType": "melee",
+      "damage": "1d4",
+      "versatileDamage": null,
+      "damageType": "slashing",
+      "range": null,
+      "properties": [
+        "finesse",
+        "reach"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Whip",
@@ -28921,7 +30617,21 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon"
+    "description": "Melee Weapon",
+    "weapon": {
+      "kind": "Whip",
+      "category": "martial",
+      "attackType": "melee",
+      "damage": "1d4",
+      "versatileDamage": null,
+      "damageType": "slashing",
+      "range": null,
+      "properties": [
+        "finesse",
+        "reach"
+      ],
+      "mastery": "slow"
+    }
   },
   {
     "name": "Whisper Jar",
@@ -29255,20 +30965,46 @@
   {
     "name": "Wooden Staff",
     "source": "PHB",
-    "typeLine": "Spellcasting Focus",
+    "typeLine": "Staff",
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Spellcasting Focus"
+    "description": "Staff",
+    "weapon": {
+      "kind": "Wooden Staff",
+      "category": "simple",
+      "attackType": "melee",
+      "damage": "1d6",
+      "versatileDamage": "1d8",
+      "damageType": "bludgeoning",
+      "range": null,
+      "properties": [
+        "versatile"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Wooden Staff",
     "source": "XPHB",
-    "typeLine": "Spellcasting Focus",
+    "typeLine": "Staff",
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Spellcasting Focus"
+    "description": "Staff",
+    "weapon": {
+      "kind": "Wooden Staff",
+      "category": "simple",
+      "attackType": "melee",
+      "damage": "1d6",
+      "versatileDamage": "1d8",
+      "damageType": "bludgeoning",
+      "range": null,
+      "properties": [
+        "versatile"
+      ],
+      "mastery": "topple"
+    }
   },
   {
     "name": "Workshop Wrecker",
@@ -29471,7 +31207,23 @@
     "category": "gear",
     "color": "none",
     "requiresAttunement": false,
-    "description": "Melee Weapon\n\nA yklwa (pronounced YICK-ul-wah) is a simple melee weapon that is the traditional weapon of Chultan warriors. A yklwa consists of a 3-foot wooden shaft with a steel or stone blade up to 18 inches long. Although it has the thrown weapon property, the yklwa is not well balanced for throwing."
+    "description": "Melee Weapon\n\nA yklwa (pronounced YICK-ul-wah) is a simple melee weapon that is the traditional weapon of Chultan warriors. A yklwa consists of a 3-foot wooden shaft with a steel or stone blade up to 18 inches long. Although it has the thrown weapon property, the yklwa is not well balanced for throwing.",
+    "weapon": {
+      "kind": "Yklwa",
+      "category": "simple",
+      "attackType": "melee",
+      "damage": "1d8",
+      "versatileDamage": null,
+      "damageType": "piercing",
+      "range": {
+        "normal": 10,
+        "long": 30
+      },
+      "properties": [
+        "thrown"
+      ],
+      "mastery": null
+    }
   },
   {
     "name": "Ythryn Mythallar",

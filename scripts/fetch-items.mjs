@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { clean5eText, parseEntries } from '../src/utils/textCleaner.js';
+import { parseWeaponFromBase, parseVariantMagicBonus } from '../src/utils/weaponCatalogue.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -173,10 +174,13 @@ async function run() {
       rarity: inh.rarity || v.rarity,
       reqAttune: inh.reqAttune !== undefined ? inh.reqAttune : v.reqAttune,
       entries: inh.entries || v.entries || [],
+      _magicBonus: baseType === 'Weapon' ? parseVariantMagicBonus(v) : undefined,
     };
   });
 
-  const allRaw = [...(baseData.baseitem || []), ...(itemsData.item || []), ...variantItems];
+  // Only base items carry reliable weapon stats; magic items reference a base weapon instead.
+  const baseItems = (baseData.baseitem || []).map((it) => ({ ...it, _isBase: true }));
+  const allRaw = [...baseItems, ...(itemsData.item || []), ...variantItems];
   console.log(`Fetched ${allRaw.length} raw items combined.`);
 
   const seen = new Set();
@@ -211,6 +215,8 @@ async function run() {
       color: mapRarityColor(it.rarity),
       requiresAttunement: Boolean(it.reqAttune),
       description: fullDesc,
+      weapon: it._isBase ? parseWeaponFromBase(it) || undefined : undefined,
+      weaponVariant: it._magicBonus !== undefined ? { magicBonus: it._magicBonus } : undefined,
     });
   }
 
