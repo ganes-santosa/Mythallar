@@ -92,8 +92,20 @@ describe('characterGenerator', () => {
     // 2014: no Origin Feat
     expect(char.sheet.feats).toHaveLength(0);
 
-    // Notes include Military Rank feature
-    expect(char.sheet.featuresNotes).toContain('Military Rank');
+    // Features & Background Feature routing
+    expect(char.sheet.featuresNotes).toBe('');
+    expect(char.sheet.weaponMasteries).toEqual([]);
+    expect(char.sheet.notes).toHaveLength(1);
+    expect(char.sheet.notes[0].title).toBe('Military Rank');
+    expect(char.sheet.notes[0].content).toContain('Soldiers recognize your authority');
+    expect(char.sheet.notes[0].pinned).toBe(false);
+    expect(char.sheet.trackedResources).toEqual([
+      expect.objectContaining({
+        name: 'Fighting Style',
+        tracked: false,
+        note: 'Archery or Defense',
+      }),
+    ]);
   });
 
   it('generates a complete Level 1 Wizard under 2024 rules', () => {
@@ -105,7 +117,10 @@ describe('characterGenerator', () => {
         hitDie: 6,
         hitDieString: 'd6',
         savingThrows: ['int', 'wis'],
-        level1Features: [{ name: 'Spellcasting', description: 'Cast wizard spells' }],
+        level1Features: [
+          { name: 'Arcane Recovery', description: 'Regain spell slots on Short Rest' },
+          { name: 'Spellcasting', description: 'Cast wizard spells' },
+        ],
       },
       selectedSpecies: {
         name: 'Human',
@@ -141,6 +156,21 @@ describe('characterGenerator', () => {
     expect(char.sheet.feats).toHaveLength(1);
     expect(char.sheet.feats[0].name).toBe('Magic Initiate (Wizard)');
     expect(char.sheet.feats[0].isOriginFeat).toBe(true);
+
+    // Features: Spellcasting skipped, Arcane Recovery tracked, featuresNotes empty
+    expect(char.sheet.featuresNotes).toBe('');
+    expect(char.sheet.trackedResources.some((r) => r.name === 'Spellcasting')).toBe(false);
+    expect(char.sheet.trackedResources).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          name: 'Arcane Recovery',
+          tracked: true,
+          max: 1,
+          current: 1,
+          resetOn: 'LR',
+        }),
+      ])
+    );
 
     // Spells
     expect(char.spells).toHaveLength(3);
@@ -353,6 +383,267 @@ describe('characterGenerator', () => {
         'Elvish',
         "Thieves' Cant",
       ]);
+    });
+  });
+
+  describe('smart trait and feature routing', () => {
+    it('routes Aven/Aarakocra Flight trait to vitals.speeds.fly and vitals.speedNotes.fly without adding to features or featuresNotes', () => {
+      const flightDesc =
+        "You have a flying speed of 30 feet. You can't use your flying speed while you wear medium or heavy armor.";
+      const aven = buildLevel1Character({
+        name: 'Aven',
+        ruleset: '2024',
+        selectedClass: { name: 'Ranger', hitDie: 10, level1Features: [] },
+        selectedSpecies: {
+          name: 'Aven',
+          speed: 30,
+          traits: [{ name: 'Flight', description: flightDesc }],
+        },
+      });
+
+      expect(aven.sheet.vitals.speeds).toEqual({ walk: 30, fly: 30 });
+      expect(aven.sheet.vitals.speedNotes).toEqual({ fly: flightDesc });
+      expect(aven.sheet.trackedResources.some((r) => r.name === 'Flight')).toBe(false);
+      expect(aven.sheet.featuresNotes).toBe('');
+
+      const walkEqDesc =
+        'Because of your wings, you have a flying speed equal to your walking speed. You cannot use it in heavy armor.';
+      const aarakocra = buildLevel1Character({
+        name: 'Aarakocra',
+        ruleset: '2024',
+        selectedClass: { name: 'Monk', hitDie: 8, level1Features: [] },
+        selectedSpecies: {
+          name: 'Aarakocra',
+          speed: 35,
+          traits: [{ name: 'Flight', description: walkEqDesc }],
+        },
+      });
+
+      expect(aarakocra.sheet.vitals.speeds).toEqual({ walk: 35, fly: 35 });
+      expect(aarakocra.sheet.vitals.speedNotes).toEqual({ fly: walkEqDesc });
+
+      const swimDesc = 'You have a swimming speed of 30 feet.';
+      const genasi = buildLevel1Character({
+        name: 'Water Genasi',
+        ruleset: '2024',
+        selectedClass: { name: 'Druid', hitDie: 8, level1Features: [] },
+        selectedSpecies: {
+          name: 'Genasi',
+          speed: 30,
+          traits: [{ name: 'Swim', description: swimDesc }],
+        },
+      });
+
+      expect(genasi.sheet.vitals.speeds).toEqual({ walk: 30, swim: 30 });
+      expect(genasi.sheet.vitals.speedNotes).toEqual({ swim: swimDesc });
+
+      const dragonborn = buildLevel1Character({
+        name: 'Dragonborn',
+        ruleset: '2024',
+        selectedClass: { name: 'Paladin', hitDie: 10, level1Features: [] },
+        selectedSpecies: {
+          name: 'Dragonborn',
+          speed: 30,
+          traits: [
+            {
+              name: 'Draconic Flight',
+              description:
+                'When you reach character level 5, you can channel draconic magic to give yourself temporary flight.',
+            },
+          ],
+        },
+      });
+
+      expect(dragonborn.sheet.vitals.speeds).toEqual({ walk: 30 });
+      expect(dragonborn.sheet.vitals.speedNotes).toEqual({});
+      expect(dragonborn.sheet.trackedResources).toEqual([
+        expect.objectContaining({
+          name: 'Draconic Flight',
+          tracked: false,
+        }),
+      ]);
+    });
+
+    it('skips redundant Darkvision and Language traits when already represented on sheet', () => {
+      const char = buildLevel1Character({
+        name: 'Sylas',
+        ruleset: '2014',
+        selectedClass: { name: 'Wizard', hitDie: 6, level1Features: [] },
+        selectedSpecies: {
+          name: 'Elf',
+          speed: 30,
+          darkvision: 60,
+          traits: [
+            { name: 'Darkvision', description: 'You can see in dim light within 60 feet.' },
+            { name: 'Superior Darkvision', description: '120 feet darkvision.' },
+            { name: 'Language', description: 'You speak Common and Elvish.' },
+            { name: 'Extra Language', description: 'You know one extra language.' },
+            { name: 'Fey Ancestry', description: 'Advantage on saving throws against being charmed.' },
+          ],
+        },
+      });
+
+      expect(char.sheet.trackedResources).toEqual([
+        expect.objectContaining({
+          name: 'Fey Ancestry',
+          tracked: false,
+          note: 'Advantage on saving throws against being charmed.',
+        }),
+      ]);
+    });
+
+    it('routes 2014 background feature like Guild Membership into sheet.notes as HTML paragraphs', () => {
+      const char = buildLevel1Character({
+        name: 'Tordek',
+        ruleset: '2014',
+        selectedClass: { name: 'Fighter', hitDie: 10, level1Features: [] },
+        selectedSpecies: { name: 'Human', speed: 30 },
+        selectedBackground: {
+          name: 'Guild Artisan',
+          feature: {
+            name: 'Guild Membership',
+            description:
+              'As an established and respected member of a guild, you can rely on certain benefits.\n\nThe guild offers lodging and food if necessary, and pays for your funeral.',
+          },
+        },
+      });
+
+      expect(char.sheet.featuresNotes).toBe('');
+      expect(char.sheet.notes).toHaveLength(1);
+      expect(char.sheet.notes[0]).toEqual(
+        expect.objectContaining({
+          title: 'Guild Membership',
+          pinned: false,
+        })
+      );
+      expect(char.sheet.notes[0].id).toBeTruthy();
+      expect(char.sheet.notes[0].createdAt).toBeTruthy();
+      expect(char.sheet.notes[0].updatedAt).toBeTruthy();
+      expect(char.sheet.notes[0].content).toContain('<p>As an established and respected member of a guild');
+      expect(char.sheet.notes[0].content).toContain('<p>The guild offers lodging and food if necessary');
+    });
+
+    it('routes level 1 class features to tracked vs untracked features', () => {
+      const barb = buildLevel1Character({
+        name: 'Grog',
+        ruleset: '2024',
+        selectedClass: {
+          name: 'Barbarian',
+          hitDie: 12,
+          level1Features: [
+            { name: 'Rage', description: 'Enter a rage as a bonus action.' },
+            { name: 'Unarmored Defense', description: 'AC = 10 + DEX + CON.' },
+            { name: 'Weapon Mastery', description: 'Use mastery properties of two weapons.' },
+          ],
+        },
+      });
+
+      expect(barb.sheet.trackedResources).toEqual([
+        expect.objectContaining({ name: 'Rage', tracked: true, max: 2, current: 2, resetOn: 'LR' }),
+        expect.objectContaining({ name: 'Unarmored Defense', tracked: false }),
+        expect.objectContaining({ name: 'Weapon Mastery', tracked: false }),
+      ]);
+
+      const bard = buildLevel1Character({
+        name: 'Scanlan',
+        ruleset: '2024',
+        baseScores: { str: 8, dex: 14, con: 12, int: 10, wis: 10, cha: 16 },
+        selectedClass: {
+          name: 'Bard',
+          hitDie: 8,
+          level1Features: [
+            { name: 'Bardic Inspiration', description: 'Inspire allies.' },
+            { name: 'Spellcasting', description: 'Cast bard spells.' },
+          ],
+        },
+      });
+
+      expect(bard.sheet.trackedResources).toEqual([
+        expect.objectContaining({
+          name: 'Bardic Inspiration',
+          tracked: true,
+          max: 3,
+          current: 3,
+          resetOn: 'LR',
+        }),
+      ]);
+
+      const paladin2014 = buildLevel1Character({
+        name: 'Uther',
+        ruleset: '2014',
+        baseScores: { str: 15, dex: 10, con: 14, int: 10, wis: 10, cha: 14 },
+        selectedClass: {
+          name: 'Paladin',
+          hitDie: 10,
+          level1Features: [
+            { name: 'Divine Sense', description: 'Detect celestials, fiends, undead.' },
+            { name: 'Lay on Hands', description: 'Healing pool of 5 HP per level.' },
+          ],
+        },
+      });
+
+      expect(paladin2014.sheet.trackedResources).toEqual([
+        expect.objectContaining({ name: 'Divine Sense', tracked: true, max: 3, current: 3, resetOn: 'LR' }),
+        expect.objectContaining({ name: 'Lay on Hands', tracked: true, max: 5, current: 5, resetOn: 'LR' }),
+      ]);
+
+      const ranger2024 = buildLevel1Character({
+        name: 'Aragorn',
+        ruleset: '2024',
+        selectedClass: {
+          name: 'Ranger',
+          hitDie: 10,
+          level1Features: [{ name: 'Favored Enemy', description: 'Cast Hunters Mark twice without a slot.' }],
+        },
+      });
+      expect(ranger2024.sheet.trackedResources[0]).toEqual(
+        expect.objectContaining({ name: 'Favored Enemy', tracked: true, max: 2, resetOn: 'LR' })
+      );
+
+      const ranger2014 = buildLevel1Character({
+        name: 'Aragorn',
+        ruleset: '2014',
+        selectedClass: {
+          name: 'Ranger',
+          hitDie: 10,
+          level1Features: [{ name: 'Favored Enemy', description: 'Study a type of favored enemy.' }],
+        },
+      });
+      expect(ranger2014.sheet.trackedResources[0]).toEqual(
+        expect.objectContaining({ name: 'Favored Enemy', tracked: false })
+      );
+
+      const fighter = buildLevel1Character({
+        name: 'Laezel',
+        ruleset: '2024',
+        selectedClass: {
+          name: 'Fighter',
+          hitDie: 10,
+          level1Features: [{ name: 'Second Wind', description: 'Regain HP as a bonus action.' }],
+        },
+        selectedSpecies: {
+          name: 'Half-Orc',
+          speed: 30,
+          traits: [
+            {
+              name: 'Relentless Endurance',
+              description: "When you are reduced to 0 HP, drop to 1 HP instead. Once you use this trait, you can't do so again until you finish a long rest.",
+            },
+            {
+              name: 'Hidden Step',
+              description: "Turn invisible. Once you use this trait, you can't use it again until you finish a short or long rest.",
+            },
+          ],
+        },
+      });
+
+      expect(fighter.sheet.trackedResources).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ name: 'Relentless Endurance', tracked: true, max: 1, current: 1, resetOn: 'LR' }),
+          expect.objectContaining({ name: 'Hidden Step', tracked: true, max: 1, current: 1, resetOn: 'SR' }),
+          expect.objectContaining({ name: 'Second Wind', tracked: true, max: 2, current: 2, resetOn: 'LR' }),
+        ])
+      );
     });
   });
 });

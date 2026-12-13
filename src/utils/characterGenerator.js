@@ -13,6 +13,7 @@ import {
   getFeatStatChoiceConfig,
   statChoiceToModifiers,
   getActiveSpeciesTraits,
+  traitGrantsFeat,
 } from './featsCatalogue';
 import { getLanguageGrants } from './languageRules';
 
@@ -191,21 +192,64 @@ export function buildLevel1Character({
     items = basicPack;
   }
 
-  // 8. Class & Racial Features Notes
-  const featureList = [];
+  // 8. Smart Feature, Speed & Background Trait Routing
+  const speeds = { walk: speed };
+  const speedNotes = {};
+
   for (const t of getActiveSpeciesTraits(selectedSpecies, selectedSubrace)) {
-    featureList.push(`• ${t.name}: ${t.description}`);
-  }
-  if (selectedClass?.level1Features) {
-    for (const f of selectedClass.level1Features) {
-      featureList.push(`• ${f.name} (Lvl 1 ${className}): ${f.description}`);
+    if (selectedSpeciesFeat && traitGrantsFeat(t)) continue;
+    if (isRedundantSpeciesTrait(t, darkvision)) continue;
+
+    const speedTrait = extractSpeedTrait(t, speed);
+    if (speedTrait) {
+      speeds[speedTrait.key] = speedTrait.distance;
+      if (speedTrait.note) {
+        speedNotes[speedTrait.key] = speedTrait.note;
+      }
+      continue;
     }
-  }
-  if (ruleset === '2014' && selectedBackground?.feature) {
-    featureList.push(`• Background Feature - ${selectedBackground.feature.name}: ${selectedBackground.feature.description}`);
+
+    const tracking = classifyFeatureTracking(t, { className, ruleset, modifiers });
+    trackedResources.push({
+      id: `res_${Date.now()}_${Math.random().toString(36).slice(2, 6)}_${trackedResources.length}`,
+      name: String(t.name).trim(),
+      ...(tracking.tracked
+        ? {
+            tracked: true,
+            max: tracking.max,
+            current: tracking.max,
+            resetOn: tracking.resetOn || 'LR',
+          }
+        : { tracked: false }),
+      note: String(t.description || '').trim(),
+      color: 'none',
+    });
   }
 
-  const featuresNotes = featureList.join('\n\n');
+  if (Array.isArray(selectedClass?.level1Features)) {
+    for (const f of selectedClass.level1Features) {
+      const featureName = String(f?.name || '').trim();
+      if (!featureName || /^(?:spellcasting|pact magic)$/i.test(featureName)) continue;
+
+      const tracking = classifyFeatureTracking(f, { className, ruleset, modifiers });
+      trackedResources.push({
+        id: `res_${Date.now()}_${Math.random().toString(36).slice(2, 6)}_${trackedResources.length}`,
+        name: featureName,
+        ...(tracking.tracked
+          ? {
+              tracked: true,
+              max: tracking.max,
+              current: tracking.max,
+              resetOn: tracking.resetOn || 'LR',
+            }
+          : { tracked: false }),
+        note: String(f.description || '').trim(),
+        color: 'none',
+      });
+    }
+  }
+
+  const featuresNotes = '';
 
   // 9. Spells (cantrips & 1st level spells)
   const formattedSpells = (selectedSpells || []).map((s) => ({
@@ -217,8 +261,12 @@ export function buildLevel1Character({
   // Full casters get 2 slots at level 1; Warlock gets 1; non-casters get 0
   const slotsUsed = {};
 
-  // 11. Notes
+  // 11. Notes (2014 background features become dedicated Notes entries)
   const notes = [];
+  if (ruleset === '2014' && selectedBackground?.feature) {
+    const bgNote = buildBackgroundFeatureNote(selectedBackground.feature);
+    if (bgNote) notes.push(bgNote);
+  }
 
   return {
     id: `char_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
@@ -254,7 +302,8 @@ export function buildLevel1Character({
         hpTemp: 0,
         ac: 10 + (modifiers.dex || 0),
         speed,
-        speeds: { walk: speed },
+        speeds,
+        speedNotes,
         hitDice: {
           current: 1,
           max: 1,
@@ -312,10 +361,154 @@ export function buildLevel1Character({
       trackedResources,
       featuresNotes,
       feats,
+      weaponMasteries: [],
       currency: { cp: 0, sp: 0, ep: 0, gp: startingGold, pp: 0 },
       items,
       notes,
     },
+  };
+}
+
+const LEVEL_GATED_TRAIT_RE = /(?:reach|starting at)\s+(?:character\s+)?\d+(?:st|nd|rd|th)?\s+level/i;
+
+function extractSpeedTrait(trait, walkSpeed = 30) {
+  const name = String(trait?.name || '').trim();
+  const desc = String(trait?.description || '').trim();
+  if (!name || !desc) return null;
+  if (LEVEL_GATED_TRAIT_RE.test(desc)) return null;
+  if (/^(?:variant feature|animal enhancement|ancestral legacy)\b/i.test(name)) return null;
+
+  let key = null;
+  const descSpeedMatch = desc.match(
+    /(?:you\s+(?:also\s+)?(?:have|gain))\s+a\s+(flying|swimming|climbing|burrowing)\s+speed/i
+  );
+  if (descSpeedMatch) {
+    const kind = descSpeedMatch[1].toLowerCase();
+    key =
+      kind === 'flying'
+        ? 'fly'
+        : kind === 'swimming'
+        ? 'swim'
+        : kind === 'climbing'
+        ? 'climb'
+        : 'burrow';
+  } else if (/^(?:flight|winged)$/i.test(name)) {
+    key = 'fly';
+  } else if (/^swim(?:\s+speed)?$/i.test(name)) {
+    key = 'swim';
+  } else if (/^(?:climbing|agile climber|spider climb)$/i.test(name)) {
+    key = 'climb';
+  } else if (/^burrow(?:\s+speed)?$/i.test(name)) {
+    key = 'burrow';
+  }
+
+  if (!key) return null;
+
+  let distance = null;
+  if (/\bequal\s+to\s+(?:your\s+)?walking\s+speed\b/i.test(desc)) {
+    distance = Number(walkSpeed) || 30;
+  } else {
+    const feetMatch =
+      desc.match(/(?:flying|swimming|climbing|burrowing)\s+speed\s+of\s+(\d+)\s*(?:feet|ft\.?)\b/i) ||
+      desc.match(/\b(\d+)\s*(?:feet|ft\.?)\b/i);
+    if (feetMatch) {
+      distance = parseInt(feetMatch[1], 10);
+    }
+  }
+
+  if (!distance || distance <= 0) return null;
+
+  return {
+    key,
+    distance,
+    note: desc,
+  };
+}
+
+function isRedundantSpeciesTrait(trait, darkvision = 0) {
+  const name = String(trait?.name || '').trim();
+  if (!name) return true;
+  if (/^(?:superior\s+)?darkvision$/i.test(name)) {
+    return Number(darkvision) > 0;
+  }
+  if (/^(?:extra\s+)?languages?$/i.test(name)) {
+    return true;
+  }
+  return false;
+}
+
+function classifyFeatureTracking(feature, { ruleset, modifiers } = {}) {
+  const name = String(feature?.name || '').trim().toLowerCase();
+  const desc = String(feature?.description || '').trim();
+
+  switch (name) {
+    case 'rage':
+    case 'second wind':
+    case 'innate sorcery':
+      return { tracked: true, max: 2, resetOn: 'LR' };
+    case 'bardic inspiration':
+      return { tracked: true, max: Math.max(1, modifiers?.cha ?? 0), resetOn: 'LR' };
+    case 'lay on hands':
+      return { tracked: true, max: 5, resetOn: 'LR' };
+    case 'arcane recovery':
+      return { tracked: true, max: 1, resetOn: 'LR' };
+    case 'favored enemy':
+      return ruleset === '2024'
+        ? { tracked: true, max: 2, resetOn: 'LR' }
+        : { tracked: false };
+    case 'divine sense':
+      return ruleset === '2014'
+        ? { tracked: true, max: Math.max(1, 1 + (modifiers?.cha ?? 0)), resetOn: 'LR' }
+        : { tracked: false };
+    default:
+      break;
+  }
+
+  if (
+    desc &&
+    !/^(?:when you reach|starting at)\s+(?:character\s+)?\d+(?:st|nd|rd|th)?\s+level/i.test(desc)
+  ) {
+    const isPbUses = /\bnumber of times equal to your proficiency/i.test(desc);
+    const restMatch = desc.match(
+      /(?:\buntil you (?:finish|complete) a|\bwhen you finish a|\bonce (?:per|each))\s+(short(?:\s+or\s+long)?|long)\s+rest/i
+    );
+    if (restMatch) {
+      const resetOn = /\bshort\b/i.test(restMatch[1]) ? 'SR' : 'LR';
+      return { tracked: true, max: isPbUses ? 2 : 1, resetOn };
+    }
+  }
+
+  return { tracked: false };
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function buildBackgroundFeatureNote(feature) {
+  if (!feature || !feature.name) return null;
+  const now = new Date().toISOString();
+  const paragraphs = String(feature.description || '')
+    .trim()
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const content = paragraphs
+    .map((p) => `<p>${escapeHtml(p).replace(/\n/g, '<br>')}</p>`)
+    .join('');
+
+  return {
+    id: `note_bg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    title: String(feature.name).trim(),
+    content,
+    createdAt: now,
+    updatedAt: now,
+    pinned: false,
   };
 }
 

@@ -950,11 +950,13 @@ describe('CharacterBuilderModal', () => {
 
     // Background Origin Feat (Lucky) + Species Starting Feat (Alert)
     expect(created.sheet.feats.map((f) => f.name)).toEqual(['Lucky', 'Alert']);
-    // Lucky is tracked, so trackedResources has Lucky linked to the Lucky feat
-    expect(created.sheet.trackedResources).toHaveLength(1);
-    expect(created.sheet.trackedResources[0].name).toBe('Lucky');
-    expect(created.sheet.trackedResources[0].max).toBe(3);
-    expect(created.sheet.trackedResources[0].linkedFeatId).toBe(created.sheet.feats[0].id);
+    // Lucky is tracked and linked to the Lucky feat (alongside routed species/class features)
+    const linkedResources = created.sheet.trackedResources.filter((r) => r.linkedFeatId);
+    expect(linkedResources).toHaveLength(1);
+    expect(linkedResources[0].name).toBe('Lucky');
+    expect(linkedResources[0].max).toBe(3);
+    expect(linkedResources[0].linkedFeatId).toBe(created.sheet.feats[0].id);
+    expect(created.sheet.trackedResources.map((r) => r.name)).toEqual(['Lucky', 'Skills', 'Second Wind']);
   });
 
   it('2024: lets user pick 2 Standard Languages from Origin and saves them to sheet.proficiencies.languages', async () => {
