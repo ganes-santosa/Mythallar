@@ -183,9 +183,16 @@ export const OPTIONAL_SPEED_TYPES = [
 ];
 
 /**
+ * Returns true if a resource/feature entry tracks countable uses (legacy items without `tracked` default to true).
+ */
+export function isResourceTracked(res) {
+  return res?.tracked !== false;
+}
+
+/**
  * Resets tracked resources that recharge on the given restType ('SR' or 'LR').
  * Long Rest ('LR') also resets Short Rest ('SR') resources per 5e rules.
- * Dawn and Manual resources are left untouched.
+ * Dawn, Manual, and untracked (passive) features are left untouched.
  */
 export function recoverResourcesOnRest(trackedResources, restType) {
   if (!Array.isArray(trackedResources)) return [];
@@ -195,7 +202,9 @@ export function recoverResourcesOnRest(trackedResources, restType) {
     return false;
   };
   return trackedResources.map((res) =>
-    shouldReset(res?.resetOn) ? { ...res, current: res.max ?? 0 } : res
+    isResourceTracked(res) && shouldReset(res?.resetOn)
+      ? { ...res, current: res.max ?? 0 }
+      : res
   );
 }
 

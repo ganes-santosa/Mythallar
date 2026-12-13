@@ -41,11 +41,58 @@ describe('storage', () => {
     expect(char.sheet.senses.darkvision).toBe(0);
     expect(char.sheet.senses.bonuses).toEqual({});
     expect(char.sheet.vitals.speed).toBe(30);
+    expect(char.sheet.vitals.speedNotes).toEqual({});
     expect(char.sheet.vitals.deathSaves).toEqual({ successes: 0, failures: 0 });
     expect(char.sheet.vitals.hpMaxBuff).toBe(0);
     expect(char.sheet.proficiencies.languages).toEqual(['Common']);
     expect(char.sheet.identity.race).toBe('');
+    expect(char.sheet.weaponMasteries).toEqual([]);
     expect(char.sheet.notes).toEqual([]);
+  });
+
+  it('normalizes missing weaponMasteries and vitals.speedNotes while preserving existing values on load', () => {
+    const profileMissing = {
+      id: 'char_old',
+      name: 'Old Hero',
+      className: 'Fighter',
+      level: 2,
+      sheet: {
+        vitals: { hpCurrent: 18, hpMax: 18 },
+      },
+    };
+    const profileWithData = {
+      id: 'char_modern',
+      name: 'Modern Hero',
+      className: 'Rogue',
+      level: 3,
+      sheet: {
+        vitals: {
+          hpCurrent: 21,
+          hpMax: 21,
+          speeds: { walk: 30, fly: 30 },
+          speedNotes: { fly: 'Cannot wear heavy armor.' },
+        },
+        weaponMasteries: [
+          { id: 'wm_1', name: 'Nick', weapons: 'Scimitar', note: 'Light property attack', color: 'amber' },
+        ],
+      },
+    };
+
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      profiles: [profileMissing, profileWithData],
+      activeId: 'char_modern',
+    }));
+
+    const loaded = loadCharacterProfiles();
+    expect(loaded.profiles[0].sheet.weaponMasteries).toEqual([]);
+    expect(loaded.profiles[0].sheet.vitals.speedNotes).toEqual({});
+
+    expect(loaded.profiles[1].sheet.weaponMasteries).toEqual([
+      { id: 'wm_1', name: 'Nick', weapons: 'Scimitar', note: 'Light property attack', color: 'amber' },
+    ]);
+    expect(loaded.profiles[1].sheet.vitals.speedNotes).toEqual({
+      fly: 'Cannot wear heavy armor.',
+    });
   });
 
   it('populates default sheet data when loading legacy profiles lacking sheet property', () => {

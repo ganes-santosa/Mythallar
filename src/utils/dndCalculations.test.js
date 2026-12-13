@@ -14,6 +14,7 @@ import {
   calculateSpellDC,
   calculateSpellAttack,
   OPTIONAL_SPEED_TYPES,
+  isResourceTracked,
   recoverResourcesOnRest,
 } from './dndCalculations';
 
@@ -178,5 +179,30 @@ describe('dndCalculations', () => {
 
     expect(recoverResourcesOnRest(undefined, 'LR')).toEqual([]);
     expect(recoverResourcesOnRest(null, 'SR')).toEqual([]);
+  });
+
+  it('identifies tracked vs untracked features and skips untracked entries during rest recovery', () => {
+    expect(isResourceTracked({ name: 'Rage' })).toBe(true);
+    expect(isResourceTracked({ name: 'Rage', tracked: true })).toBe(true);
+    expect(isResourceTracked({ name: 'Sneak Attack', tracked: false })).toBe(false);
+
+    const resources = [
+      { id: 't1', name: 'Second Wind', current: 0, max: 2, resetOn: 'SR' },
+      { id: 't2', name: 'Rage', tracked: true, current: 1, max: 2, resetOn: 'LR' },
+      { id: 'u1', name: 'Sneak Attack', tracked: false, current: 0, max: 1, resetOn: 'LR' },
+      { id: 'u2', name: 'Fighting Style', tracked: false, current: 0, max: 1, resetOn: 'SR' },
+    ];
+
+    const afterSR = recoverResourcesOnRest(resources, 'SR');
+    expect(afterSR[0].current).toBe(2);
+    expect(afterSR[1].current).toBe(1);
+    expect(afterSR[2]).toEqual({ id: 'u1', name: 'Sneak Attack', tracked: false, current: 0, max: 1, resetOn: 'LR' });
+    expect(afterSR[3]).toEqual({ id: 'u2', name: 'Fighting Style', tracked: false, current: 0, max: 1, resetOn: 'SR' });
+
+    const afterLR = recoverResourcesOnRest(resources, 'LR');
+    expect(afterLR[0].current).toBe(2);
+    expect(afterLR[1].current).toBe(2);
+    expect(afterLR[2]).toEqual({ id: 'u1', name: 'Sneak Attack', tracked: false, current: 0, max: 1, resetOn: 'LR' });
+    expect(afterLR[3]).toEqual({ id: 'u2', name: 'Fighting Style', tracked: false, current: 0, max: 1, resetOn: 'SR' });
   });
 });

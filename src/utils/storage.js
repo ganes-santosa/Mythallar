@@ -1,4 +1,5 @@
 import { getClassHitDie } from './dndCalculations';
+import { normalizeWeaponMasteries } from './weaponMasteries';
 
 export const STORAGE_KEY = 'dnd_spellbook_data';
 export const HOMEBREW_SPELLS_KEY = 'dnd_homebrew_spells';
@@ -283,6 +284,7 @@ export function createDefaultSheet(className = 'Wizard') {
       spellDcBonus: 0,
       speed: 30,
       speeds: { walk: 30 },
+      speedNotes: {},
       initiativeOverride: null,
       initiativeBonus: 0,
       hitDice: {
@@ -349,6 +351,7 @@ export function createDefaultSheet(className = 'Wizard') {
     trackedResources: [],
     featuresNotes: '',
     feats: [],
+    weaponMasteries: [],
     currency: { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 },
     items: [],
     maxAttunement: 3,
@@ -408,7 +411,13 @@ export function loadCharacterProfiles() {
         sheet: {
           ...defaultSheet,
           ...p.sheet,
-          vitals: { ...defaultSheet.vitals, ...(p.sheet.vitals || {}) },
+          vitals: {
+            ...defaultSheet.vitals,
+            ...(p.sheet.vitals || {}),
+            speedNotes: (p.sheet.vitals?.speedNotes && typeof p.sheet.vitals.speedNotes === 'object' && !Array.isArray(p.sheet.vitals.speedNotes))
+              ? { ...p.sheet.vitals.speedNotes }
+              : {},
+          },
           abilities: {
             ...defaultSheet.abilities,
             ...(p.sheet.abilities || {}),
@@ -423,6 +432,7 @@ export function loadCharacterProfiles() {
             bonuses: { ...defaultSheet.senses.bonuses, ...(p.sheet.senses?.bonuses || {}) },
           },
           proficiencies: { ...defaultSheet.proficiencies, ...(p.sheet.proficiencies || {}) },
+          weaponMasteries: normalizeWeaponMasteries(p.sheet.weaponMasteries),
           currency: { ...defaultSheet.currency, ...(p.sheet.currency || {}) },
           identity: { ...defaultSheet.identity, ...(p.sheet.identity || {}) },
         },
