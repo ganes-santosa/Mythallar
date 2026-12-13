@@ -13,6 +13,7 @@ import {
   recoverHitDiceOnLongRest,
 } from './utils/storage';
 import { getEffectiveMaxSlots, isWizardCharacter } from './utils/spellSlots';
+import { recoverResourcesOnRest } from './utils/dndCalculations';
 import { exportCharacterJSON, validateAndImportCharacterJSON } from './utils/fileExport';
 import { useSpellFilter } from './hooks/useSpellFilter';
 import { getSupabase, signInWithGoogle, signOut } from './utils/supabase';
@@ -1351,25 +1352,29 @@ export default function App() {
     if (!activeCharacter) return;
 
     let updatedSheet = activeCharacter.sheet;
-    if (activeCharacter.sheet?.vitals) {
-      const vitals = activeCharacter.sheet.vitals;
-      const baseMax = Number.isFinite(vitals.hpMax) ? vitals.hpMax : 10;
-      const hpMaxBuff = Number.isFinite(vitals.hpMaxBuff) ? vitals.hpMaxBuff : 0;
-      const effectiveMax = Math.max(1, baseMax + hpMaxBuff);
+    if (activeCharacter.sheet) {
+      const nextSheet = { ...activeCharacter.sheet };
+      if (activeCharacter.sheet.vitals) {
+        const vitals = activeCharacter.sheet.vitals;
+        const baseMax = Number.isFinite(vitals.hpMax) ? vitals.hpMax : 10;
+        const hpMaxBuff = Number.isFinite(vitals.hpMaxBuff) ? vitals.hpMaxBuff : 0;
+        const effectiveMax = Math.max(1, baseMax + hpMaxBuff);
 
-      const normHitDice = normalizeHitDice(vitals, activeCharacter);
-      const recoveredHitDice = recoverHitDiceOnLongRest(normHitDice, activeCharacter.level || 1);
+        const normHitDice = normalizeHitDice(vitals, activeCharacter);
+        const recoveredHitDice = recoverHitDiceOnLongRest(normHitDice, activeCharacter.level || 1);
 
-      updatedSheet = {
-        ...activeCharacter.sheet,
-        vitals: {
+        nextSheet.vitals = {
           ...vitals,
           hpCurrent: effectiveMax,
           hpTemp: 0,
           deathSaves: { successes: 0, failures: 0 },
           hitDice: recoveredHitDice,
-        },
-      };
+        };
+      }
+      if (Array.isArray(activeCharacter.sheet.trackedResources)) {
+        nextSheet.trackedResources = recoverResourcesOnRest(activeCharacter.sheet.trackedResources, 'LR');
+      }
+      updatedSheet = nextSheet;
     }
 
     updateActiveCharacter({
@@ -1449,6 +1454,9 @@ export default function App() {
         sheet: {
           ...activeCharacter.sheet,
           vitals: nextVitals,
+          ...(Array.isArray(activeCharacter.sheet?.trackedResources)
+            ? { trackedResources: recoverResourcesOnRest(activeCharacter.sheet.trackedResources, 'SR') }
+            : {}),
         },
       });
 

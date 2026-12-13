@@ -645,6 +645,50 @@ describe('App End-to-End Integration', () => {
     expect(hpInput.value).toBe('10');
   });
 
+  it('resets Short Rest resources on Short Rest and both SR and LR resources on Long Rest without resetting Dawn or Manual', async () => {
+    const seeded = createDefaultProfile('Mordenkainen', 'Wizard');
+    seeded.sheet.trackedResources = [
+      { id: 'res_sr', name: 'Action Surge', current: 0, max: 1, resetOn: 'SR' },
+      { id: 'res_lr', name: 'Lucky', current: 1, max: 3, resetOn: 'LR' },
+      { id: 'res_dawn', name: 'Staff of Power', current: 4, max: 20, resetOn: 'Dawn' },
+      { id: 'res_manual', name: 'Custom Counter', current: 0, max: 2, resetOn: 'Manual' },
+    ];
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ profiles: [seeded], activeId: seeded.id })
+    );
+
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getByText('Fireball')).toBeInTheDocument();
+    });
+
+    // Perform Short Rest
+    fireEvent.click(screen.getByRole('button', { name: 'Short Rest' }));
+    fireEvent.click(screen.getByRole('button', { name: /Finish Short Rest/i }));
+
+    let saved = JSON.parse(localStorage.getItem(STORAGE_KEY)).profiles[0];
+    expect(saved.sheet.trackedResources.find((r) => r.id === 'res_sr').current).toBe(1);
+    expect(saved.sheet.trackedResources.find((r) => r.id === 'res_lr').current).toBe(1);
+    expect(saved.sheet.trackedResources.find((r) => r.id === 'res_dawn').current).toBe(4);
+    expect(saved.sheet.trackedResources.find((r) => r.id === 'res_manual').current).toBe(0);
+
+    // Spend the SR resource again, then perform Long Rest
+    fireEvent.click(screen.getByRole('button', { name: /Character Sheet/i }));
+    fireEvent.click(screen.getByLabelText('Decrement Action Surge'));
+    saved = JSON.parse(localStorage.getItem(STORAGE_KEY)).profiles[0];
+    expect(saved.sheet.trackedResources.find((r) => r.id === 'res_sr').current).toBe(0);
+
+    fireEvent.click(screen.getByRole('button', { name: /Long Rest/i }));
+    fireEvent.click(screen.getByLabelText(/Confirm Long Rest/i));
+
+    saved = JSON.parse(localStorage.getItem(STORAGE_KEY)).profiles[0];
+    expect(saved.sheet.trackedResources.find((r) => r.id === 'res_sr').current).toBe(1);
+    expect(saved.sheet.trackedResources.find((r) => r.id === 'res_lr').current).toBe(3);
+    expect(saved.sheet.trackedResources.find((r) => r.id === 'res_dawn').current).toBe(4);
+    expect(saved.sheet.trackedResources.find((r) => r.id === 'res_manual').current).toBe(0);
+  });
+
   it('renders AuthStatus in branding header and morphs view switcher and AuthStatus on desktop hover', async () => {
     // Mock matchMedia for (hover: hover)
     window.matchMedia = vi.fn().mockImplementation((query) => ({

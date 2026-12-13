@@ -14,6 +14,7 @@ import {
   calculateSpellDC,
   calculateSpellAttack,
   OPTIONAL_SPEED_TYPES,
+  recoverResourcesOnRest,
 } from './dndCalculations';
 
 describe('dndCalculations', () => {
@@ -159,5 +160,23 @@ describe('dndCalculations', () => {
     expect(resultStringDie.roll).toBe(10);
     expect(resultStringDie.conMod).toBe(0);
     expect(resultStringDie.total).toBe(10);
+  });
+
+  it('resets tracked resources matching Short Rest or Long Rest while preserving Dawn and Manual', () => {
+    const resources = [
+      { id: 'r1', name: 'Action Surge', current: 0, max: 1, resetOn: 'SR' },
+      { id: 'r2', name: 'Lucky', current: 1, max: 3, resetOn: 'LR' },
+      { id: 'r3', name: 'Staff of Power', current: 4, max: 20, resetOn: 'Dawn' },
+      { id: 'r4', name: 'Inspiration', current: 0, max: 1, resetOn: 'Manual' },
+    ];
+
+    const afterSR = recoverResourcesOnRest(resources, 'SR');
+    expect(afterSR.map((r) => r.current)).toEqual([1, 1, 4, 0]);
+
+    const afterLR = recoverResourcesOnRest(resources, 'LR');
+    expect(afterLR.map((r) => r.current)).toEqual([1, 3, 4, 0]);
+
+    expect(recoverResourcesOnRest(undefined, 'LR')).toEqual([]);
+    expect(recoverResourcesOnRest(null, 'SR')).toEqual([]);
   });
 });

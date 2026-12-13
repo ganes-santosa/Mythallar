@@ -182,4 +182,21 @@ export const OPTIONAL_SPEED_TYPES = [
   { key: 'burrow', label: 'Burrow' },
 ];
 
+/**
+ * Resets tracked resources that recharge on the given restType ('SR' or 'LR').
+ * Long Rest ('LR') also resets Short Rest ('SR') resources per 5e rules.
+ * Dawn and Manual resources are left untouched.
+ */
+export function recoverResourcesOnRest(trackedResources, restType) {
+  if (!Array.isArray(trackedResources)) return [];
+  const shouldReset = (resetOn) => {
+    if (restType === 'SR') return resetOn === 'SR';
+    if (restType === 'LR') return resetOn === 'LR' || resetOn === 'SR';
+    return false;
+  };
+  return trackedResources.map((res) =>
+    shouldReset(res?.resetOn) ? { ...res, current: res.max ?? 0 } : res
+  );
+}
+
 
