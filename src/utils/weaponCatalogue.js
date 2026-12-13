@@ -77,6 +77,47 @@ export function parseWeaponFromBase(raw) {
 }
 
 /**
+ * Parses a named magic weapon (e.g. Sword of Answering) into weapon stats.
+ * Its own fields win; missing ones come from the base weapon its `baseItem` names.
+ * Legacy items without mastery borrow it from the 2024 base weapon.
+ */
+export function parseNamedMagicWeapon(raw, baseItems = []) {
+  if (!raw || typeof raw !== 'object' || raw._isBase) return null;
+  // Generic variants (`+1 Weapon`) have neither and stay `weaponVariant` entries.
+  if (!raw.baseItem && !raw.weaponCategory) return null;
+  // A magic staff can be wielded as a quarterstaff.
+  const baseRef = raw.baseItem || (raw.staff ? 'quarterstaff|xphb' : '');
+  const [baseName = '', baseSource = ''] = String(baseRef)
+    .split('|')
+    .map((part) => part.trim().toLowerCase());
+  const sameName = baseName
+    ? (Array.isArray(baseItems) ? baseItems : []).filter((b) => String(b?.name || '').toLowerCase() === baseName)
+    : [];
+  const base = sameName.find((b) => String(b.source || '').toLowerCase() === baseSource) || sameName[0] || null;
+
+  const parsed = parseWeaponFromBase({ ...(base || {}), ...raw });
+  if (!parsed) return null;
+
+  if (!parsed.mastery) {
+    for (const candidate of sameName) {
+      const mastery = parseWeaponFromBase(candidate)?.mastery;
+      if (mastery) {
+        parsed.mastery = mastery;
+        break;
+      }
+    }
+  }
+
+  const baseItem = base?.name || null;
+  return {
+    ...parsed,
+    kind: baseItem || raw.name,
+    baseItem,
+    magicBonus: Math.max(0, Math.min(3, parseVariantMagicBonus(raw))),
+  };
+}
+
+/**
  * Reads the attack and damage bonus of a 5etools magic weapon variant.
  */
 export function parseVariantMagicBonus(rawVariant) {

@@ -45,7 +45,11 @@ export default function useItemFormState({ items = [], onUpdateItems, isOpen = f
   }, [isOpen, editingItemId]);
 
   const suggestions = useMemo(() => matchItemSuggestions(name, catalogueItems, 8), [name, catalogueItems]);
-  const weaponCatalogue = useMemo(() => catalogueItems.filter((entry) => entry?.weapon), [catalogueItems]);
+  // Base weapons only; named magic weapons carry `magicBonus` and are picked by name instead.
+  const weaponCatalogue = useMemo(
+    () => catalogueItems.filter((entry) => entry?.weapon && entry.weapon.magicBonus === undefined),
+    [catalogueItems]
+  );
 
   const colorDropdownRef = useClickOutside(isColorMenuOpen, () => setIsColorMenuOpen(false));
 
@@ -112,7 +116,7 @@ export default function useItemFormState({ items = [], onUpdateItems, isOpen = f
       setNote(suggested.description);
     }
     if (suggested.weapon) {
-      setWeapon(normalizeWeaponBlock({ ...suggested.weapon, baseItem: suggested.name }));
+      setWeapon(normalizeWeaponBlock({ ...suggested.weapon, baseItem: suggested.weapon.baseItem || suggested.name }));
       setEquipped(true);
       setVariantName(null);
       setWeaponBaseError(false);

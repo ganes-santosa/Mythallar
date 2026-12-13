@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   parseWeaponFromBase,
+  parseNamedMagicWeapon,
   parseVariantMagicBonus,
   singularizeWeaponName,
   findBaseWeapon,
@@ -13,6 +14,70 @@ const LONGSWORD = { name: 'Longsword', source: 'XPHB', type: 'M|XPHB', weaponCat
 const LONGBOW = { name: 'Longbow', source: 'XPHB', type: 'R|XPHB', weaponCategory: 'martial', property: ['A|XPHB', 'H|XPHB', '2H|XPHB'], mastery: ['Slow|XPHB'], range: '150/600', dmg1: '1d8', dmgType: 'P', weapon: true };
 const NET_2014 = { name: 'Net', source: 'PHB', type: 'R', weaponCategory: 'martial', property: ['S', 'T'], range: '5/15', weapon: true };
 const DAGGER = { name: 'Dagger', source: 'XPHB', type: 'M|XPHB', weaponCategory: 'simple', property: ['F|XPHB', 'L|XPHB', 'T|XPHB'], mastery: ['Nick|XPHB'], range: '20/60', dmg1: '1d4', dmgType: 'P', weapon: true };
+
+describe('parseNamedMagicWeapon', () => {
+  const GREATSWORD_PHB = { name: 'Greatsword', source: 'PHB', type: 'M', weaponCategory: 'martial', property: ['H', '2H'], dmg1: '2d6', dmgType: 'S', weapon: true };
+  const GREATSWORD_XPHB = { ...GREATSWORD_PHB, source: 'XPHB', type: 'M|XPHB', property: ['H|XPHB', '2H|XPHB'], mastery: ['Graze|XPHB'] };
+  const BASES = [LONGSWORD, GREATSWORD_PHB, GREATSWORD_XPHB, { name: 'Breastplate', source: 'XPHB', type: 'MA|XPHB', armor: true }];
+
+  it('takes stats, base weapon and bonus from a named magic weapon', () => {
+    const swordOfAnswering = { name: 'Sword of Answering', source: 'XDMG', baseItem: 'longsword|xphb', type: 'M|XPHB', weaponCategory: 'martial', property: ['V|XPHB'], mastery: ['Sap|XPHB'], dmg1: '1d8', dmgType: 'S', dmg2: '1d10', bonusWeapon: '+3' };
+    expect(parseNamedMagicWeapon(swordOfAnswering, BASES)).toEqual({
+      kind: 'Longsword',
+      baseItem: 'Longsword',
+      category: 'martial',
+      attackType: 'melee',
+      damage: '1d8',
+      versatileDamage: '1d10',
+      damageType: 'slashing',
+      range: null,
+      properties: ['versatile'],
+      mastery: 'sap',
+      magicBonus: 3,
+    });
+  });
+
+  it('borrows mastery from the 2024 base weapon for legacy items', () => {
+    const blackrazor = { name: 'Blackrazor', source: 'DMG', baseItem: 'greatsword|phb', type: 'M', weaponCategory: 'martial', property: ['H', '2H'], dmg1: '2d6', dmgType: 'S', bonusWeapon: '+3' };
+    expect(parseNamedMagicWeapon(blackrazor, BASES)).toMatchObject({
+      kind: 'Greatsword',
+      baseItem: 'Greatsword',
+      damage: '2d6',
+      properties: ['heavy', 'two-handed'],
+      mastery: 'graze',
+      magicBonus: 3,
+    });
+  });
+
+  it('defaults the bonus to 0 and fills missing stats from the base weapon', () => {
+    const plain = { name: 'Flame Tongue Longsword', source: 'X', baseItem: 'longsword|xphb', type: 'M|XPHB' };
+    expect(parseNamedMagicWeapon(plain, BASES)).toMatchObject({ baseItem: 'Longsword', damage: '1d8', mastery: 'sap', magicBonus: 0 });
+  });
+
+  it('treats magic staves without a base item as quarterstaffs', () => {
+    const quarterstaff = { name: 'Quarterstaff', source: 'XPHB', type: 'M|XPHB', weaponCategory: 'simple', property: ['V|XPHB'], mastery: ['Topple|XPHB'], dmg1: '1d6', dmg2: '1d8', dmgType: 'B', weapon: true };
+    const blackstaff = { name: 'Blackstaff', source: 'WDH', weaponCategory: 'simple', property: ['V'], dmg1: '1d6', dmgType: 'B', dmg2: '1d8', bonusWeapon: '+2', staff: true };
+    expect(parseNamedMagicWeapon(blackstaff, [...BASES, quarterstaff])).toMatchObject({
+      kind: 'Quarterstaff',
+      baseItem: 'Quarterstaff',
+      mastery: 'topple',
+      magicBonus: 2,
+    });
+  });
+
+  it('keeps one-off weapons as their own kind', () => {
+    const ironBall = { name: 'Iron Ball', source: 'X', type: 'R', weaponCategory: 'simple', property: ['T'], dmg1: '1d4', dmgType: 'B' };
+    expect(parseNamedMagicWeapon(ironBall, BASES)).toMatchObject({ kind: 'Iron Ball', baseItem: null, magicBonus: 0 });
+  });
+
+  it('returns null for base items, armor and non-weapons', () => {
+    expect(parseNamedMagicWeapon({ ...LONGSWORD, _isBase: true }, BASES)).toBeNull();
+    expect(parseNamedMagicWeapon({ name: 'Adamantine Breastplate', baseItem: 'breastplate|xphb', type: 'MA|XPHB' }, BASES)).toBeNull();
+    expect(parseNamedMagicWeapon({ name: 'Bag of Holding', type: 'W' }, BASES)).toBeNull();
+    // Generic variants (`+1 Weapon`) only carry a weapon flag; they keep `weaponVariant` instead.
+    expect(parseNamedMagicWeapon({ name: '+1 Weapon', type: 'Weapon', weapon: true, _magicBonus: 1 }, BASES)).toBeNull();
+  });
+});
 
 describe('parseWeaponFromBase', () => {
   it('parses a finesse melee weapon', () => {

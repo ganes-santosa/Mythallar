@@ -26,6 +26,17 @@ const CATALOGUE = [
     weapon: { kind: 'Longsword', category: 'martial', attackType: 'melee', damage: '1d8', versatileDamage: '1d10', damageType: 'slashing', range: null, properties: ['versatile'], mastery: 'sap' },
   },
   {
+    name: 'Sword of Answering',
+    source: 'XDMG',
+    typeLine: 'Melee Weapon, Legendary (Requires Attunement)',
+    category: 'magic',
+    rarity: 'legendary',
+    color: 'amber',
+    requiresAttunement: true,
+    description: 'Melee Weapon, Legendary (Requires Attunement)',
+    weapon: { kind: 'Longsword', baseItem: 'Longsword', magicBonus: 3, category: 'martial', attackType: 'melee', damage: '1d8', versatileDamage: '1d10', damageType: 'slashing', range: null, properties: ['versatile'], mastery: 'sap' },
+  },
+  {
     name: '+1 Weapon',
     source: 'XDMG',
     typeLine: 'Weapon, Uncommon',
@@ -82,6 +93,28 @@ describe('Item form weapon section', () => {
     const saved = handleUpdate.mock.calls[0][0][0];
     expect(saved).toMatchObject({ name: 'Rapier', equipped: true });
     expect(saved.weapon).toMatchObject({ baseItem: 'Rapier', kind: 'Rapier', damage: '1d8', mastery: 'vex', properties: ['finesse'] });
+  });
+
+  it('autofills a named magic weapon with its base weapon and bonus', async () => {
+    const handleUpdate = vi.fn();
+    render(<ItemsCard items={[]} onUpdateItems={handleUpdate} />);
+    const nameInput = await openAddFormAndPick('Sword of Answering', 'Swor');
+
+    expect(nameInput).toHaveValue('Sword of Answering');
+    expect(screen.getByTestId('weapon-summary')).toHaveTextContent('Martial Melee · +3 · 1d8 / 1d10 Slashing');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save Item' }));
+    const saved = handleUpdate.mock.calls[0][0][0];
+    expect(saved.name).toBe('Sword of Answering');
+    expect(saved.weapon).toMatchObject({ baseItem: 'Longsword', kind: 'Longsword', magicBonus: 3, mastery: 'sap' });
+  });
+
+  it('offers only plain weapons as base weapons', async () => {
+    render(<ItemsCard items={[]} onUpdateItems={vi.fn()} />);
+    await openAddFormAndPick('+1 Weapon', '+1 W');
+    fireEvent.change(screen.getByLabelText('Base Weapon'), { target: { value: 'Swor' } });
+    const fields = screen.getByTestId('weapon-fields');
+    expect(within(fields).queryByText('Sword of Answering', { selector: 'div' })).not.toBeInTheDocument();
   });
 
   it('reveals the full fields with Customize and shows conditional fields', async () => {

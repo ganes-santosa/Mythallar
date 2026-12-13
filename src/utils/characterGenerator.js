@@ -203,7 +203,7 @@ export function buildLevel1Character({
       ...item,
       // `8 Javelins` keeps its plural name; a single weapon takes the catalogue's name.
       name: item.quantity === 1 ? match.name : item.name,
-      weapon: normalizeWeaponBlock({ ...match.weapon, baseItem: match.name }),
+      weapon: normalizeWeaponBlock({ ...match.weapon, baseItem: match.weapon.baseItem || match.name }),
       equipped: true,
     };
   });
