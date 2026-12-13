@@ -73,21 +73,45 @@ describe('ProficienciesCard', () => {
     expect(chip.className).toContain('bg-dnd-panel/70');
   });
 
-  it('suggests weapon groups while typing and adds the picked one', () => {
+  it('fills the field from a clicked suggestion without adding it', () => {
     const handleUpdate = vi.fn();
     render(<ProficienciesCard proficiencies={mockProficiencies} isEditing={true} onUpdateProficiencies={handleUpdate} />);
     fireEvent.click(screen.getByLabelText('Add weapons proficiency'));
-    fireEvent.change(screen.getByPlaceholderText('e.g. Simple Weapons'), { target: { value: 'mart' } });
+    const input = screen.getByPlaceholderText('e.g. Simple Weapons');
+    fireEvent.change(input, { target: { value: 'mart' } });
 
     const listbox = screen.getByRole('listbox');
     expect(within(listbox).getByText('Martial Weapons')).toBeInTheDocument();
     expect(within(listbox).getByText('Martial Weapons with the Finesse or Light Property')).toBeInTheDocument();
 
     fireEvent.mouseDown(within(listbox).getByText('Martial Weapons'));
+    expect(handleUpdate).not.toHaveBeenCalled();
+    expect(input.value).toBe('Martial Weapons');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
     expect(handleUpdate).toHaveBeenCalledWith(expect.objectContaining({
       weapons: ['Simple Weapons', 'Martial Weapons'],
     }));
-    expect(screen.getByPlaceholderText('e.g. Simple Weapons').value).toBe('');
+    expect(input.value).toBe('');
+  });
+
+  it('fills the field from a highlighted suggestion on Enter, then adds on the next Enter', () => {
+    const handleUpdate = vi.fn();
+    render(<ProficienciesCard proficiencies={mockProficiencies} isEditing={true} onUpdateProficiencies={handleUpdate} />);
+    fireEvent.click(screen.getByLabelText('Add weapons proficiency'));
+    const input = screen.getByPlaceholderText('e.g. Simple Weapons');
+    fireEvent.change(input, { target: { value: 'mart' } });
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    expect(handleUpdate).not.toHaveBeenCalled();
+    expect(input.value).toBe('Martial Weapons');
+
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(handleUpdate).toHaveBeenCalledWith(expect.objectContaining({
+      weapons: ['Simple Weapons', 'Martial Weapons'],
+    }));
   });
 
   it('does not suggest entries the character already has', () => {

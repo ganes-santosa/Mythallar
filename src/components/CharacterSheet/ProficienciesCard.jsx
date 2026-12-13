@@ -106,7 +106,7 @@ function ProficiencyCategoryCard({
               value={newVal}
               onChange={(e) => setNewVal(e.target.value)}
               suggestions={matches}
-              onSelectSuggestion={(suggestion) => addValue(suggestion.name)}
+              onSelectSuggestion={(suggestion) => setNewVal(suggestion.name)}
               onEnter={addValue}
               onEscape={close}
               autoFocus

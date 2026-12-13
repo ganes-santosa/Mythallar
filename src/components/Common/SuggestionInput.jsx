@@ -20,8 +20,8 @@ export default function SuggestionInput({
   disabled = false,
   autoFocus = false,
   inputRef: externalInputRef,
-  // Optional: with onEnter, Enter picks the highlighted suggestion or hands the
-  // typed text to onEnter, and the input keeps focus for the next entry.
+  // Optional: with onEnter, Enter on a highlighted suggestion selects it (fills the
+  // field); otherwise Enter hands the typed text to onEnter. The input keeps focus.
   onEnter,
   onEscape,
 }) {
