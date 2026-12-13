@@ -1,6 +1,6 @@
 import React from 'react';
 import { Sword, BowArrow } from 'lucide-react';
-import { describeWeapon, getMasteryLabel } from '../../utils/weaponAttacks';
+import { getWeaponTags, getMasteryLabel } from '../../utils/weaponAttacks';
 
 /**
  * Icon for a weapon: a bow for ranged weapons, a sword for melee ones.
@@ -37,10 +37,23 @@ export function WeaponEquipButton({ item, onToggleEquip }) {
 }
 
 /**
- * One-line weapon stats for a detail card (the card header already carries the weapon icon).
+ * Weapon stats as tag chips under a detail card's header; the mastery chip's tooltip holds its rules.
  */
 export function WeaponStatsLine({ weapon }) {
-  return <p className="text-[11px] text-slate-300">{describeWeapon(weapon)}</p>;
+  return (
+    <div className="flex flex-wrap gap-1">
+      {getWeaponTags(weapon).map((tag) => (
+        <span
+          key={tag.label}
+          data-testid="weapon-tag"
+          title={tag.title}
+          className={`px-1.5 py-0.5 rounded bg-white/10 text-[10px] font-medium text-slate-200 ${tag.title ? 'cursor-help' : ''}`}
+        >
+          {tag.label}
+        </span>
+      ))}
+    </div>
+  );
 }
 
 /**

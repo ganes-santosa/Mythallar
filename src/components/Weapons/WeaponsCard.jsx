@@ -252,8 +252,6 @@ function WeaponDetailPanel({ viewingItem, isEditing, editFormProps, onClose, onS
 
   if (!shouldRender || !item?.weapon) return null;
 
-  const rule = item.weapon.mastery ? findStandardMastery(item.weapon.mastery) : null;
-
   return (
     <ItemDetailViewer
       viewingItem={item}
@@ -266,11 +264,6 @@ function WeaponDetailPanel({ viewingItem, isEditing, editFormProps, onClose, onS
       extraActions={<WeaponEquipButton item={item} onToggleEquip={onToggleEquip} />}
     >
       <WeaponStatsLine weapon={item.weapon} />
-      {rule && (
-        <p className="mt-1 text-[11px] text-slate-400 leading-relaxed">
-          <span className="font-semibold text-slate-300">{`${rule.name}:`}</span> {rule.description}
-        </p>
-      )}
     </ItemDetailViewer>
   );
 }

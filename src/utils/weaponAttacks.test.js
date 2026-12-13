@@ -10,7 +10,7 @@ import {
   getMasteryMax,
   canMasterWeapons,
   isKindMastered,
-  describeWeapon,
+  getWeaponTags,
 } from './weaponAttacks';
 
 const RAPIER = { kind: 'Rapier', category: 'martial', attackType: 'melee', damage: '1d8', versatileDamage: '', damageType: 'piercing', range: null, properties: ['finesse'], mastery: 'vex', magicBonus: 0, ability: 'auto', proficient: 'auto', miscToHit: 0, miscDamage: 0, save: null };
@@ -142,17 +142,23 @@ describe('computeUnarmedStrike', () => {
   });
 });
 
-describe('describeWeapon', () => {
-  it('summarizes a catalogue weapon in one line', () => {
-    expect(describeWeapon(RAPIER)).toBe('Martial Melee · 1d8 Piercing · Finesse · Mastery: Vex');
+describe('getWeaponTags', () => {
+  const labels = (weapon) => getWeaponTags(weapon).map((t) => t.label);
+
+  it('lists a catalogue weapon as tags, one per property', () => {
+    expect(labels(RAPIER)).toEqual(['Martial Melee', '1d8 Piercing', 'Finesse', 'Mastery: Vex']);
+    expect(labels(SHORTBOW)).toEqual(['Simple Ranged', '1d6 Piercing', 'Range 80/320', 'Ammunition', 'Two-Handed', 'Mastery: Vex']);
   });
-  it('includes versatile damage, range, magic bonus and save', () => {
-    expect(describeWeapon({ ...LONGSWORD, magicBonus: 1 })).toBe('Martial Melee · +1 · 1d8 / 1d10 Slashing · Versatile · Mastery: Sap');
-    expect(describeWeapon(SHORTBOW)).toBe('Simple Ranged · 1d6 Piercing · Range 80/320 · Ammunition, Two-Handed · Mastery: Vex');
-    expect(describeWeapon({ ...SHORTBOW, damage: '', mastery: null, properties: [], save: { ability: 'dex' } })).toBe('Simple Ranged · Range 80/320 · DEX Save');
+  it('includes versatile damage, magic bonus and save', () => {
+    expect(labels({ ...LONGSWORD, magicBonus: 1 })).toEqual(['Martial Melee', '+1', '1d8 / 1d10 Slashing', 'Versatile', 'Mastery: Sap']);
+    expect(labels({ ...SHORTBOW, damage: '', mastery: null, properties: [], save: { ability: 'dex' } })).toEqual(['Simple Ranged', 'Range 80/320', 'DEX Save']);
   });
-  it('returns an empty string without a weapon', () => {
-    expect(describeWeapon(null)).toBe('');
+  it('puts the mastery rules text on the mastery tag', () => {
+    const mastery = getWeaponTags(RAPIER).find((t) => t.label === 'Mastery: Vex');
+    expect(mastery.title).toMatch(/^Vex: If you hit/);
+  });
+  it('returns no tags without a weapon', () => {
+    expect(getWeaponTags(null)).toEqual([]);
   });
 });
 

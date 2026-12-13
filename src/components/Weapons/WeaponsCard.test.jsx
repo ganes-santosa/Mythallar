@@ -283,8 +283,10 @@ describe('WeaponsCard', () => {
     renderCard();
     fireEvent.click(screen.getByRole('button', { name: 'View Rapier' }));
     const card = screen.getByTestId('item-viewer-card');
-    expect(within(card).getByText(/Martial Melee · 1d8 Piercing/)).toBeInTheDocument();
-    expect(within(card).getByText('Vex:')).toBeInTheDocument();
+    expect(within(card).getByText('Martial Melee')).toBeInTheDocument();
+    expect(within(card).getByText('1d8 Piercing')).toBeInTheDocument();
+    // Mastery rules live in the mastery chip's tooltip
+    expect(within(card).getByText('Mastery: Vex')).toHaveAttribute('title', expect.stringContaining('Advantage'));
     expect(within(card).getByText('A slender blade.')).toBeInTheDocument();
     expect(within(card).getByRole('button', { name: 'Unequip Rapier' })).toBeInTheDocument();
   });

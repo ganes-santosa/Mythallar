@@ -136,32 +136,40 @@ export const getDamageTypeLabel = (id) => DAMAGE_TYPES.find((d) => d.id === id)?
 export const getMasteryLabel = (id) => findStandardMastery(id)?.name || titleCase(id);
 
 /**
- * One-line weapon summary, e.g. `Martial Melee · 1d8 Piercing · Finesse · Mastery: Vex`.
+ * Weapon stats as tag chips: `{ label, title? }`, e.g. `Martial Melee`, `1d8 Piercing`, `Finesse`, `Mastery: Vex`.
+ * The mastery tag's title carries the mastery rules text.
  */
-export function describeWeapon(weapon) {
-  if (!weapon || typeof weapon !== 'object') return '';
-  const parts = [`${titleCase(weapon.category || 'simple')} ${weapon.attackType === 'ranged' ? 'Ranged' : 'Melee'}`];
+export function getWeaponTags(weapon) {
+  if (!weapon || typeof weapon !== 'object') return [];
+  const tags = [{ label: `${titleCase(weapon.category || 'simple')} ${weapon.attackType === 'ranged' ? 'Ranged' : 'Melee'}` }];
 
   const magicBonus = Number(weapon.magicBonus) || 0;
-  if (magicBonus > 0) parts.push(`+${magicBonus}`);
+  if (magicBonus > 0) tags.push({ label: `+${magicBonus}` });
 
   if (weapon.damage) {
     const dice = weapon.versatileDamage ? `${weapon.damage} / ${weapon.versatileDamage}` : weapon.damage;
-    parts.push(weapon.damageType ? `${dice} ${getDamageTypeLabel(weapon.damageType)}` : dice);
+    tags.push({ label: weapon.damageType ? `${dice} ${getDamageTypeLabel(weapon.damageType)}` : dice });
   }
 
   const usesRange = weapon.attackType === 'ranged' || hasProperty(weapon, 'thrown');
   if (usesRange && weapon.range && Number(weapon.range.normal) > 0) {
-    parts.push(`Range ${weapon.range.normal}${Number(weapon.range.long) > 0 ? `/${weapon.range.long}` : ''}`);
+    tags.push({ label: `Range ${weapon.range.normal}${Number(weapon.range.long) > 0 ? `/${weapon.range.long}` : ''}` });
   }
 
-  const properties = Array.isArray(weapon.properties) ? weapon.properties : [];
-  if (properties.length > 0) parts.push(properties.map(getPropertyLabel).join(', '));
+  for (const id of Array.isArray(weapon.properties) ? weapon.properties : []) {
+    tags.push({ label: getPropertyLabel(id) });
+  }
 
-  if (weapon.save?.ability) parts.push(`${weapon.save.ability.toUpperCase()} Save`);
-  if (weapon.mastery) parts.push(`Mastery: ${getMasteryLabel(weapon.mastery)}`);
+  if (weapon.save?.ability) tags.push({ label: `${weapon.save.ability.toUpperCase()} Save` });
+  if (weapon.mastery) {
+    const rule = findStandardMastery(weapon.mastery);
+    tags.push({
+      label: `Mastery: ${getMasteryLabel(weapon.mastery)}`,
+      title: rule ? `${rule.name}: ${rule.description}` : undefined,
+    });
+  }
 
-  return parts.join(' · ');
+  return tags;
 }
 
 /**

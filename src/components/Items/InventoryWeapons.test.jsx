@@ -52,7 +52,16 @@ describe('Inventory weapon display', () => {
 
     fireEvent.click(screen.getByTestId('item-chip-w2'));
     const card = screen.getByTestId('item-viewer-card');
-    expect(within(card).getByTestId('item-viewer-extra')).toHaveTextContent('Simple Melee · +2 · 1d6 / 1d8 Bludgeoning · Versatile · Mastery: Topple');
+    // Stats are tag chips that sit with the header, without a divider above them
+    const extra = within(card).getByTestId('item-viewer-extra');
+    expect(extra).not.toHaveClass('border-t');
+    expect(within(extra).getAllByTestId('weapon-tag').map((t) => t.textContent)).toEqual([
+      'Simple Melee',
+      '+2',
+      '1d6 / 1d8 Bludgeoning',
+      'Versatile',
+      'Mastery: Topple',
+    ]);
 
     fireEvent.click(within(card).getByRole('button', { name: 'Equip Staff of Power' }));
     const updated = handleUpdate.mock.calls[0][0];

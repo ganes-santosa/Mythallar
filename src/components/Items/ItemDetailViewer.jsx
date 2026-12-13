@@ -153,7 +153,7 @@ export default function ItemDetailViewer({
           </div>
 
           {children && (
-            <div data-testid="item-viewer-extra" className="pt-2 mt-2 border-t border-white/5 shrink-0">
+            <div data-testid="item-viewer-extra" className="mt-2 shrink-0">
               {children}
             </div>
           )}
