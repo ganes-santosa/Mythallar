@@ -957,7 +957,9 @@ describe('CharacterBuilderModal', () => {
     expect(featInput).toBeInTheDocument();
 
     const listbox = screen.getByRole('listbox', { name: /Feat options/i });
-    expect(listbox).toHaveClass('absolute', 'z-50', 'overflow-y-auto', 'custom-scroll');
+    expect(listbox).toHaveClass('z-[60]', 'overflow-y-auto', 'custom-scroll', 'shadow-2xl');
+    expect(listbox).toHaveAttribute('data-floating-layer');
+    expect(listbox.style.position).toBe('fixed');
 
     // All A-Z feats appear immediately without typing
     const options = screen.getAllByRole('option');

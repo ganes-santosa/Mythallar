@@ -892,9 +892,12 @@ describe('ResourcesCard', () => {
     expect(screen.getByRole('button', { name: 'Select amber' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Select rose' })).toBeInTheDocument();
 
-    // Verify right-0 alignment class on dropdown menu
+    // The menu floats above the panel, right-aligned to the color button
     const menu = screen.getByRole('button', { name: 'Select none' }).parentElement;
-    expect(menu.className).toContain('right-0');
+    expect(menu).toHaveAttribute('data-floating-layer');
+    expect(menu.style.position).toBe('fixed');
+    expect(menu.style.right).not.toBe('');
+    expect(menu).toHaveClass('shadow-2xl', 'bg-dnd-card');
   });
 
   it('displays "Drag items to reorder" hint only when isEditing is true with resources', () => {

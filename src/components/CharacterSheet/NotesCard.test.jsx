@@ -44,6 +44,21 @@ describe('NotesCard', () => {
     { id: 'n2', title: 'NPCs', content: 'Elminster at Shadowdale', updatedAt: '2026-11-04T11:00:00.000Z', pinned: false },
   ];
 
+  it('floats the Sort By menu above the panel and closes it on an outside click', () => {
+    const { container } = render(<NotesCard notes={mockNotes} onUpdateNotes={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Sort By' }));
+    const option = screen.getByRole('button', { name: 'Sort by Date' });
+    expect(container.contains(option)).toBe(false);
+    expect(option.closest('[data-floating-layer]')).toHaveClass('shadow-2xl', 'bg-dnd-card');
+
+    // Clicking inside the menu does not dismiss it
+    fireEvent.mouseDown(option);
+    expect(screen.getByRole('button', { name: 'Sort by Date' })).toBeInTheDocument();
+
+    fireEvent.mouseDown(document.body);
+    expect(screen.queryByRole('button', { name: 'Sort by Date' })).not.toBeInTheDocument();
+  });
+
   it('renders notes list view on initial load and opens note editor when selecting a note', () => {
     render(<NotesCard notes={mockNotes} onUpdateNotes={() => {}} />);
 

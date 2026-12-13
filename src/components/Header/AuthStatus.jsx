@@ -1,5 +1,7 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Cloud, CloudOff, RefreshCw, LogIn, LogOut, ChevronDown, User } from 'lucide-react';
+import useClickOutside from '../../hooks/useClickOutside';
+import FloatingLayer, { DROPDOWN_SURFACE_CLASS } from '../Common/FloatingLayer';
 
 export default function AuthStatus({
   user,
@@ -11,17 +13,7 @@ export default function AuthStatus({
   className = '',
 }) {
   const [isOpen, setIsOpen] = useState(false);
-  const dropdownRef = useRef(null);
-
-  useEffect(() => {
-    function handleClickOutside(event) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setIsOpen(false);
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+  const dropdownRef = useClickOutside(isOpen, () => setIsOpen(false));
 
   if (!user) {
     return (
@@ -84,8 +76,13 @@ export default function AuthStatus({
         </span>
       </button>
 
-      {isOpen && (
-        <div className="absolute right-0 top-8 z-50 w-52 rounded-lg bg-dnd-card ring-1 ring-white/10 shadow-xl py-1.5 px-1 text-xs text-slate-200 animate-in fade-in">
+      <FloatingLayer
+        anchorRef={dropdownRef}
+        open={isOpen}
+        align="right"
+        gap={6}
+        className={`w-52 ${DROPDOWN_SURFACE_CLASS} py-1.5 px-1 text-xs text-slate-200 animate-in fade-in`}
+      >
           <div className="px-2 py-1 border-b border-white/5 mb-1">
             <p className="text-[11px] text-slate-400 truncate">Signed in as</p>
             <p className="font-semibold text-slate-100 truncate">{user.email}</p>
@@ -116,8 +113,7 @@ export default function AuthStatus({
             <LogOut size={12} className="mr-2" />
             Sign Out
           </button>
-        </div>
-      )}
+      </FloatingLayer>
     </div>
   );
 }

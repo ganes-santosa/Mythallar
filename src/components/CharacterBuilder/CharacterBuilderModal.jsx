@@ -44,6 +44,7 @@ import { buildLevel1Character } from '../../utils/characterGenerator';
 import { loadItemsCatalogue } from '../../utils/itemsCatalogue';
 import { formatModifier, SKILLS_DEFINITION } from '../../utils/dndCalculations';
 import SmoothSize from '../Common/SmoothSize';
+import FloatingLayer, { DROPDOWN_LIST_CLASS, DROPDOWN_MAX_HEIGHT } from '../Common/FloatingLayer';
 import SlotNumber from '../Common/SlotNumber';
 import {
   getWealthDice2014,
@@ -1374,7 +1375,7 @@ export default function CharacterBuilderModal({
                   : 'grid-rows-[0fr] opacity-0 pointer-events-none'
               }`}
             >
-              <div className={isSpeciesFeatOpen ? 'overflow-visible' : 'overflow-hidden'}>
+              <div className="overflow-hidden">
                 {displayedSpecies && (
                   <SmoothSize
                     watchKey={[displayedSpecies.id, selectedSubrace?.id, ruleset, selectedSpeciesFeat]}
@@ -1484,12 +1485,15 @@ export default function CharacterBuilderModal({
                                   </div>
                                 )}
 
-                                {isSpeciesFeatOpen && (
-                                  <ul
-                                    role="listbox"
-                                    aria-label="Feat options"
-                                    className="absolute left-0 right-0 top-full mt-1 z-50 max-h-[244px] overflow-y-auto rounded-lg bg-dnd-card shadow-2xl divide-y divide-white/5 py-1 text-xs custom-scroll"
-                                  >
+                                <FloatingLayer
+                                  as="ul"
+                                  anchorRef={speciesFeatDropdownRef}
+                                  open={isSpeciesFeatOpen}
+                                  maxHeight={DROPDOWN_MAX_HEIGHT}
+                                  role="listbox"
+                                  aria-label="Feat options"
+                                  className={DROPDOWN_LIST_CLASS}
+                                >
                                     {speciesFeatOptions.length > 0 ? (
                                       speciesFeatOptions.map((item) => {
                                         const isSelected =
@@ -1539,8 +1543,7 @@ export default function CharacterBuilderModal({
                                         No matching feats found
                                       </li>
                                     )}
-                                  </ul>
-                                )}
+                                </FloatingLayer>
                               </div>
                             )}
                             {isFeatTrait && selectedSpeciesFeatEntry?.description && (

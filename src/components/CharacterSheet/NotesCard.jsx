@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import useTwoClickConfirm from '../../hooks/useTwoClickConfirm';
 import useClickOutside from '../../hooks/useClickOutside';
+import FloatingLayer, { DROPDOWN_SURFACE_CLASS } from '../Common/FloatingLayer';
 import {
   sanitizeRichNoteHtml,
   extractPlainTextFromHtml,
@@ -101,13 +102,11 @@ export default function NotesCard({
   const [sortBy, setSortBy] = useState('recent'); // 'recent' | 'date' | 'alpha'
   const [sortDir, setSortDir] = useState('desc'); // 'desc' | 'asc'
   const [isSortMenuOpen, setIsSortMenuOpen] = useState(false);
-  const sortMenuRef = useRef(null);
-  useClickOutside(sortMenuRef, () => setIsSortMenuOpen(false), isSortMenuOpen);
+  const sortMenuRef = useClickOutside(isSortMenuOpen, () => setIsSortMenuOpen(false));
 
   const [activeTextSize, setActiveTextSize] = useState('body');
   const [isTextSizeMenuOpen, setIsTextSizeMenuOpen] = useState(false);
-  const textSizeMenuRef = useRef(null);
-  useClickOutside(textSizeMenuRef, () => setIsTextSizeMenuOpen(false), isTextSizeMenuOpen);
+  const textSizeMenuRef = useClickOutside(isTextSizeMenuOpen, () => setIsTextSizeMenuOpen(false));
 
   // Prune any legacy empty clutter notes from storage on load
   useEffect(() => {
@@ -753,8 +752,13 @@ export default function NotesCard({
                 <ChevronDown size={10} className={`text-slate-400 transition-transform ${isSortMenuOpen ? 'rotate-180' : ''}`} />
               </button>
 
-              {isSortMenuOpen && (
-                <div className="absolute right-0 top-full mt-1.5 py-1 rounded-lg bg-dnd-card shadow-lg z-30 min-w-[120px]">
+              <FloatingLayer
+                anchorRef={sortMenuRef}
+                open={isSortMenuOpen}
+                align="right"
+                gap={6}
+                className={`py-1 ${DROPDOWN_SURFACE_CLASS} min-w-[120px]`}
+              >
                   {SORT_MODES.map((mode) => {
                     const isSelected = sortBy === mode.id;
                     return (
@@ -773,8 +777,7 @@ export default function NotesCard({
                       </button>
                     );
                   })}
-                </div>
-              )}
+              </FloatingLayer>
             </div>
 
             <button
@@ -934,8 +937,13 @@ export default function NotesCard({
                   <ChevronDown size={10} className={`text-slate-400 transition-transform ${isTextSizeMenuOpen ? 'rotate-180' : ''}`} />
                 </button>
 
-                {isTextSizeMenuOpen && (
-                  <div className="absolute left-0 top-full mt-1.5 py-1 rounded-lg bg-dnd-card shadow-lg z-30 min-w-[125px]">
+                <FloatingLayer
+                  anchorRef={textSizeMenuRef}
+                  open={isTextSizeMenuOpen}
+                  align="left"
+                  gap={6}
+                  className={`py-1 ${DROPDOWN_SURFACE_CLASS} min-w-[125px]`}
+                >
                     {TEXT_SIZES.map((size) => {
                       const isSelected = activeTextSize === size.id;
                       return (
@@ -956,8 +964,7 @@ export default function NotesCard({
                         </button>
                       );
                     })}
-                  </div>
-                )}
+                </FloatingLayer>
               </div>
 
               {/* Vertical Divider */}

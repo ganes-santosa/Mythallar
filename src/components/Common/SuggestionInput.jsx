@@ -1,9 +1,6 @@
-import React, { useState, useLayoutEffect, useRef } from 'react';
-import { createPortal } from 'react-dom';
+import React, { useState, useRef } from 'react';
 import useClickOutside from '../../hooks/useClickOutside';
-
-const LIST_MAX_HEIGHT = 244; // matches max-h-[244px], the Character Builder dropdowns
-const LIST_GAP = 4;
+import FloatingLayer, { DROPDOWN_LIST_CLASS, DROPDOWN_MAX_HEIGHT } from './FloatingLayer';
 
 /**
  * Typeahead suggestions dropdown for text input.
@@ -40,34 +37,6 @@ export default function SuggestionInput({
   });
 
   const hasSuggestions = isOpen && suggestions && suggestions.length > 0;
-
-  // The list is portaled to <body> with fixed positioning so accordion and card
-  // overflow can't clip it. It follows the input on scroll and resize, and opens
-  // upward when there isn't room below.
-  const [position, setPosition] = useState(null);
-  useLayoutEffect(() => {
-    if (!hasSuggestions) return undefined;
-    const place = () => {
-      const rect = containerRef.current?.getBoundingClientRect();
-      if (!rect) return;
-      const spaceBelow = window.innerHeight - rect.bottom;
-      const openUp = spaceBelow < LIST_MAX_HEIGHT + LIST_GAP && rect.top > spaceBelow;
-      setPosition({
-        left: rect.left,
-        width: rect.width,
-        ...(openUp
-          ? { bottom: window.innerHeight - rect.top + LIST_GAP }
-          : { top: rect.bottom + LIST_GAP }),
-      });
-    };
-    place();
-    window.addEventListener('scroll', place, true);
-    window.addEventListener('resize', place);
-    return () => {
-      window.removeEventListener('scroll', place, true);
-      window.removeEventListener('resize', place);
-    };
-  }, [hasSuggestions, containerRef]);
 
   const handleKeyDown = (e) => {
     if (e.key === 'Enter') {
@@ -133,22 +102,15 @@ export default function SuggestionInput({
         className={className}
       />
 
-      {hasSuggestions && createPortal(
-        <ul
-          role="listbox"
-          aria-label="Item suggestions"
-          data-floating-layer=""
-          style={{
-            position: 'fixed',
-            left: position?.left ?? 0,
-            width: position?.width,
-            top: position?.top,
-            bottom: position?.bottom,
-            maxHeight: LIST_MAX_HEIGHT,
-            visibility: position ? 'visible' : 'hidden',
-          }}
-          className="z-[60] overflow-y-auto rounded-lg bg-dnd-card shadow-2xl divide-y divide-white/5 py-1 text-xs custom-scroll"
-        >
+      <FloatingLayer
+        as="ul"
+        anchorRef={containerRef}
+        open={hasSuggestions}
+        maxHeight={DROPDOWN_MAX_HEIGHT}
+        role="listbox"
+        aria-label="Item suggestions"
+        className={DROPDOWN_LIST_CLASS}
+      >
           {suggestions.map((item, idx) => {
             const isHighlighted = idx === highlightedIndex;
             const subtitle = item.typeLine
@@ -191,9 +153,7 @@ export default function SuggestionInput({
               </li>
             );
           })}
-        </ul>,
-        document.body
-      )}
+      </FloatingLayer>
     </div>
   );
 }

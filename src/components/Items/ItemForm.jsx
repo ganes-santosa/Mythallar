@@ -3,6 +3,7 @@ import { X, ChevronDown, Trash2 } from 'lucide-react';
 import useTwoClickConfirm from '../../hooks/useTwoClickConfirm';
 import { normalizeIntegerDraft } from '../../hooks/useNumericDraft';
 import SuggestionInput from '../Common/SuggestionInput';
+import FloatingLayer, { DROPDOWN_SURFACE_CLASS } from '../Common/FloatingLayer';
 import { ITEM_COLORS, getColorConfig } from './itemConfig';
 import WeaponFields from './WeaponFields';
 
@@ -19,7 +20,7 @@ export function ColorDropdown({
   const selectedConfig = colors.find((c) => c.id === color) || getColorConfig(color);
   const isNone = selectedConfig.id === 'none';
   const gridClass = colors.length > 6 ? 'grid-cols-4 w-[110px]' : 'grid-cols-3 w-[84px]';
-  const alignClass = align === 'left' ? 'left-0' : 'right-0';
+  const buttonRef = useRef(null);
 
   return (
     <div className={`w-11 shrink-0 relative ${className}`} ref={dropdownRef}>
@@ -27,6 +28,7 @@ export function ColorDropdown({
         Color
       </label>
       <button
+        ref={buttonRef}
         type="button"
         aria-label="Select color tag"
         onClick={() => setIsOpen((prev) => !prev)}
@@ -42,8 +44,13 @@ export function ColorDropdown({
         <ChevronDown size={10} className={`text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
       </button>
 
-      {isOpen && (
-        <div className={`absolute ${alignClass} top-full mt-1.5 p-1.5 rounded-lg bg-dnd-card shadow-lg ring-1 ring-white/10 z-30 grid ${gridClass} gap-1.5`}>
+      <FloatingLayer
+        anchorRef={buttonRef}
+        open={isOpen}
+        align={align === 'left' ? 'left' : 'right'}
+        gap={6}
+        className={`p-1.5 ${DROPDOWN_SURFACE_CLASS} grid ${gridClass} gap-1.5`}
+      >
           {colors.map((c) => {
             const isSelected = color === c.id || (!color && c.id === 'none');
             const isSwatchNone = c.id === 'none';
@@ -73,8 +80,7 @@ export function ColorDropdown({
               </button>
             );
           })}
-        </div>
-      )}
+      </FloatingLayer>
     </div>
   );
 }
