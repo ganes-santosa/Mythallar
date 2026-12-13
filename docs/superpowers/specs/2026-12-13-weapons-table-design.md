@@ -99,23 +99,28 @@ ruleset: '2024',               // recorded by the builder from now on; undefined
 
 ## UI
 
-All panels follow `docs/superpowers/specs/2026-10-31-visual-guidelines.md`: `AccordionSection`, Title Case, borderless nested elements, background contrast only, `border-t border-white/5` subdivisions, two-click confirm for destructive actions.
+All panels follow `docs/superpowers/specs/2026-10-31-visual-guidelines.md` and reuse the existing visual language of the app: `AccordionSection`, Title Case, borderless nested elements, background contrast only, `border-t border-white/5` subdivisions, two-click confirm for destructive actions. Nothing gets a new look: rows reuse the inventory item chip, toggles reuse the `Track Uses` pill, the mastery counter reuses `Attune: x/y`, and the detail card is the inventory's own `ItemDetailViewer`. The implementation plan's Visual Language table maps each element to its source.
 
 ### Right pane: `Weapons` accordion (above Spell Slots)
 
+Layout sketch (not the visual style; the brackets stand for existing pills and icons):
+
 ```
-⚔ Weapons                     [Mastery: 2/3] [Hide Unequipped] ▾
- Attack                Range      Hit/DC   Damage         Notes
- ◉ Rapier   ◆ Vex      5 ft.      +5       1d8+3 Prc      Martial, Finesse
- ◉ Shortbow ◇ Vex      80 (320)   +5       1d6+3 Prc      Simple, Ammunition, Two-Handed
- ○ Net                 5 (15)     DC 13    —              Thrown, Special
-   Unarmed Strike      5 ft.      +3       2 Bldg
+Weapons                       [Mastery: 2/3] [Hide Unequipped] [Add]
+ Attack              Range      Hit / DC   Damage      Notes
+ [sword] Rapier [Vex]  5 ft.     +5         1d8+3       Martial, Finesse
+   Melee Weapon        Reach                Piercing
+ [sword] Shortbow [Vex] 80 (320) +5         1d6+3       Simple, Ammunition, Two-Handed
+   Ranged Weapon                            Piercing
+ [sword] Net           5 (15)    DC 13      —           Thrown, Special
+ Unarmed Strike        5 ft.     +3         2           
+                                            Bludgeoning
 ```
 
-- **Rows:** every inventory item with a `weapon` block, equipped first, then by name. Row text: name (rarity color for magic items), small type line (`Melee Weapon`, `Ranged Weapon`).
-- **Equip toggle (◉/○)** at the start of each row. Unequipped rows are dimmed.
+- **Rows:** every inventory item with a `weapon` block, equipped first, then by name. Each row is an inventory-style chip (card background, rarity glow on the right). Name plus a small type line (`Melee Weapon`, `Ranged Weapon`).
+- **Equip toggle:** the row's sword icon, gold when equipped and dim when not. Unequipped rows are dimmed.
 - **Hide Unequipped:** header toggle, saved in `sheet.weaponsPanel.hideUnequipped`.
-- **Mastery badge:** the weapon's mastery property. Gold ◆ when its kind is mastered, dim ◇ otherwise. Hidden when the mastery max is 0 and no kinds are mastered.
+- **Mastery badge:** a small pill with the weapon's mastery property, in the on style when its kind is mastered and the off style otherwise. Hidden when the mastery max is 0 and no kinds are mastered.
 - **Mastery counter `Mastery: x/y`:** works like the inventory's `Attune: x/y`. Click to enter mastery mode, where clicking a row masters or unmasters its weapon kind and the max becomes editable. Over the max shows red.
 - **Clicking a row** (outside mastery mode) expands an inline detail card: stats line, mastery rules text, item notes, and actions `Equip/Unequip`, `Edit`, two-click `Delete`. `Edit` opens the same item form used by the inventory, so the item is edited in one place.
 - **Narrow widths:** Notes column moves into the expanded detail; Range and Damage stack their second lines.
@@ -124,11 +129,11 @@ All panels follow `docs/superpowers/specs/2026-10-31-visual-guidelines.md`: `Acc
 ### Inventory (`ItemsCard`)
 
 - **Form:** unchanged layout plus a `Weapon` subdivision (`border-t border-white/5 pt-2 mt-2`), shown when the item has weapon data.
-  - Turned on automatically when a catalogue weapon is picked, or manually with a `Use As Weapon` checkbox in the footer next to `Requires Attunement`.
-  - **Summary state (default):** one read-only line, e.g. `Martial Melee · 1d8 Piercing · Finesse · Mastery: Vex ◆ · Proficient`, plus `Equipped` toggle and `Customize`.
+  - Turned on automatically when a catalogue weapon is picked, or manually with a `Use as Weapon` checkbox in the footer next to `Requires Attunement`.
+  - **Summary state (default):** one read-only line, e.g. `Martial Melee · 1d8 Piercing · Finesse · Mastery: Vex`, plus `Equipped` and `Customize` pills.
   - **Customize state:** Base Weapon (searchable catalogue list, `Custom` allowed), Magic Bonus, Ability, Damage, Versatile (shown with the Versatile property), Damage Type, Range (shown for ranged or Thrown), property pills, Mastery, Misc To-Hit, Misc Damage, Proficient.
   - Picking a magic variant (`+1 Weapon`) opens the Weapon subdivision with Base Weapon highlighted as required and Magic Bonus prefilled. Picking the base renames the item `Rapier, +1` unless the name was edited.
-- **Cards:** weapon items show a small sword icon, `1d8 · Vex`, and a filled dot when equipped.
+- **Cards:** weapon items show a small sword icon (gold when equipped, dim when not) and `1d8 · Vex`.
 - **Detail card:** stats line above notes and an `Equip/Unequip` button next to `Attune`.
 - **Filters:** a `Weapons` pill that filters across categories.
 

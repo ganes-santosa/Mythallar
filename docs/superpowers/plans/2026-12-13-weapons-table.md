@@ -25,6 +25,29 @@
 - Each task: failing test first, then code, then full suite green. Commit each task with `[skip ci] [skip netlify]`.
 - Commands: `$env:Path="C:\Program Files\nodejs;"+$env:Path`, `npm.cmd test -- --run`, `npm.cmd run build`.
 
+## Visual Language (MANDATORY)
+
+Follow `docs/superpowers/specs/2026-10-31-visual-guidelines.md` and reuse the existing patterns below. Do not invent new styles, glyphs or layouts; when a pattern is missing here, copy the nearest existing component rather than designing a new look.
+
+| Need | Reuse exactly | Source |
+|---|---|---|
+| Right-pane panel | `AccordionSection` (`p-3 rounded-lg bg-dnd-panel`, 14px gold icon, `text-xs font-semibold` title, 13px chevron), `mb-2.5` spacing like Spell Slots | `AccordionSection.jsx`, `SpellSlotTracker.jsx` |
+| Header counter (`Mastery: x/y`) | The `Attune: x/y` button and `MaxAttunementInput`, same classes and states, different icon (`Target`) | `CharacterSheetView.jsx` Items header |
+| Header buttons (`Hide Unequipped`, `Add`) | The `Filters` and `Add` header buttons (`bg-dnd-card rounded-lg px-2 py-0.5 text-[11px]`); on state `bg-dnd-gold/15 text-dnd-gold` | `CharacterSheetView.jsx` Items header |
+| On/off pills (Equipped, property pills, Customize, mastery badge) | The `Track Uses` toggle: on `bg-dnd-gold/15 text-dnd-gold`, off `bg-dnd-panel/70 text-slate-400 hover:text-slate-200`, `rounded text-xs font-medium` | `ResourcesCard.jsx` |
+| Subsection label (`Weapon:` in the form) | `Feats:` / `Features:` label: `text-[10px] text-slate-400 font-medium`, 10px `text-amber-400` icon, trailing colon | `ResourcesCard.jsx` |
+| Weapon rows | Inventory item chip: `bg-dnd-card hover:bg-dnd-hover rounded-lg py-1.5 px-2.5 text-xs shadow-sm`, right-side color glow from `getColorConfig(...).glow`, selected `ring-1 ring-white/30` + soft glow | `ItemsCard.jsx` |
+| Column labels | Plain label row in `text-[10px] text-slate-400 font-medium`, no lines or table borders | Subsection label style |
+| Secondary text (type line, damage type) | `text-[10px] text-slate-400` under the main value | `ItemsCard.jsx` detail header |
+| Detail card | Reuse `ItemDetailViewer` itself (extracted in Task 4), not a new card | `ItemsCard.jsx` |
+| Forms | `ItemForm` look: `bg-dnd-card` card, gold title `text-[11px] font-bold`, labels `text-[10px] text-slate-400 mb-0.5`, inputs `bg-dnd-panel h-[26px] text-xs focus:ring-1 focus:ring-white/20`, gold primary / `bg-dnd-panel` secondary buttons | `ItemsCard.jsx` |
+| Filter pill (`Weapons`) | Existing category pills: active `bg-dnd-gold text-slate-950 font-bold shadow-sm`, idle `text-slate-400 hover:text-slate-200 hover:bg-dnd-panel/60` | `ItemsCard.jsx` filters |
+| Mode tip, empty state | `text-[11px] text-slate-500 italic px-0.5 animate-fadeIn`; `text-[10px] text-slate-500 italic` | `ItemsCard.jsx` |
+| Delete | `useTwoClickConfirm` with the existing armed red classes | `ItemsCard.jsx` delete buttons |
+| Equipped state | The weapon's `Sword` icon: `text-dnd-gold` when equipped, `text-slate-600` when not (no extra dot, so it never competes with the attunement `Circle`) | New use of existing icon colors |
+
+Wording: Title Case for labels and buttons (`Hide Unequipped`, `Use as Weapon`, `Base Weapon`, `Magic Bonus`, `Misc To-Hit`), damage types as full words (`Piercing`), no symbols or glyphs in labels.
+
 ## Review Focus
 
 - Characters saved before this change (items without `weapon`, no `weaponMastery`, no `ruleset`) must load and render exactly as before.
@@ -193,6 +216,7 @@ Pure refactor; behaviour unchanged.
 
 **Files:**
 - Create: `src/components/Items/ItemForm.jsx` (moved `ItemForm`, `ItemFormDeleteButton`, `SteppedTextarea`, `ColorDropdown`, `getLineBucket`, `estimateLinesFromText`)
+- Create: `src/components/Items/ItemDetailViewer.jsx` (moved `ItemDetailViewer` and `ItemViewerDeleteButton`, plus an optional `extraActions` slot rendered before Edit and an optional `children` slot rendered above the notes, both empty by default)
 - Create: `src/components/Items/useItemFormState.js`
 - Modify: `src/components/CharacterSheet/ItemsCard.jsx` (import from the new files; re-export the moved names so existing imports and tests keep working)
 
@@ -215,13 +239,13 @@ Pure refactor; behaviour unchanged.
 
 **Behaviour:**
 - Form state gains `weapon` (null or block) and `equipped`.
-- `Use As Weapon` checkbox in the footer next to `Requires Attunement`. On → `weapon = normalizeWeaponBlock({ kind: name })`, `equipped = true`. Off → `weapon = null`.
+- `Use as Weapon` checkbox in the footer next to `Requires Attunement`, using the same checkbox markup. On → `weapon = normalizeWeaponBlock({ kind: name })`, `equipped = true`. Off → `weapon = null`.
 - Picking a suggestion with `weapon` → `weapon = { ...normalizeWeaponBlock(s.weapon), baseItem: s.name }`, `equipped = true`.
 - Picking a suggestion with `weaponVariant` → `weapon = normalizeWeaponBlock({ magicBonus })` with `baseItem: null`, and the form shows `Base Weapon` as required (`Choose A Base Weapon` hint in `text-red-400` on submit if still empty; submit blocked).
 - Choosing a base weapon in the Base Weapon list copies its stats and keeps `magicBonus`, `ability`, `proficient`, `miscToHit`, `miscDamage`. If the name is still the variant name (`+1 Weapon`) or empty, rename to `<Base>, +<bonus>` (or `<Base>` when bonus 0).
-- `WeaponFields` renders inside `border-t border-white/5 pt-2 mt-2`:
-  - Summary (default for catalogue weapons): `Martial Melee · 1d8 Piercing · Finesse · Mastery: Vex` plus `Equipped` toggle and `Customize` button.
-  - Customize (default when `baseItem` is null): Base Weapon (`SuggestionInput` over catalogue weapons, `Custom` allowed), Magic Bonus (`+0`..`+3`), Ability (`Auto`, `STR`..`CHA`), Damage, Versatile (only with the Versatile property), Damage Type, Range normal/long (only ranged or Thrown), property pills (`bg-dnd-panel` off, `bg-dnd-card text-dnd-gold` on, no rings), Mastery (`None` + 8 masteries), Misc To-Hit, Misc Damage, Proficient (`Auto`, `Yes`, `No`), Save (`None`, `STR`..`CHA`).
+- `WeaponFields` renders inside `border-t border-white/5 pt-2 mt-2`, headed by a `Weapon:` subsection label (10px `Sword` icon in `text-amber-400`), with `Equipped` and `Customize` as Track Uses-style pills on the right of that label row:
+  - Summary (default for catalogue weapons): one `text-[11px] text-slate-300` line, `Martial Melee · 1d8 Piercing · Finesse · Mastery: Vex`.
+  - Customize (default when `baseItem` is null): Base Weapon (`SuggestionInput` over catalogue weapons, `Custom` allowed), Magic Bonus (`+0`..`+3`), Ability (`Auto`, `STR`..`CHA`), Damage, Versatile (only with the Versatile property), Damage Type, Range normal/long (only ranged or Thrown), property pills (Track Uses on/off styles), Mastery (`None` + 8 masteries), Misc To-Hit, Misc Damage, Proficient (`Auto`, `Yes`, `No`), Save (`None`, `STR`..`CHA`).
 - `submit` includes `weapon` and `equipped` only when `weapon` is set; turning weapon off on edit removes both keys.
 
 - [ ] **Step 1: Failing tests:** checkbox shows and hides the section; catalogue pick autofills and shows the summary; Customize reveals fields; Versatile field appears only with the property; Range only for ranged/thrown; magic variant requires base and renames to `Rapier, +1`; edited names are not overwritten; edit-save round trip keeps overrides; turning weapon off removes `weapon` and `equipped`.
@@ -236,8 +260,8 @@ Pure refactor; behaviour unchanged.
 - Modify: `src/components/CharacterSheet/CharacterSheetView.jsx` (filter state default gains `weaponsOnly: false`)
 
 **Behaviour:**
-- Item card for weapon items: `Sword` icon (size 11, `text-dnd-gold/80`) before the name; right side `1d8 · Vex` (`text-[10px] text-slate-400`, mastery word only when set); a small filled dot when `equipped`, outline dot when not, with `title` `Equipped` / `Not Equipped`.
-- Detail card: stats line (same text as the form summary) above notes; `Equip` / `Unequip` button next to `Attune`, styled like the Attune button (gold-tinted when equipped, no ring).
+- Item card for weapon items: `Sword` icon (size 11) before the name, `text-dnd-gold` when equipped and `text-slate-600` when not, with `title` `Equipped` / `Not Equipped`; right side `1d8 · Vex` (`text-[10px] text-slate-400`, mastery word only when set), before the quantity and attunement circle.
+- Detail card: through `ItemDetailViewer`'s `children` slot, the stats line (same text as the form summary); through `extraActions`, an `Equip` / `Unequip` button using the Attune button's exact classes and states.
 - Filters: `Weapons` pill after `All` that filters `item.weapon` across categories; combines with category and color filters; included in `isItemFiltered`.
 
 - [ ] **Step 1: Failing tests** for icon/stats/dot rendering, Equip toggle updates `equipped`, Weapons pill filtering and Reset clearing it.
@@ -255,11 +279,11 @@ Pure refactor; behaviour unchanged.
 
 **Behaviour:**
 - `AccordionSection` titled `Weapons`, icon `Swords`, `defaultOpen`. Wrapper spacing matches the Spell Slots card (`mb-2.5`).
-- Header actions: `Mastery: x/y` (shown when max > 0 or kinds exist; styled exactly like `Attune:`; red count when over max; mastery mode makes the max an editable `MaxAttunement`-style input writing `weaponMastery.maxOverride`, with a small `Auto` reset when overridden), `Hide Unequipped` toggle (pill, gold text when on, saves `weaponsPanel.hideUnequipped`), `Add` (opens the shared form in add mode with `Use As Weapon` on).
-- Table header row `Attack · Range · Hit / DC · Damage · Notes` (`text-[10px] text-slate-500 font-semibold`), CSS grid `grid-cols-[minmax(0,1.6fr)_0.7fr_0.6fr_0.9fr_minmax(0,1.4fr)]`; below the `sm` breakpoint drop the Notes column.
-- Rows: extract `WeaponRow` (hooks per row). Equipped first, then name. Equip toggle button (`Circle` filled/outline) at the start; unequipped rows `opacity-60`. Name colored by the item's rarity color text; sub-line `Melee Weapon` / `Ranged Weapon`. Mastery badge `◆ Vex` (gold) or `◇ Vex` (slate-500) with the mastery description as `title`. Hit/DC `+5` or `DC 13`. Damage plus `damageType.short`; versatile second line `1d10+3 Two-Handed`. Notes: category (`Simple`/`Martial`) and property labels, thrown/ranged range in parentheses.
-- Mastery mode: clicking a row toggles `weapon.kind` in `weaponMastery.kinds`; a `text-[11px] text-slate-500 italic` tip shows `Click a weapon to master or unmaster its kind.`
-- Normal mode: clicking a row expands an inline detail card under it (accordion animation like `CategoryDetailViewer`): stats line, mastery rules text from `findStandardMastery`, item notes, `Equip/Unequip`, `Edit` (renders the shared `ItemForm` in place via `useItemFormState`, saving into `sheet.items`), two-click `Delete` (removes the item from `sheet.items`; mastered kinds are left unchanged, since mastery belongs to the character, not the item).
+- Header actions: `Mastery: x/y` (shown when max > 0 or kinds exist; the Attune button's exact markup with a `Target` icon; red count when over max; mastery mode makes the max editable with the `MaxAttunementInput` pattern writing `weaponMastery.maxOverride`, plus an `Auto` text button when overridden), `Hide Unequipped` (Filters-style header button, on state `bg-dnd-gold/15 text-dnd-gold`, saves `weaponsPanel.hideUnequipped`), `Add` (the Items `Add` header button; opens the shared form in add mode with `Use as Weapon` on).
+- Column label row `Attack · Range · Hit / DC · Damage · Notes` in the subsection label style (`text-[10px] text-slate-400 font-medium`), no lines. Rows and labels share one CSS grid template `grid-cols-[minmax(0,1.6fr)_0.7fr_0.6fr_0.9fr_minmax(0,1.4fr)]`; below the `sm` breakpoint drop the Notes column.
+- Rows: extract `WeaponRow` (hooks per row). Equipped first, then name. Each row uses the inventory chip classes and rarity glow. Equip toggle is the row's `Sword` icon button (`text-dnd-gold` equipped, `text-slate-600` not); unequipped rows `opacity-60`. Name `font-semibold text-slate-200`, sub-line `text-[10px] text-slate-400` `Melee Weapon` / `Ranged Weapon`. Mastery badge is a small Track Uses-style pill with the mastery name (on style when the kind is mastered, off style when not) and the mastery description as `title`. Hit/DC `+5` or `DC 13`. Damage on the first line, damage type as a full word on the second (`text-[10px] text-slate-400`); versatile adds `1d10+3 Two-Handed` as a further secondary line. Notes in `text-[10px] text-slate-400`: category (`Simple`/`Martial`) and property labels, thrown/ranged range in parentheses.
+- Mastery mode: clicking a row toggles `weapon.kind` in `weaponMastery.kinds`; the attunement tip pattern shows `Click any weapon below to master or unmaster its kind.`
+- Normal mode: clicking a row expands `ItemDetailViewer` above the rows, the way `CategoryDetailViewer` does in the inventory (same accordion animation): stats line and mastery rules text from `findStandardMastery` through `children`, item notes, `Equip/Unequip` through `extraActions`, `Edit` (renders the shared `ItemForm` in place via `useItemFormState`, saving into `sheet.items`), two-click `Delete` (removes the item from `sheet.items`; mastered kinds are left unchanged, since mastery belongs to the character, not the item).
 - `Unarmed Strike` row always last, not clickable for edit, no equip toggle.
 - Empty state (no weapon items): `No weapons in inventory` and `+ Add Weapon`.
 - `Hide Unequipped` hides unequipped rows; when that hides every item row, show `All weapons are unequipped` with a `Show` link that turns the toggle off.
