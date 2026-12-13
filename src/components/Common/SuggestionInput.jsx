@@ -25,6 +25,8 @@ export default function SuggestionInput({
   // field); otherwise Enter hands the typed text to onEnter. The input keeps focus.
   onEnter,
   onEscape,
+  // Optional: called when focus leaves the field (not when a suggestion is clicked).
+  onBlur,
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
@@ -54,7 +56,8 @@ export default function SuggestionInput({
     }
 
     if (e.key === 'Escape') {
-      if (isOpen) {
+      // Only swallow Escape when a list is actually showing; otherwise it belongs to the caller.
+      if (hasSuggestions) {
         e.preventDefault();
         setIsOpen(false);
         setHighlightedIndex(-1);
@@ -97,6 +100,7 @@ export default function SuggestionInput({
             setIsOpen(false);
             setHighlightedIndex(-1);
           }
+          onBlur?.(e);
         }}
         onKeyDown={handleKeyDown}
         className={className}

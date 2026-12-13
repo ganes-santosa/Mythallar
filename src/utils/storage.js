@@ -35,7 +35,8 @@ export function normalizeWeaponBlock(raw) {
     attackType: raw.attackType === 'ranged' ? 'ranged' : 'melee',
     damage: toText(raw.damage),
     versatileDamage: toText(raw.versatileDamage),
-    damageType: toText(raw.damageType) || 'bludgeoning',
+    // No damage dice (e.g. a Net) means no damage type; otherwise default to bludgeoning.
+    damageType: toText(raw.damageType) || (toText(raw.damage).trim() ? 'bludgeoning' : null),
     range,
     properties: Array.isArray(raw.properties) ? raw.properties.filter((p) => typeof p === 'string') : [],
     mastery: toText(raw.mastery) || null,

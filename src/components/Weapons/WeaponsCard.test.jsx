@@ -300,6 +300,13 @@ describe('WeaponsCard', () => {
     expect(screen.getByTestId('weapon-row-itm_rapier')).toBeInTheDocument();
   });
 
+  it('hides Weapon Mastery for 2014 characters, whose ruleset lives on the character', () => {
+    const character = { ...makeCharacter(), ruleset: '2014' };
+    render(<Harness initial={character} />);
+    expect(screen.queryByRole('button', { name: 'Manage Weapon Mastery' })).not.toBeInTheDocument();
+    expect(screen.queryByTestId('mastery-badge-itm_rapier')).not.toBeInTheDocument();
+  });
+
   it('shows the mastery counter for Fighters and hides it for Wizards', () => {
     const { unmount } = renderCard();
     const counter = screen.getByRole('button', { name: 'Manage Weapon Mastery' });
@@ -333,6 +340,20 @@ describe('WeaponsCard', () => {
     expect(lastCharacter().sheet.weaponMastery.kinds).toEqual(['Dagger', 'Club', 'Spear']);
   });
 
+  it('lists mastered kinds with no weapon in mastery mode so they can be removed', () => {
+    const { lastCharacter } = renderCard({
+      sheet: { weaponMastery: { kinds: ['Battleaxe', 'Rapier'], maxOverride: null } },
+    });
+    expect(screen.queryByRole('button', { name: 'Unmaster Battleaxe' })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Manage Weapon Mastery' }));
+    // Rapier has a row, so only Battleaxe is listed
+    expect(screen.queryByRole('button', { name: 'Unmaster Rapier' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Unmaster Battleaxe' }));
+    expect(lastCharacter().sheet.weaponMastery.kinds).toEqual(['Rapier']);
+    expect(screen.queryByRole('button', { name: 'Unmaster Battleaxe' })).not.toBeInTheDocument();
+  });
+
   it('overrides the mastery max and resets it to Auto', () => {
     const { lastCharacter } = renderCard();
     fireEvent.click(screen.getByRole('button', { name: 'Manage Weapon Mastery' }));
@@ -343,6 +364,27 @@ describe('WeaponsCard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reset Mastery Max to Auto' }));
     expect(lastCharacter().sheet.weaponMastery.maxOverride).toBe(null);
     expect(screen.queryByRole('button', { name: 'Reset Mastery Max to Auto' })).not.toBeInTheDocument();
+  });
+
+  it('keeps the Max Weapon Mastery input outside the toggle button', () => {
+    renderCard();
+    fireEvent.click(screen.getByRole('button', { name: 'Manage Weapon Mastery' }));
+    const input = screen.getByLabelText('Max Weapon Mastery');
+    expect(input.closest('button')).toBeNull();
+    // The toggle still closes mastery mode
+    fireEvent.click(screen.getByRole('button', { name: 'Manage Weapon Mastery' }));
+    expect(screen.queryByLabelText('Max Weapon Mastery')).not.toBeInTheDocument();
+  });
+
+  it('stores no override when the auto mastery max is typed back in', () => {
+    const { lastCharacter } = renderCard();
+    fireEvent.click(screen.getByRole('button', { name: 'Manage Weapon Mastery' }));
+    const input = screen.getByLabelText('Max Weapon Mastery');
+    const auto = input.value;
+    fireEvent.change(input, { target: { value: '7' } });
+    expect(lastCharacter().sheet.weaponMastery.maxOverride).toBe(7);
+    fireEvent.change(input, { target: { value: auto } });
+    expect(lastCharacter().sheet.weaponMastery.maxOverride).toBe(null);
   });
 
   it('expands a detail card with mastery rules and notes', () => {

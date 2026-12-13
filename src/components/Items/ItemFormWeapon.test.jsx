@@ -83,6 +83,23 @@ describe('Item form weapon section', () => {
     expect(screen.queryByTestId('weapon-fields')).not.toBeInTheDocument();
   });
 
+  it('gives each open form its own field ids so labels focus the right field', () => {
+    render(
+      <>
+        <ItemsCard items={[]} onUpdateItems={vi.fn()} />
+        <ItemsCard items={[]} onUpdateItems={vi.fn()} />
+      </>
+    );
+    screen.getAllByRole('button', { name: /Add Item/i }).forEach((btn) => fireEvent.click(btn));
+    screen.getAllByRole('checkbox', { name: 'Weapon' }).forEach((box) => fireEvent.click(box));
+
+    const ids = [...document.querySelectorAll('[id]')].map((el) => el.id);
+    expect(ids.length).toBeGreaterThan(0);
+    expect(new Set(ids).size).toBe(ids.length);
+    // Labels still point at fields
+    expect(screen.getAllByLabelText('Item Name')).toHaveLength(2);
+  });
+
   it('shows a weapon example in the Item Name hint once Weapon is ticked', () => {
     render(<ItemsCard items={[]} onUpdateItems={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: /Add Item/i }));
@@ -320,6 +337,71 @@ describe('Item form weapon section', () => {
     const saved = handleUpdate.mock.calls[0][0][0];
     expect(saved).not.toHaveProperty('weapon');
     expect(saved).not.toHaveProperty('equipped');
+  });
+
+  it('offers no damage type for a weapon without damage dice', () => {
+    render(<ItemsCard items={[]} onUpdateItems={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /Add Item/i }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Weapon' }));
+
+    const type = screen.getByLabelText('Damage Type');
+    expect(type).toHaveValue('');
+    fireEvent.change(screen.getByLabelText('Damage'), { target: { value: '1d6' } });
+    expect(type).toHaveValue('bludgeoning');
+  });
+
+  it('picks a base weapon typed in full without choosing it from the list', async () => {
+    const handleUpdate = vi.fn();
+    render(<ItemsCard items={[]} onUpdateItems={handleUpdate} />);
+    fireEvent.click(screen.getByRole('button', { name: /Add Item/i }));
+    fireEvent.change(screen.getByLabelText('Item Name'), { target: { value: 'Old Blade' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Weapon' }));
+
+    const base = screen.getByLabelText('Base Weapon');
+    fireEvent.change(base, { target: { value: 'longsword' } });
+    await screen.findByRole('listbox');
+    fireEvent.blur(base);
+
+    expect(screen.getByLabelText('Damage')).toHaveValue('1d8');
+    expect(base).toHaveValue('Longsword');
+    fireEvent.click(screen.getByRole('button', { name: 'Save Item' }));
+    expect(handleUpdate.mock.calls[0][0][0].weapon).toMatchObject({ baseItem: 'Longsword', kind: 'Longsword' });
+  });
+
+  it('restores the current base weapon when unmatched text is left in the field', async () => {
+    render(<ItemsCard items={[]} onUpdateItems={vi.fn()} />);
+    await openAddFormAndPick('Rapier', 'Rapi');
+
+    const base = screen.getByLabelText('Base Weapon');
+    expect(base).toHaveValue('Rapier');
+    fireEvent.change(base, { target: { value: 'Rapierzz' } });
+    fireEvent.blur(base);
+    expect(base).toHaveValue('Rapier');
+  });
+
+  it('keeps adjustments when a catalogue weapon is picked by name while editing', async () => {
+    const handleUpdate = vi.fn();
+    const item = {
+      id: 'w1',
+      name: 'Rapier',
+      category: 'gear',
+      color: 'slate',
+      quantity: 1,
+      note: '',
+      equipped: true,
+      weapon: { baseItem: 'Rapier', kind: 'Rapier', category: 'martial', attackType: 'melee', damage: '1d8', damageType: 'piercing', properties: ['finesse'], mastery: 'vex', magicBonus: 0, ability: 'str', proficient: 'auto', miscToHit: 2, miscDamage: 1, save: null },
+    };
+    render(<ItemsCard items={[item]} onUpdateItems={handleUpdate} />);
+    fireEvent.click(screen.getByTestId('item-chip-w1'));
+    fireEvent.click(screen.getByLabelText('Edit Rapier'));
+
+    const nameInput = screen.getByLabelText('Item Name');
+    fireEvent.change(nameInput, { target: { value: 'Longs' } });
+    fireEvent.mouseDown(await within(await screen.findByRole('listbox')).findByText('Longsword', { selector: 'div' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Update Item' }));
+
+    const saved = handleUpdate.mock.calls[0][0][0].weapon;
+    expect(saved).toMatchObject({ baseItem: 'Longsword', damage: '1d8', versatileDamage: '1d10', ability: 'str', miscToHit: 2, miscDamage: 1 });
   });
 
 });

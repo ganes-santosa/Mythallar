@@ -51,6 +51,7 @@ export default function useFlipList() {
   const animationsRef = useRef(new Map());
   const refCallbacksRef = useRef(new Map());
   const hasSnapshotRef = useRef(false);
+  const orderRef = useRef('');
 
   const register = useCallback((key) => {
     // Stable callback per key so React doesn't detach and reattach every render.
@@ -85,11 +86,21 @@ export default function useFlipList() {
     const reduced = prefersReducedMotion();
     const next = new Map();
 
+    // Only a change to the list itself (entries added, removed or reordered) animates.
+    // Shifts caused by something else growing are left to that thing's own animation.
+    // Document order, not ref-attach order: a pure reorder keeps the same elements.
+    const order = [...nodesRef.current.entries()]
+      .sort(([, a], [, b]) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
+      .map(([key]) => key)
+      .join('\u0000');
+    const listChanged = order !== orderRef.current;
+    orderRef.current = order;
+
     for (const [key, el] of nodesRef.current) {
       const pos = positionWithin(el, container);
       if (!pos) continue;
       next.set(key, pos);
-      if (isFirst || reduced || typeof el.animate !== 'function') continue;
+      if (isFirst || !listChanged || reduced || typeof el.animate !== 'function') continue;
 
       const before = previous.get(key);
       if (!before) {
@@ -133,16 +144,13 @@ export default function useFlipList() {
     hasSnapshotRef.current = true;
   });
 
-  // Re-measure without animating when the container resizes (e.g. the grid gains a column).
+  // Re-measure without animating whenever the container resizes: the grid gaining a
+  // column, or a detail card inside it growing. Offsets ignore transforms, so this is
+  // safe while rows are mid-slide.
   useEffect(() => {
     const container = containerRef.current;
     if (!container || typeof ResizeObserver === 'undefined') return undefined;
-    let lastWidth = container.offsetWidth;
-    const observer = new ResizeObserver(() => {
-      if (container.offsetWidth === lastWidth) return;
-      lastWidth = container.offsetWidth;
-      snapshot();
-    });
+    const observer = new ResizeObserver(() => snapshot());
     observer.observe(container);
     return () => observer.disconnect();
   }, [snapshot]);

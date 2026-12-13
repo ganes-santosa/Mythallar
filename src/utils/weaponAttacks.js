@@ -179,21 +179,27 @@ export function getAutoMasteryMax(classes, ruleset) {
 }
 
 /**
- * Mastery max after the sheet's manual override.
+ * Mastery max after the sheet's manual override. The ruleset is stored on the
+ * character (character.ruleset); pass it, since older sheets have no sheet.ruleset.
  */
-export function getMasteryMax(sheet = {}, classes = []) {
+export function getMasteryMax(sheet = {}, classes = [], ruleset = sheet.ruleset) {
   const override = sheet.weaponMastery?.maxOverride;
   if (typeof override === 'number' && override >= 0) return override;
-  return getAutoMasteryMax(classes, sheet.ruleset);
+  return getAutoMasteryMax(classes, ruleset);
 }
 
 /**
  * Whether mastery UI applies: the character can master kinds, or already has some.
  */
-export function canMasterWeapons(sheet = {}, classes = []) {
+export function canMasterWeapons(sheet = {}, classes = [], ruleset = sheet.ruleset) {
   const kinds = sheet.weaponMastery?.kinds;
-  return getMasteryMax(sheet, classes) > 0 || (Array.isArray(kinds) && kinds.length > 0);
+  return getMasteryMax(sheet, classes, ruleset) > 0 || (Array.isArray(kinds) && kinds.length > 0);
 }
+
+/**
+ * The character's ruleset, wherever it was stored.
+ */
+export const getCharacterRuleset = (character) => character?.ruleset || character?.sheet?.ruleset;
 
 /**
  * Whether a weapon kind is in the character's mastered kinds.

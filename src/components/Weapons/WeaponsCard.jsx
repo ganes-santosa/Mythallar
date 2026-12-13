@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Swords, Target, EyeOff, Plus } from 'lucide-react';
+import { Swords, Target, EyeOff, Plus, X } from 'lucide-react';
 import AccordionSection from '../Common/AccordionSection';
 import ItemForm from '../Items/ItemForm';
 import ItemDetailViewer from '../Items/ItemDetailViewer';
@@ -16,6 +16,8 @@ import {
   canMasterWeapons,
   computeWeaponAttack,
   computeUnarmedStrike,
+  getCharacterRuleset,
+  getAutoMasteryMax,
   getDamageTypeLabel,
   getMasteryLabel,
   getMasteryMax,
@@ -314,8 +316,9 @@ export default function WeaponsCard({ character, onUpdateCharacter }) {
   const classes = getCharacterClasses(character || {});
   const rawLevel = getTotalCharacterLevel(character || {});
   const totalLevel = Number.isFinite(rawLevel) && rawLevel > 0 ? rawLevel : 1;
-  const masteryMax = getMasteryMax(sheet, classes);
-  const showMastery = canMasterWeapons(sheet, classes);
+  const ruleset = getCharacterRuleset(character);
+  const masteryMax = getMasteryMax(sheet, classes, ruleset);
+  const showMastery = canMasterWeapons(sheet, classes, ruleset);
 
   const [isMasteryMode, setIsMasteryMode] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
@@ -341,6 +344,10 @@ export default function WeaponsCard({ character, onUpdateCharacter }) {
           return equippedDiff || String(a.name).localeCompare(String(b.name));
         }),
     [items]
+  );
+  const ownedKinds = new Set(weaponItems.map((item) => String(weaponKindOf(item)).trim().toLowerCase()));
+  const orphanKinds = masteryKinds.filter(
+    (kind) => typeof kind === 'string' && kind.trim() && !ownedKinds.has(kind.trim().toLowerCase())
   );
   const visibleWeapons = hideUnequipped ? weaponItems.filter((item) => item.equipped !== false) : weaponItems;
   const viewingItem = viewingItemId ? weaponItems.find((item) => item.id === viewingItemId) || null : null;
@@ -375,8 +382,16 @@ export default function WeaponsCard({ character, onUpdateCharacter }) {
     updateSheet({ weaponMastery: { kinds: nextKinds, maxOverride: maxOverride ?? null } });
   };
 
+  const removeMasteryKind = (kind) => {
+    const wanted = String(kind).trim().toLowerCase();
+    const nextKinds = masteryKinds.filter((k) => String(k).trim().toLowerCase() !== wanted);
+    updateSheet({ weaponMastery: { kinds: nextKinds, maxOverride: maxOverride ?? null } });
+  };
+
   const setMaxOverride = (value) => {
-    updateSheet({ weaponMastery: { kinds: masteryKinds, maxOverride: value } });
+    // Typing the class-feature count back in returns to Auto rather than pinning it.
+    const next = typeof value === 'number' && value === getAutoMasteryMax(classes, ruleset) ? null : value;
+    updateSheet({ weaponMastery: { kinds: masteryKinds, maxOverride: next } });
   };
 
   const handleRowActivate = (item) => {
@@ -415,31 +430,44 @@ export default function WeaponsCard({ character, onUpdateCharacter }) {
         <div className="flex flex-wrap items-center gap-1.5">
           {showMastery && (
             <>
-              <button
-                type="button"
-                aria-label="Manage Weapon Mastery"
-                onClick={() => setIsMasteryMode((prev) => !prev)}
-                className={`flex items-center space-x-1.5 px-2 py-0.5 rounded-lg text-xs transition-colors shadow-sm cursor-pointer ${
+              {/* One pill; the max input sits beside the toggle button, never inside it. */}
+              <div
+                className={`flex items-center rounded-lg text-xs transition-colors shadow-sm ${
                   isMasteryMode
-                    ? 'bg-dnd-gold text-slate-950 font-semibold shadow-sm'
+                    ? 'bg-dnd-gold text-slate-950 font-semibold shadow-sm pr-2'
                     : 'bg-dnd-card hover:bg-dnd-hover hover:ring-1 hover:ring-dnd-gold/40 text-slate-300'
                 }`}
-                title={isMasteryMode ? 'Finish managing weapon mastery' : 'Click to manage weapon mastery'}
               >
-                <Target size={11} className={isMasteryMode ? 'text-slate-950' : 'text-dnd-gold'} />
-                <span className={`text-[11px] ${isMasteryMode ? 'text-slate-900 font-semibold' : 'text-slate-300'}`}>
-                  Mastery:
-                </span>
-                <span
-                  data-testid="mastery-count"
-                  className={`text-[11px] font-bold ${
-                    masteryKinds.length > masteryMax ? 'text-red-400' : isMasteryMode ? 'text-slate-950' : 'text-dnd-gold'
+                <button
+                  type="button"
+                  aria-label="Manage Weapon Mastery"
+                  onClick={() => setIsMasteryMode((prev) => !prev)}
+                  className={`flex items-center space-x-1.5 py-0.5 rounded-lg cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-dnd-gold/60 ${
+                    isMasteryMode ? 'pl-2 pr-1' : 'px-2'
                   }`}
+                  title={isMasteryMode ? 'Finish managing weapon mastery' : 'Click to manage weapon mastery'}
                 >
-                  {masteryKinds.length} /{' '}
-                  {isMasteryMode ? <MaxMasteryInput value={masteryMax} onChange={setMaxOverride} /> : masteryMax}
-                </span>
-              </button>
+                  <Target size={11} className={isMasteryMode ? 'text-slate-950' : 'text-dnd-gold'} />
+                  <span className={`text-[11px] ${isMasteryMode ? 'text-slate-900 font-semibold' : 'text-slate-300'}`}>
+                    Mastery:
+                  </span>
+                  <span
+                    data-testid="mastery-count"
+                    className={`text-[11px] font-bold ${
+                      masteryKinds.length > masteryMax ? 'text-red-400' : isMasteryMode ? 'text-slate-950' : 'text-dnd-gold'
+                    }`}
+                  >
+                    {masteryKinds.length} /{isMasteryMode ? '' : ` ${masteryMax}`}
+                  </span>
+                </button>
+                {isMasteryMode && (
+                  <span
+                    className={`text-[11px] font-bold ${masteryKinds.length > masteryMax ? 'text-red-400' : 'text-slate-950'}`}
+                  >
+                    <MaxMasteryInput value={masteryMax} onChange={setMaxOverride} />
+                  </span>
+                )}
+              </div>
               {isMasteryMode && typeof maxOverride === 'number' && (
                 <button
                   type="button"
@@ -487,13 +515,36 @@ export default function WeaponsCard({ character, onUpdateCharacter }) {
           <p className="text-[11px] text-slate-500 italic px-0.5">
             Click any weapon below to master or unmaster its kind.
           </p>
+          {/* Kinds mastered with no weapon left in the inventory (deleted or renamed) */}
+          {orphanKinds.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1 px-0.5 pt-1">
+              <span className="text-[10px] text-slate-400 font-medium">Also Mastered:</span>
+              {orphanKinds.map((kind) => (
+                <button
+                  key={kind}
+                  type="button"
+                  aria-label={`Unmaster ${kind}`}
+                  title={`Unmaster ${kind}`}
+                  onClick={() => removeMasteryKind(kind)}
+                  className="group/kind inline-flex items-center gap-1 px-1.5 py-px rounded text-[10px] font-medium leading-tight bg-dnd-gold/15 text-dnd-gold cursor-pointer"
+                >
+                  <span>{kind}</span>
+                  <X size={9} className="opacity-60 group-hover/kind:opacity-100" />
+                </button>
+              ))}
+            </div>
+          )}
         </Expandable>
 
-        <Expandable open={isAdding && !editingItemId} className="-mx-0.5 -mb-0.5" innerClassName="p-0.5">
+        <Expandable
+          open={isAdding && !editingItemId}
+          outerRef={addFormRef}
+          className="-mx-0.5 -mb-0.5"
+          innerClassName="p-0.5"
+        >
           <ItemForm
             {...itemForm.formProps}
             canMasterWeapons={showMastery}
-            formRef={addFormRef}
             editingItemId={null}
             onSubmit={handleSave}
             onCancel={closeForm}

@@ -238,6 +238,24 @@ describe('characterGenerator', () => {
       expect(mail).not.toHaveProperty('equipped');
     });
 
+    it('treats a focus that is a weapon, like Arcane Focus (Quarterstaff), as that weapon', () => {
+      const catalogue = [
+        ...itemsCatalogue,
+        { name: 'Quarterstaff', source: 'XPHB', weapon: weaponStats({ category: 'simple', damage: '1d6', damageType: 'bludgeoning', properties: ['versatile'], mastery: 'topple' }) },
+      ];
+      const char = buildLevel1Character({
+        ruleset: '2024',
+        selectedClass: { name: 'Wizard', equipmentText: 'Choose A or B: (A) 2 Daggers, Arcane Focus (Quarterstaff), Robe, and 5 GP; or (B) 55 GP' },
+        selectedBackground: bg2024,
+        classEquipmentOption: 'A',
+        backgroundEquipmentOption: 'B',
+        itemsCatalogue: catalogue,
+      });
+      const staff = char.sheet.items.find((i) => i.name === 'Arcane Focus (Quarterstaff)');
+      expect(staff.weapon).toMatchObject({ baseItem: 'Quarterstaff', kind: 'Quarterstaff', damage: '1d6' });
+      expect(staff.equipped).toBe(true);
+    });
+
     it('leaves starting items unchanged without a catalogue', () => {
       const char = buildLevel1Character({
         ruleset: '2024', selectedClass: cls2024, selectedBackground: bg2024,
@@ -461,6 +479,26 @@ describe('characterGenerator', () => {
         'Light Hammer',
         'Warhammer',
       ]);
+    });
+
+    it('does not grant weapons offered as one option of a choose-one trait', () => {
+      const halfElf = buildLevel1Character({
+        name: 'Ari',
+        ruleset: '2014',
+        selectedClass: { name: 'Wizard', hitDie: 6, level1Features: [], weaponProficiencies: ['dagger'] },
+        selectedSpecies: {
+          name: 'Half-Elf',
+          speed: 30,
+          traits: [
+            {
+              name: 'Variant Feature (Choose 1)',
+              description:
+                'Skill Versatility: You gain proficiency in two skills of your choice.\n\nElf Weapon Training: You have proficiency with the longsword, shortsword, shortbow, and longbow.',
+            },
+          ],
+        },
+      });
+      expect(halfElf.sheet.proficiencies.weapons).toEqual(['Dagger']);
     });
 
     it('does not repeat a weapon the class already grants', () => {

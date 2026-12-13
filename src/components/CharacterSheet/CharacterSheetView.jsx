@@ -28,7 +28,7 @@ import ItemsCard, { MaxAttunementInput } from './ItemsCard';
 import NotesCard from './NotesCard';
 import { getProficiencyBonus, getEffectiveAbilities, getFeatAbilityBonuses } from '../../utils/dndCalculations';
 import { createDefaultSheet } from '../../utils/storage';
-import { canMasterWeapons } from '../../utils/weaponAttacks';
+import { canMasterWeapons, getCharacterRuleset } from '../../utils/weaponAttacks';
 import { getCharacterClasses } from '../../utils/spellSlots';
 
 const SimulacrumIcon = (props) => <Snowflake {...props} size={15} />;
@@ -537,7 +537,7 @@ function CharacterSheetView({
             filters={itemFilters}
             onFilterChange={setItemFilters}
             hideHeaderActions={true}
-            canMasterWeapons={canMasterWeapons(sheet, getCharacterClasses(character))}
+            canMasterWeapons={canMasterWeapons(sheet, getCharacterClasses(character), getCharacterRuleset(character))}
             onUpdateItems={(items) => updateSheet({ items })}
           />
         </AccordionSection>

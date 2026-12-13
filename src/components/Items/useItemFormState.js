@@ -83,14 +83,19 @@ export default function useItemFormState({ items = [], onUpdateItems, isOpen = f
     }
   };
 
+  // Bonuses and overrides already chosen on the form, minus any the new stats set themselves.
+  const keptOverrides = (incoming = {}) => {
+    const overrides = {};
+    for (const key of WEAPON_OVERRIDE_KEYS) {
+      if (weapon && weapon[key] !== undefined && incoming[key] === undefined) overrides[key] = weapon[key];
+    }
+    return overrides;
+  };
+
   // Copies a catalogue weapon's stats, keeping the bonuses and overrides already chosen.
   const pickBaseWeapon = (entry) => {
     if (!entry?.weapon) return;
-    const overrides = {};
-    for (const key of WEAPON_OVERRIDE_KEYS) {
-      if (weapon && weapon[key] !== undefined) overrides[key] = weapon[key];
-    }
-    const next = normalizeWeaponBlock({ ...entry.weapon, baseItem: entry.name, ...overrides });
+    const next = normalizeWeaponBlock({ ...entry.weapon, baseItem: entry.name, ...keptOverrides(entry.weapon) });
     setWeapon(next);
     setWeaponBaseError(false);
     if (!name.trim() || (variantName && name === variantName)) {
@@ -116,7 +121,13 @@ export default function useItemFormState({ items = [], onUpdateItems, isOpen = f
       setNote(suggested.description);
     }
     if (suggested.weapon) {
-      setWeapon(normalizeWeaponBlock({ ...suggested.weapon, baseItem: suggested.weapon.baseItem || suggested.name }));
+      setWeapon(
+        normalizeWeaponBlock({
+          ...suggested.weapon,
+          baseItem: suggested.weapon.baseItem || suggested.name,
+          ...keptOverrides(suggested.weapon),
+        })
+      );
       setEquipped(true);
       setVariantName(null);
       setWeaponBaseError(false);

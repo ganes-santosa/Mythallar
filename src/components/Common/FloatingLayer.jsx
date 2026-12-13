@@ -31,35 +31,64 @@ export default function FloatingLayer({
   const layerRef = useRef(null);
   const [position, setPosition] = useState(null);
 
+  // Measures the anchor and picks a side; only sets state when the placement actually changes.
+  const placeRef = useRef(() => {});
+  placeRef.current = () => {
+    const rect = anchorRef?.current?.getBoundingClientRect();
+    if (!rect) return;
+    // Natural content height (scrollHeight ignores the current max-height cap).
+    const natural = layerRef.current?.scrollHeight || 0;
+    const height = maxHeight ? Math.min(natural || maxHeight, maxHeight) : natural;
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const openUp = spaceBelow < height + gap + VIEWPORT_MARGIN && rect.top > spaceBelow;
+
+    const next = openUp ? { bottom: window.innerHeight - rect.top + gap } : { top: rect.bottom + gap };
+    if (align === 'right') {
+      next.right = Math.max(VIEWPORT_MARGIN, window.innerWidth - rect.right);
+    } else {
+      next.left = Math.max(VIEWPORT_MARGIN, rect.left);
+      if (align === 'stretch') next.width = rect.width;
+    }
+    if (maxHeight) {
+      // Never run past the viewport edge on the chosen side; the list scrolls instead.
+      const room = (openUp ? rect.top : spaceBelow) - gap - VIEWPORT_MARGIN;
+      next.maxHeight = Math.max(0, Math.min(maxHeight, Math.floor(room)));
+    }
+    setPosition((prev) => {
+      if (prev && Object.keys(next).length === Object.keys(prev).length && Object.keys(next).every((k) => prev[k] === next[k])) {
+        return prev;
+      }
+      return next;
+    });
+  };
+
   useLayoutEffect(() => {
     if (!open) {
       setPosition(null);
       return undefined;
     }
-    const place = () => {
-      const rect = anchorRef?.current?.getBoundingClientRect();
-      if (!rect) return;
-      const height = layerRef.current?.offsetHeight || maxHeight || 0;
-      const spaceBelow = window.innerHeight - rect.bottom;
-      const openUp = spaceBelow < height + gap + VIEWPORT_MARGIN && rect.top > spaceBelow;
-
-      const next = openUp ? { bottom: window.innerHeight - rect.top + gap } : { top: rect.bottom + gap };
-      if (align === 'right') {
-        next.right = Math.max(VIEWPORT_MARGIN, window.innerWidth - rect.right);
-      } else {
-        next.left = Math.max(VIEWPORT_MARGIN, rect.left);
-        if (align === 'stretch') next.width = rect.width;
-      }
-      setPosition(next);
-    };
+    const place = () => placeRef.current();
     place();
     window.addEventListener('scroll', place, true);
     window.addEventListener('resize', place);
+    // Anchor or list size changes that aren't scrolls or window resizes (filtering, layout shifts).
+    let observer;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(place);
+      if (anchorRef?.current) observer.observe(anchorRef.current);
+      if (layerRef.current) observer.observe(layerRef.current);
+    }
     return () => {
       window.removeEventListener('scroll', place, true);
       window.removeEventListener('resize', place);
+      observer?.disconnect();
     };
   }, [open, align, gap, maxHeight, anchorRef]);
+
+  // Content changes (e.g. new suggestions) can move or resize the list: re-place after each render.
+  useLayoutEffect(() => {
+    if (open) placeRef.current();
+  });
 
   if (!open || typeof document === 'undefined') return null;
 
@@ -70,8 +99,8 @@ export default function FloatingLayer({
       {...rest}
       style={{
         position: 'fixed',
-        ...(position || { top: 0, left: 0 }),
         maxHeight,
+        ...(position || { top: 0, left: 0 }),
         maxWidth: `calc(100vw - ${VIEWPORT_MARGIN * 2}px)`,
         visibility: position ? 'visible' : 'hidden',
         ...style,

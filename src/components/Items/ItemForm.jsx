@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useId, useRef } from 'react';
 import { X, ChevronDown, Trash2 } from 'lucide-react';
 import useTwoClickConfirm from '../../hooks/useTwoClickConfirm';
 import { normalizeIntegerDraft } from '../../hooks/useNumericDraft';
@@ -210,7 +210,8 @@ export default function ItemForm({
   onCancel,
   onDelete,
 }) {
-  const idPrefix = editingItemId ? `itm-${editingItemId}` : 'itm';
+  // Unique per form, so the Weapons and Inventory forms can be open together.
+  const idPrefix = `itm${useId().replace(/:/g, '')}`;
   return (
     <form
       ref={formRef}
@@ -243,7 +244,7 @@ export default function ItemForm({
         {/* Item Name */}
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between mb-0.5">
-            <label htmlFor={editingItemId ? `itm-name-${editingItemId}` : 'itm-name'} className="block text-[10px] text-slate-400">
+            <label htmlFor={`${idPrefix}-name`} className="block text-[10px] text-slate-400">
               Item Name
             </label>
             {nameError && (
@@ -251,7 +252,7 @@ export default function ItemForm({
             )}
           </div>
           <SuggestionInput
-            id={editingItemId ? `itm-name-${editingItemId}` : 'itm-name'}
+            id={`${idPrefix}-name`}
             aria-label="Item Name"
             placeholder={weapon ? 'e.g. Sword of Answering' : 'e.g. Ring of Spell Storing'}
             value={name}
@@ -271,11 +272,11 @@ export default function ItemForm({
 
         {/* Quantity */}
         <div className="w-14 shrink-0">
-          <label htmlFor={editingItemId ? `itm-qty-${editingItemId}` : 'itm-qty'} className="block text-[10px] text-slate-400 mb-0.5 text-center">
+          <label htmlFor={`${idPrefix}-qty`} className="block text-[10px] text-slate-400 mb-0.5 text-center">
             Qty
           </label>
           <input
-            id={editingItemId ? `itm-qty-${editingItemId}` : 'itm-qty'}
+            id={`${idPrefix}-qty`}
             aria-label="Quantity"
             type="number"
             min="1"
@@ -296,11 +297,11 @@ export default function ItemForm({
 
         {/* Category */}
         <div className="w-40 shrink-0">
-          <label htmlFor={editingItemId ? `itm-cat-${editingItemId}` : 'itm-cat'} className="block text-[10px] text-slate-400 mb-0.5">
+          <label htmlFor={`${idPrefix}-cat`} className="block text-[10px] text-slate-400 mb-0.5">
             Category
           </label>
           <select
-            id={editingItemId ? `itm-cat-${editingItemId}` : 'itm-cat'}
+            id={`${idPrefix}-cat`}
             aria-label="Category"
             value={category}
             onChange={(e) => setCategory(e.target.value)}
@@ -349,11 +350,11 @@ export default function ItemForm({
 
       {/* Description / Notes */}
       <div className={weapon ? 'pt-2 border-t border-white/5' : ''}>
-        <label htmlFor={editingItemId ? `itm-note-${editingItemId}` : 'itm-note'} className="block text-[10px] text-slate-400 mb-0.5">
+        <label htmlFor={`${idPrefix}-note`} className="block text-[10px] text-slate-400 mb-0.5">
           Description / Notes
         </label>
         <SteppedTextarea
-          id={editingItemId ? `itm-note-${editingItemId}` : 'itm-note'}
+          id={`${idPrefix}-note`}
           aria-label="Item Description"
           bucket={editBucket}
           placeholder="Effects, charges, properties, or details..."

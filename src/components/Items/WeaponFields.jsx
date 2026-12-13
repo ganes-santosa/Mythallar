@@ -118,6 +118,19 @@ export default function WeaponFields({
                       setBaseQuery(entry.name);
                       pickBaseWeapon(entry);
                     }}
+                    onBlur={() => {
+                      // Text left in the field must match what's saved: a full weapon name picks
+                      // it, anything else falls back to the current base (or custom, when none).
+                      const typed = baseQuery.trim().toLowerCase();
+                      if (!typed) return;
+                      const match = weaponCatalogue.find((entry) => entry.name.toLowerCase() === typed);
+                      if (match && match.name !== currentBase) {
+                        setBaseQuery(match.name);
+                        pickBaseWeapon(match);
+                      } else {
+                        setBaseQuery(match ? match.name : currentBase);
+                      }
+                    }}
                     className={`w-full px-2 py-1 rounded bg-dnd-panel text-slate-200 text-xs focus:outline-none transition-colors ${
                       weaponBaseError
                         ? 'border border-red-500/60 ring-1 ring-red-500/40'
@@ -187,10 +200,11 @@ export default function WeaponFields({
                   <select
                     id={`${idPrefix}-wpn-dtype`}
                     aria-label="Damage Type"
-                    value={weapon.damageType}
-                    onChange={(e) => updateWeapon({ damageType: e.target.value })}
+                    value={weapon.damageType || ''}
+                    onChange={(e) => updateWeapon({ damageType: e.target.value || null })}
                     className={inputClass}
                   >
+                    {!weapon.damageType && <option value="">None</option>}
                     {DAMAGE_TYPES.map((d) => (
                       <option key={d.id} value={d.id}>{d.label}</option>
                     ))}

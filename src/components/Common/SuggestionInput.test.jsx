@@ -148,4 +148,28 @@ describe('SuggestionInput', () => {
     expect(handleSelect).not.toHaveBeenCalled();
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });
+
+  it('passes Escape to onEscape on the first press when no suggestions are showing', () => {
+    const handleEscape = vi.fn();
+    render(
+      <SuggestionInput
+        aria-label="Item Name"
+        value="zzz"
+        onChange={() => {}}
+        suggestions={[]}
+        onEscape={handleEscape}
+      />
+    );
+    const input = screen.getByLabelText('Item Name');
+    fireEvent.change(input, { target: { value: 'zzzz' } });
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(handleEscape).toHaveBeenCalledTimes(1);
+  });
+
+  it('calls onBlur when focus leaves the field', () => {
+    const handleBlur = vi.fn();
+    render(<SuggestionInput aria-label="Item Name" value="a" onChange={() => {}} onBlur={handleBlur} />);
+    fireEvent.blur(screen.getByLabelText('Item Name'));
+    expect(handleBlur).toHaveBeenCalledTimes(1);
+  });
 });

@@ -44,6 +44,15 @@ describe('matchesWeaponProficiency', () => {
     expect(matchesWeaponProficiency(SCIMITAR, 'Martial Weapons with the Light Property')).toBe(true);
   });
 
+  it('matches the Artificer firearms entry on guns only', () => {
+    const musket = { kind: 'Musket', category: 'martial', properties: ['ammunition', 'loading', 'two-handed'] };
+    const laserRifle = { kind: 'Laser Rifle', category: 'martial', properties: ['ammunition', 'reload', 'two-handed'] };
+    const longbow = { kind: 'Longbow', category: 'martial', properties: ['ammunition', 'heavy', 'two-handed'] };
+    expect(matchesWeaponProficiency(musket, 'firearms')).toBe(true);
+    expect(matchesWeaponProficiency(laserRifle, 'Firearms')).toBe(true);
+    expect(matchesWeaponProficiency(longbow, 'Firearms')).toBe(false);
+  });
+
   it('matches improvised weapons only through an Improvised Weapons entry', () => {
     expect(matchesWeaponProficiency(CHAIR_LEG, 'Simple Weapons')).toBe(false);
     expect(matchesWeaponProficiency(CHAIR_LEG, 'Improvised Weapons')).toBe(true);
@@ -69,6 +78,18 @@ describe('parseWeaponProficiencyGrants', () => {
       'Shortsword',
       'Shortbow',
       'Longbow',
+    ]);
+  });
+
+  it('reads weapons listed after armor in the same sentence', () => {
+    expect(
+      parseWeaponProficiencyGrants('You are proficient with light and medium armor and with shortsword, longsword, and greatsword.')
+    ).toEqual(['Shortsword', 'Longsword', 'Greatsword']);
+  });
+
+  it('reads a firearms grant', () => {
+    expect(parseWeaponProficiencyGrants('You have proficiency with all firearms and ignore the loading property.')).toEqual([
+      'Firearms',
     ]);
   });
 
@@ -136,6 +157,7 @@ describe('WEAPON_PROFICIENCY_GROUPS', () => {
         'Improvised Weapons',
         'Martial Weapons with the Finesse or Light Property',
         'Martial Weapons with the Light Property',
+        'Firearms',
       ])
     );
   });

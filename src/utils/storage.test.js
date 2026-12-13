@@ -90,6 +90,13 @@ describe('storage', () => {
       expect(item.weapon.range).toEqual({ normal: 20, long: 60 });
     });
 
+    it('leaves the damage type empty for weapons that deal no damage, like a Net', () => {
+      const [net] = normalizeItems([{ id: 'n1', name: 'Net', weapon: { kind: 'Net', category: 'martial', attackType: 'ranged', damage: '' } }]);
+      expect(net.weapon.damageType).toBeNull();
+      const [club] = normalizeItems([{ id: 'c1', name: 'Club', weapon: { kind: 'Club', damage: '1d4' } }]);
+      expect(club.weapon.damageType).toBe('bludgeoning');
+    });
+
     it('keeps a long range typed before the normal range', () => {
       const [item] = normalizeItems([{ id: 'i1', name: 'Bow', weapon: { range: { normal: 0, long: 320 } } }]);
       expect(item.weapon.range).toEqual({ normal: 0, long: 320 });

@@ -198,12 +198,15 @@ export function buildLevel1Character({
   // Starting weapons get catalogue stats so they show in the Weapons table.
   const preferSource = ruleset === '2024' ? 'XPHB' : 'PHB';
   items = items.map((item) => {
-    const match = findBaseWeapon(item.name, itemsCatalogue, { preferSource });
+    const direct = findBaseWeapon(item.name, itemsCatalogue, { preferSource });
+    // "Arcane Focus (Quarterstaff)": a focus that is also a weapon keeps its own name.
+    const innerName = direct ? null : String(item.name || '').match(/\(([^()]+)\)\s*$/)?.[1];
+    const match = direct || (innerName ? findBaseWeapon(innerName, itemsCatalogue, { preferSource }) : null);
     if (!match) return item;
     return {
       ...item,
       // `8 Javelins` keeps its plural name; a single weapon takes the catalogue's name.
-      name: item.quantity === 1 ? match.name : item.name,
+      name: direct && item.quantity === 1 ? match.name : item.name,
       weapon: normalizeWeaponBlock({ ...match.weapon, baseItem: match.weapon.baseItem || match.name }),
       equipped: true,
     };
@@ -217,7 +220,10 @@ export function buildLevel1Character({
 
   for (const t of getActiveSpeciesTraits(selectedSpecies, selectedSubrace)) {
     if (selectedSpeciesFeat && traitGrantsFeat(t)) continue;
-    speciesWeaponGrants.push(...parseWeaponProficiencyGrants(t.description));
+    // A "Choose 1" trait only offers the training as one option, so it isn't granted.
+    if (!/\bchoose\b/i.test(String(t.name || ''))) {
+      speciesWeaponGrants.push(...parseWeaponProficiencyGrants(t.description));
+    }
     if (isRedundantSpeciesTrait(t, darkvision)) continue;
 
     const speedTrait = extractSpeedTrait(t, speed);

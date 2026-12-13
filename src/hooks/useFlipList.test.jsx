@@ -77,6 +77,25 @@ describe('useFlipList', () => {
     expect(animate.mock.calls[index][0][0].opacity).toBe(0);
   });
 
+  it('does not animate layout shifts when the list itself did not change', () => {
+    // Something above the rows grew (e.g. a form expanding): positions change, order does not.
+    function Shifted({ offset }) {
+      const { containerRef, register } = useFlipList();
+      return (
+        <div ref={containerRef}>
+          {['a', 'b'].map((id, index) => (
+            <div key={id} ref={register(id)} data-top={offset + index * 30}>
+              {id}
+            </div>
+          ))}
+        </div>
+      );
+    }
+    const { rerender } = render(<Shifted offset={0} />);
+    rerender(<Shifted offset={40} />);
+    expect(animate).not.toHaveBeenCalled();
+  });
+
   it('leaves rows that did not move alone', () => {
     const { rerender } = render(<List ids={['a', 'b']} />);
     rerender(<List ids={['a', 'b']} />);

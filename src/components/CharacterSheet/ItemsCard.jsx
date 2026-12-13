@@ -679,11 +679,15 @@ export default function ItemsCard({
       </Expandable>
 
       {/* Inline Add Item Form (New items only) */}
-      <Expandable open={Boolean(isAdding && !editingItemId)} className="-mx-0.5 -mb-0.5" innerClassName="p-0.5">
+      <Expandable
+        open={Boolean(isAdding && !editingItemId)}
+        outerRef={addFormRef}
+        className="-mx-0.5 -mb-0.5"
+        innerClassName="p-0.5"
+      >
         <ItemForm
           {...itemForm.formProps}
           canMasterWeapons={canMasterWeapons}
-          formRef={addFormRef}
           editingItemId={null}
           onSubmit={handleSaveItem}
           onCancel={handleCancel}
@@ -691,8 +695,8 @@ export default function ItemsCard({
       </Expandable>
 
       {/* Expandable Items Filter Accordion */}
-      <Expandable open={Boolean(showFilters)} className="-mx-0.5 -mb-0.5" innerClassName="p-0.5">
-        <div ref={filtersRef} className="flex flex-wrap items-center justify-between gap-1.5 text-xs py-1 px-1.5 rounded-lg bg-dnd-card shadow-sm">
+      <Expandable open={Boolean(showFilters)} outerRef={filtersRef} className="-mx-0.5 -mb-0.5" innerClassName="p-0.5">
+        <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs py-1 px-1.5 rounded-lg bg-dnd-card shadow-sm">
           {/* Category Filters */}
           <div className="flex items-center gap-1">
             <button

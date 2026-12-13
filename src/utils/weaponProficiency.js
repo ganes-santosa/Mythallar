@@ -13,7 +13,15 @@ export const WEAPON_PROFICIENCY_GROUPS = [
   { name: 'Improvised Weapons', typeLine: 'Tavern Brawler' },
   { name: 'Martial Weapons with the Finesse or Light Property', typeLine: 'Rogue (2024)' },
   { name: 'Martial Weapons with the Light Property', typeLine: 'Monk (2024)' },
+  { name: 'Firearms', typeLine: 'Artificer' },
 ];
+
+// Firearms aren't a weapon category: they're recognised by name or by their gun-only properties.
+const FIREARM_NAME = /\b(pistol|musket|rifle|revolver|shotgun|blunderbuss|firearm)s?\b/i;
+const FIREARM_PROPERTIES = ['reload', 'burst-fire'];
+const isFirearm = (weapon) =>
+  [weapon.kind, weapon.baseItem].some((name) => FIREARM_NAME.test(String(name || ''))) ||
+  (Array.isArray(weapon.properties) && weapon.properties.some((p) => FIREARM_PROPERTIES.includes(p)));
 
 // Standard weapon names, used to read species and feat grants such as Dwarven Combat Training.
 const STANDARD_WEAPON_NAMES = [
@@ -62,6 +70,7 @@ export function parseProficiencyEntry(entry) {
   const name = normalizeName(text);
   if (!name) return null;
   if (CATEGORIES.includes(name)) return { type: 'category', category: name, properties: [] };
+  if (name === 'firearm') return { type: 'firearm' };
   return { type: 'kind', kind: name };
 }
 
@@ -71,6 +80,8 @@ export function parseProficiencyEntry(entry) {
 export function matchesWeaponProficiency(weapon, entry) {
   const parsed = parseProficiencyEntry(entry);
   if (!weapon || !parsed) return false;
+
+  if (parsed.type === 'firearm') return isFirearm(weapon);
 
   if (parsed.type === 'category') {
     if (String(weapon.category || '').toLowerCase() !== parsed.category) return false;
@@ -101,12 +112,14 @@ export function parseWeaponProficiencyGrants(text) {
 
     const parts = phrase
       .split(/\s*,\s*|\s+and\s+/i)
-      .map((p) => p.trim().replace(/^(?:and|the)\s+/i, ''))
+      .map((p) => p.trim().replace(/^(?:(?:and|with|the)\s+)+/i, ''))
       .filter(Boolean);
     for (const part of parts) {
       const name = normalizeName(part);
       if (CATEGORIES.includes(name)) {
         found.push(`${titleCase(name)} Weapons`);
+      } else if (name === 'firearm') {
+        found.push('Firearms');
       } else if (STANDARD_WEAPON_LOOKUP.has(name)) {
         found.push(STANDARD_WEAPON_LOOKUP.get(name));
       }
