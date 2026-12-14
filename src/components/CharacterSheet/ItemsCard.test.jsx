@@ -894,4 +894,15 @@ describe('ItemsCard', () => {
       expect(screen.getByRole('button', { name: 'Edit Item A' })).toBeInTheDocument();
     });
   });
+
+  it('says so when attuning goes over the limit, and still attunes', () => {
+    const onShowToast = vi.fn();
+    const onUpdateItems = vi.fn();
+    render(
+      <ItemsCard items={mockItems} maxAttunement={1} isAttuneMode={true} onUpdateItems={onUpdateItems} onShowToast={onShowToast} />
+    );
+    fireEvent.click(screen.getByTestId('item-chip-itm_2'));
+    expect(onShowToast).toHaveBeenCalledWith('Over the attunement limit: 2 of 1', 'info');
+    expect(onUpdateItems.mock.calls[0][0].find((i) => i.id === 'itm_2').attuned).toBe(true);
+  });
 });

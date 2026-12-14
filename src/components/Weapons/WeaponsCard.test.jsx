@@ -242,10 +242,10 @@ describe('WeaponsCard', () => {
     expect(within(bowHit).getByText('+7')).toBeInTheDocument();
     expect(bowHit).toHaveAttribute('title', expect.stringContaining('+ 2 Archery'));
 
-    // Thrown swaps Dueling's +2 for Thrown Weapon Fighting's +2: same number, so no extra line
+    // A thrown melee weapon keeps Dueling and adds Thrown Weapon Fighting
     const axe = within(screen.getByTestId('weapon-row-itm_handaxe')).getByTestId('weapon-col-damage');
     expect(within(axe).getByText('1d6+2')).toBeInTheDocument();
-    expect(within(axe).queryByText(/Thrown$/)).not.toBeInTheDocument();
+    expect(within(axe).getByText('1d6+4 Thrown')).toBeInTheDocument();
     unmount();
 
     // With only Thrown Weapon Fighting, throwing it hits harder: its own line
@@ -254,6 +254,35 @@ describe('WeaponsCard', () => {
     expect(within(thrownAxe).getByText('1d6')).toBeInTheDocument();
     expect(within(thrownAxe).getByText('1d6+2 Thrown')).toBeInTheDocument();
     expect(thrownAxe).toHaveAttribute('title', '1d6 + 0 STR\nThrown: 1d6 + 0 STR + 2 Thrown Weapon Fighting');
+  });
+
+  it('shows what adds up to Hit and Damage in the detail card', () => {
+    renderCard();
+    fireEvent.click(screen.getByTestId('weapon-row-itm_rapier'));
+    const breakdown = screen.getByTestId('attack-breakdown');
+    expect(within(breakdown).getByText('+3 DEX + 2 Proficiency')).toBeInTheDocument();
+    expect(within(breakdown).getByText('1d8 + 3 DEX')).toBeInTheDocument();
+  });
+
+  it('gives Monks DEX and the Martial Arts die with Monk weapons', () => {
+    const dagger = {
+      ...rapier,
+      id: 'itm_club',
+      name: 'Club',
+      weapon: { ...rapier.weapon, kind: 'Club', baseItem: 'Club', category: 'simple', damage: '1d4', damageType: 'bludgeoning', properties: ['light'] },
+    };
+    renderCard({ className: 'Monk', items: [dagger] });
+    const row = screen.getByTestId('weapon-row-itm_club');
+    expect(within(within(row).getByTestId('weapon-col-hit')).getByText('+5')).toBeInTheDocument();
+    expect(within(within(row).getByTestId('weapon-col-damage')).getByText('1d6+3')).toBeInTheDocument();
+  });
+
+  it('says so when mastering goes over the count', () => {
+    const onShowToast = vi.fn();
+    render(<WeaponsCard character={makeCharacter({ className: 'Wizard' })} onUpdateCharacter={vi.fn()} onShowToast={onShowToast} />);
+    fireEvent.click(screen.getByTestId('weapon-row-itm_rapier'));
+    fireEvent.click(screen.getByRole('button', { name: /^Master /i }));
+    expect(onShowToast).toHaveBeenCalledWith('Over your Weapon Mastery count: 1 of 0', 'info');
   });
 
   it('gives Monks their Martial Arts die on Unarmed Strike', () => {

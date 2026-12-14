@@ -106,12 +106,49 @@ function describeBonus(parts) {
 
 const sumParts = (parts) => parts.reduce((total, part) => total + part.value, 0);
 
+// Monk Martial Arts die by Monk level: [minimum level, die].
+const MARTIAL_ARTS_DICE = {
+  2024: [[17, '1d12'], [11, '1d10'], [5, '1d8'], [1, '1d6']],
+  2014: [[17, '1d10'], [11, '1d8'], [5, '1d6'], [1, '1d4']],
+};
+
+const monkLevelOf = (classes = []) =>
+  (Array.isArray(classes) ? classes : [])
+    .filter((c) => String(c?.className || '').trim().toLowerCase() === 'monk')
+    .reduce((total, c) => total + (Number(c.level) || 0), 0);
+
+const martialArtsDie = (monkLevel, ruleset) =>
+  monkLevel > 0 ? MARTIAL_ARTS_DICE[ruleset === '2014' ? 2014 : 2024].find(([minLevel]) => monkLevel >= minLevel)[1] : null;
+
+// Average of "XdY" dice, to tell which die is better. Anything else counts as 0.
+const diceAverage = (dice) => {
+  const m = String(dice || '').trim().match(/^(\d+)d(\d+)$/i);
+  return m ? (Number(m[1]) * (Number(m[2]) + 1)) / 2 : 0;
+};
+
+/**
+ * Monk weapons. 2024: Simple Melee weapons and Martial Melee weapons with Light.
+ * 2014: shortswords and Simple Melee weapons that are not Two-Handed or Heavy.
+ */
+export function isMonkWeapon(weapon, ruleset) {
+  if (!weapon || weapon.attackType === 'ranged') return false;
+  const simple = (weapon.category || 'simple') === 'simple';
+  if (ruleset === '2014') {
+    const kind = String(weapon.kind || weapon.baseItem || '').trim().toLowerCase();
+    if (kind === 'shortsword') return true;
+    return simple && !hasProperty(weapon, 'two-handed') && !hasProperty(weapon, 'heavy');
+  }
+  return simple || hasProperty(weapon, 'light');
+}
+
 /**
  * Computes the Weapons table values for an inventory item with a weapon block.
  * Fighting style feats count: Archery (+2 to hit, ranged weapons), Dueling (+2 damage,
  * one-handed melee) and Thrown Weapon Fighting (+2 damage when thrown).
+ * Monks (pass `classes`) use the better of STR or DEX with Monk weapons, and their
+ * Martial Arts die when it beats the weapon's.
  */
-export function computeWeaponAttack(item, sheet = {}, totalLevel = 1) {
+export function computeWeaponAttack(item, sheet = {}, totalLevel = 1, { classes = [], ruleset = sheet.ruleset } = {}) {
   const weapon = item?.weapon;
   if (!weapon || typeof weapon !== 'object') return null;
 
@@ -123,8 +160,17 @@ export function computeWeaponAttack(item, sheet = {}, totalLevel = 1) {
   const { proficient, source: proficiencySource } = resolveWeaponProficiency(weapon, sheet);
 
   const saveAbility = weapon.save?.ability && ABILITY_IDS.includes(weapon.save.ability) ? weapon.save.ability : null;
-  const ability = saveAbility || resolveAttackAbility(weapon, abilities);
+  const monkDie = !saveAbility && isMonkWeapon(weapon, ruleset) ? martialArtsDie(monkLevelOf(classes), ruleset) : null;
+  const handSetAbility = weapon.ability && ABILITY_IDS.includes(weapon.ability);
+  let ability = saveAbility || resolveAttackAbility(weapon, abilities);
+  // Martial Arts: DEX instead of STR with Monk weapons, when it is better
+  if (monkDie && !handSetAbility && (Number(abilities.dex) || 10) > (Number(abilities.str) || 10)) ability = 'dex';
   const mod = getAbilityModifier(abilities[ability]);
+  // The Martial Arts die replaces the weapon's die when it is the better roll
+  const withMonkDie = (dice) =>
+    monkDie && dice && diceAverage(monkDie) > diceAverage(dice) ? { dice: monkDie, label: `${monkDie} Martial Arts` } : { dice, label: dice };
+  const mainDie = withMonkDie(weapon.damage);
+  const versatileDie = withMonkDie(weapon.versatileDamage);
   const abilityLabel = ability.toUpperCase();
 
   const isRanged = weapon.attackType === 'ranged';
@@ -144,12 +190,13 @@ export function computeWeaponAttack(item, sheet = {}, totalLevel = 1) {
 
   // The row's main attack. A ranged weapon with Thrown (Dart) is always thrown.
   const mainParts = isRanged ? [...sharedDamage, thrownPart] : [...sharedDamage, duelingPart];
-  // Versatile in two hands loses Dueling; throwing a melee weapon loses Dueling but gains the thrown style.
+  // Versatile in two hands loses Dueling. A thrown melee weapon is still one melee weapon in one
+  // hand, so it keeps Dueling and adds the thrown style.
   const versatileParts = sharedDamage;
-  const thrownParts = [...sharedDamage, thrownPart];
+  const thrownParts = [...sharedDamage, duelingPart, thrownPart];
 
-  const damage = formatDamage(weapon.damage, sumParts(mainParts));
-  const thrown = !isRanged && isThrown && weapon.damage ? formatDamage(weapon.damage, sumParts(thrownParts)) : null;
+  const damage = formatDamage(mainDie.dice, sumParts(mainParts));
+  const thrown = !isRanged && isThrown && weapon.damage ? formatDamage(mainDie.dice, sumParts(thrownParts)) : null;
   // Only when throwing changes the number
   const showThrown = Boolean(thrown) && thrown !== damage;
 
@@ -166,11 +213,11 @@ export function computeWeaponAttack(item, sheet = {}, totalLevel = 1) {
     toHitNote: saveAbility ? null : describeBonus(toHitParts),
     saveDc: saveAbility ? 8 + mod + pb : null,
     damage,
-    damageNote: weapon.damage ? describeRoll(weapon.damage, mainParts) : null,
-    versatileDamage: weapon.versatileDamage ? formatDamage(weapon.versatileDamage, sumParts(versatileParts)) : null,
-    versatileNote: weapon.versatileDamage ? describeRoll(weapon.versatileDamage, versatileParts) : null,
+    damageNote: weapon.damage ? describeRoll(mainDie.label, mainParts) : null,
+    versatileDamage: weapon.versatileDamage ? formatDamage(versatileDie.dice, sumParts(versatileParts)) : null,
+    versatileNote: weapon.versatileDamage ? describeRoll(versatileDie.label, versatileParts) : null,
     thrownDamage: showThrown ? thrown : null,
-    thrownNote: showThrown ? describeRoll(weapon.damage, thrownParts) : null,
+    thrownNote: showThrown ? describeRoll(mainDie.label, thrownParts) : null,
     damageType: weapon.damageType || null,
     range: formatWeaponRange(weapon),
     ability,
@@ -179,20 +226,10 @@ export function computeWeaponAttack(item, sheet = {}, totalLevel = 1) {
   };
 }
 
-// Monk Martial Arts die by Monk level: [minimum level, die].
-const MARTIAL_ARTS_DICE = {
-  2024: [[17, '1d12'], [11, '1d10'], [5, '1d8'], [1, '1d6']],
-  2014: [[17, '1d10'], [11, '1d8'], [5, '1d6'], [1, '1d4']],
-};
-
-const monkLevelOf = (classes = []) =>
-  (Array.isArray(classes) ? classes : [])
-    .filter((c) => String(c?.className || '').trim().toLowerCase() === 'monk')
-    .reduce((total, c) => total + (Number(c.level) || 0), 0);
-
 /**
  * Unarmed Strike: STR + PB to hit, 1 + STR modifier bludgeoning damage.
  * Monks (Martial Arts) roll their Martial Arts die instead and use the better of STR or DEX.
+ * Tavern Brawler rolls 1d4; Unarmed Fighting 1d8 with empty hands (1d6 otherwise). The best die wins.
  */
 export function computeUnarmedStrike(sheet = {}, totalLevel = 1, { classes = [], ruleset = sheet.ruleset } = {}) {
   const abilities = getEffectiveAbilities(sheet.abilities || {}, sheet.feats || []);
@@ -204,13 +241,21 @@ export function computeUnarmedStrike(sheet = {}, totalLevel = 1, { classes = [],
   const mod = ability === 'dex' ? dexMod : strMod;
   const abilityParts = [{ label: ability.toUpperCase(), value: mod, always: true }];
 
+  const dieSources = [
+    monkLevel > 0 && { die: martialArtsDie(monkLevel, ruleset), label: 'Martial Arts' },
+    hasFightingStyle(sheet, 'unarmed fighting') && { die: '1d8', label: 'Unarmed Fighting', armedDie: '1d6' },
+    hasFightingStyle(sheet, 'tavern brawler') && { die: '1d4', label: 'Tavern Brawler' },
+  ].filter(Boolean);
+  // First entry wins a tie, so a Monk's own die is named before a feat's
+  const best = dieSources.reduce((top, s) => (!top || diceAverage(s.die) > diceAverage(top.die) ? s : top), null);
+
   let damage;
   let damageNote;
-  if (monkLevel > 0) {
-    const table = MARTIAL_ARTS_DICE[ruleset === '2014' ? 2014 : 2024];
-    const die = table.find(([minLevel]) => monkLevel >= minLevel)[1];
-    damage = formatDamage(die, mod);
-    damageNote = describeRoll(`${die} Martial Arts`, abilityParts);
+  let altDamage;
+  if (best) {
+    damage = formatDamage(best.die, mod);
+    damageNote = describeRoll(`${best.die} ${best.label}`, abilityParts);
+    if (best.armedDie) altDamage = { text: formatDamage(best.armedDie, mod), label: 'Holding a Weapon or Shield' };
   } else {
     damage = String(Math.max(0, 1 + mod));
     damageNote = describeRoll('1', abilityParts);
@@ -222,6 +267,7 @@ export function computeUnarmedStrike(sheet = {}, totalLevel = 1, { classes = [],
     saveDc: null,
     damage,
     damageNote,
+    ...(altDamage ? { altDamage } : {}),
     versatileDamage: null,
     thrownDamage: null,
     damageType: 'bludgeoning',

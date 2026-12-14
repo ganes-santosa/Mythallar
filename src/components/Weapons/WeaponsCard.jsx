@@ -77,6 +77,7 @@ function damageTitle(attack) {
     attack.damageNote,
     attack.versatileNote && `Two-Handed: ${attack.versatileNote}`,
     attack.thrownNote && `Thrown: ${attack.thrownNote}`,
+    attack.altDamage && `${attack.altDamage.label}: ${attack.altDamage.text}`,
   ].filter(Boolean);
   return lines.length ? lines.join('\n') : undefined;
 }
@@ -164,7 +165,7 @@ function WeaponRow({ rowRef, item, attack, isViewing, showMastery, isMastered, o
               onToggleEquip(item.id);
             }}
             onKeyDown={(e) => e.stopPropagation()}
-            className={`shrink-0 rounded p-0.5 transition-colors cursor-pointer hover:bg-white/5 ${
+            className={`shrink-0 rounded p-2 -m-1.5 transition-colors cursor-pointer hover:bg-white/5 ${
               isEquipped ? 'text-dnd-gold' : 'text-slate-600 hover:text-slate-400'
             }`}
           >
@@ -230,8 +231,36 @@ function AttackCells({ attack }) {
         {attack.thrownDamage && (
           <div className={`${SUB_LABEL} break-words`}>{`${attack.thrownDamage} Thrown`}</div>
         )}
+        {attack.altDamage && (
+          <div className={`${SUB_LABEL} break-words`}>{`${attack.altDamage.text} ${attack.altDamage.label}`}</div>
+        )}
       </div>
     </>
+  );
+}
+
+/**
+ * What adds up to the Hit and Damage numbers, in the detail card: hover text does not exist on touch.
+ */
+function AttackBreakdown({ attack }) {
+  if (!attack) return null;
+  const lines = [
+    attack.saveDc !== null
+      ? ['Save DC', `8 + ${attack.ability.toUpperCase()} + Proficiency = ${attack.saveDc}`]
+      : ['Hit', `${attack.toHitNote}${attack.proficient ? '' : ' (Not Proficient)'}`],
+    attack.damageNote && ['Damage', attack.damageNote],
+    attack.versatileNote && ['Two-Handed', attack.versatileNote],
+    attack.thrownNote && ['Thrown', attack.thrownNote],
+  ].filter(Boolean);
+  return (
+    <dl data-testid="attack-breakdown" className="pt-2 mt-2 border-t border-white/5 space-y-0.5">
+      {lines.map(([label, text]) => (
+        <div key={label} className="flex gap-1.5 text-[11px] leading-relaxed">
+          <dt className="shrink-0 font-semibold text-slate-300">{label}:</dt>
+          <dd className="text-slate-400">{text}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -272,6 +301,7 @@ function WeaponDetailPanel({
   onToggleMastery,
   onDelete,
   sheet,
+  attackFor,
 }) {
   const isOpen = Boolean(viewingItem);
   const { shouldRender, isClosing } = useAccordionMount(isOpen, 200);
@@ -284,6 +314,7 @@ function WeaponDetailPanel({
   if (!shouldRender || !item?.weapon) return null;
 
   const isMastered = isWeaponItemMastered(item, sheet);
+  const attack = attackFor?.(item) || null;
 
   return (
     <ItemDetailViewer
@@ -305,11 +336,12 @@ function WeaponDetailPanel({
       footer={<MasteryReveal itemId={item.id} weapon={item.weapon} isMastered={isMastered} />}
     >
       <WeaponStatsLine weapon={item.weapon} />
+      <AttackBreakdown attack={attack} />
     </ItemDetailViewer>
   );
 }
 
-export default function WeaponsCard({ character, onUpdateCharacter }) {
+export default function WeaponsCard({ character, onUpdateCharacter, onShowToast }) {
   const sheet = character?.sheet || {};
   const items = Array.isArray(sheet.items) ? sheet.items : [];
   const hideUnequipped = Boolean(sheet.weaponsPanel?.hideUnequipped);
@@ -334,7 +366,7 @@ export default function WeaponsCard({ character, onUpdateCharacter }) {
   };
   const updateItems = (nextItems) => updateSheet({ items: nextItems });
 
-  const itemForm = useItemFormState({ items, onUpdateItems: updateItems, isOpen: isAdding });
+  const itemForm = useItemFormState({ items, onUpdateItems: updateItems, isOpen: isAdding, ruleset });
   const { editingItemId } = itemForm;
   const addFormRef = useAutoScrollOnExpand(Boolean(isAdding && !editingItemId));
   const editFormRef = useAutoScrollOnExpand(Boolean(editingItemId));
@@ -377,6 +409,10 @@ export default function WeaponsCard({ character, onUpdateCharacter }) {
   };
 
   const toggleMasteryKind = (item) => {
+    // Going over the count is allowed (the pill turns red), but said out loud
+    if (!isWeaponItemMastered(item, sheet) && masteryKinds.length >= masteryMax) {
+      onShowToast?.(`Over your Weapon Mastery count: ${masteryKinds.length + 1} of ${masteryMax}`, 'info');
+    }
     updateSheet({ weaponMastery: toggleWeaponItemMastery(sheet.weaponMastery, item) });
   };
 
@@ -529,6 +565,7 @@ export default function WeaponsCard({ character, onUpdateCharacter }) {
           onToggleMastery={showMastery ? toggleMasteryKind : null}
           onDelete={handleDelete}
           sheet={sheet}
+          attackFor={(item) => computeWeaponAttack(item, sheet, totalLevel, { classes, ruleset })}
         />
 
         <div
@@ -576,7 +613,7 @@ export default function WeaponsCard({ character, onUpdateCharacter }) {
             key={item.id}
             rowRef={registerRow(item.id)}
             item={item}
-            attack={computeWeaponAttack(item, sheet, totalLevel)}
+            attack={computeWeaponAttack(item, sheet, totalLevel, { classes, ruleset })}
             isViewing={viewingItemId === item.id}
             showMastery={showMastery}
             isMastered={isKindMastered(weaponKindOf(item), sheet)}

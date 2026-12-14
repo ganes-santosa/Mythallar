@@ -28,6 +28,12 @@ import NotesCard from './NotesCard';
 import { getProficiencyBonus, getEffectiveAbilities, getFeatAbilityBonuses } from '../../utils/dndCalculations';
 import { createDefaultSheet } from '../../utils/storage';
 import { canMasterWeapons, getCharacterRuleset } from '../../utils/weaponAttacks';
+import {
+  DEFAULT_ATTUNEMENT_MAX,
+  getAttunementMax,
+  getAutoAttunementMax,
+  hasCustomAttunementMax,
+} from '../../utils/attunement';
 import { getCharacterClasses } from '../../utils/spellSlots';
 
 const SimulacrumIcon = (props) => <Snowflake {...props} size={15} />;
@@ -131,7 +137,12 @@ function CharacterSheetView({
 
   const safeItems = Array.isArray(sheet.items) ? sheet.items : [];
   const attunedCount = safeItems.filter((i) => i.requiresAttunement && i.attuned).length;
-  const maxAttunement = sheet.maxAttunement ?? 3;
+  const attunementClasses = getCharacterClasses(character);
+  const autoAttunement = getAutoAttunementMax(attunementClasses);
+  const maxAttunement = getAttunementMax(sheet, attunementClasses);
+  // Typing the rules' number back in returns to Auto (stored as the default 3)
+  const setMaxAttunement = (val) =>
+    updateSheet({ maxAttunement: val === autoAttunement ? DEFAULT_ATTUNEMENT_MAX : val });
 
   const updateSheet = (sheetUpdates) => {
     const nextSheet = {
@@ -465,7 +476,9 @@ function CharacterSheetView({
                 max={maxAttunement}
                 isAttuneMode={isAttuneMode}
                 onToggleAttuneMode={() => setIsAttuneMode((prev) => !prev)}
-                onChangeMax={(val) => updateSheet({ maxAttunement: val })}
+                onChangeMax={setMaxAttunement}
+                isCustomMax={hasCustomAttunementMax(sheet)}
+                onResetMax={() => updateSheet({ maxAttunement: DEFAULT_ATTUNEMENT_MAX })}
               />
 
               <button
@@ -499,7 +512,9 @@ function CharacterSheetView({
             currency={sheet.currency}
             onUpdateCurrency={(currency) => updateSheet({ currency })}
             maxAttunement={maxAttunement}
-            onUpdateMaxAttunement={(maxAttunement) => updateSheet({ maxAttunement })}
+            onUpdateMaxAttunement={setMaxAttunement}
+            onShowToast={onShowToast}
+            ruleset={getCharacterRuleset(character)}
             isAttuneMode={isAttuneMode}
             onToggleAttuneMode={() => setIsAttuneMode((prev) => !prev)}
             isAdding={isAddingItem}

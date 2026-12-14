@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import useClickOutside from '../../hooks/useClickOutside';
 import { loadItemsCatalogue, matchItemSuggestions } from '../../utils/itemsCatalogue';
+import { preferEdition } from '../../utils/catalogueEdition';
 import { normalizeWeaponBlock } from '../../utils/storage';
 import { getLineBucket } from './ItemForm';
 
@@ -12,8 +13,9 @@ const weaponNameFor = (baseName, magicBonus) => (magicBonus > 0 ? `${baseName}, 
  * Add/edit state for an inventory item form, shared by the inventory and the Weapons panel.
  * `isOpen` should be true while an add form is showing, so the catalogue loads for suggestions.
  * `submit` returns `{ isNew, id }` on success, or null when validation fails.
+ * `ruleset` picks the edition of catalogue entries that exist in both.
  */
-export default function useItemFormState({ items = [], onUpdateItems, isOpen = false }) {
+export default function useItemFormState({ items = [], onUpdateItems, isOpen = false, ruleset }) {
   const safeItems = Array.isArray(items) ? items : [];
 
   const [editingItemId, setEditingItemId] = useState(null);
@@ -38,11 +40,12 @@ export default function useItemFormState({ items = [], onUpdateItems, isOpen = f
     if (isOpen || editingItemId) {
       loadItemsCatalogue().then((list) => {
         if (Array.isArray(list) && list.length > 0) {
-          setCatalogueItems(list);
+          // Longsword exists once per edition: offer the character's
+          setCatalogueItems(preferEdition(list, ruleset));
         }
       });
     }
-  }, [isOpen, editingItemId]);
+  }, [isOpen, editingItemId, ruleset]);
 
   const suggestions = useMemo(() => matchItemSuggestions(name, catalogueItems, 8), [name, catalogueItems]);
   // Base weapons only; named magic weapons carry `magicBonus` and are picked by name instead.

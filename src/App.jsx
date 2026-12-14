@@ -1919,7 +1919,7 @@ export default function App() {
               </div>
 
               <div className="flex-shrink-0">
-                <WeaponsCard character={activeCharacter} onUpdateCharacter={updateActiveCharacter} />
+                <WeaponsCard character={activeCharacter} onUpdateCharacter={updateActiveCharacter} onShowToast={showToast} />
                 <SpellSlotTracker
                   character={activeCharacter}
                   onUseSlot={handleUseSlot}

@@ -202,10 +202,13 @@ describe('fighting style feats', () => {
     expect(dartAttack.thrownDamage).toBeNull();
   });
 
-  it('shows a thrown line when Dueling stops applying to the throw', () => {
+  it('keeps Dueling on a melee weapon that is thrown (still one weapon in one hand)', () => {
     const handaxe = computeWeaponAttack({ name: 'Handaxe', weapon: HANDAXE }, withStyle('Dueling'), 1);
     expect(handaxe.damage).toBe('1d6+5');
-    expect(handaxe.thrownDamage).toBe('1d6+3');
+    expect(handaxe.thrownDamage).toBeNull();
+    // A ranged weapon with Thrown (Dart) is not a melee weapon, so no Dueling
+    const dart = { ...SHORTBOW, kind: 'Dart', damage: '1d4', properties: ['finesse', 'thrown'] };
+    expect(computeWeaponAttack({ name: 'Dart', weapon: dart }, withStyle('Dueling'), 1).damage).toBe('1d4+3');
   });
 
   it('has no thrown line when throwing changes nothing', () => {
@@ -357,5 +360,72 @@ describe('weapon mastery counts', () => {
     expect(isKindMastered('rapier', sheet)).toBe(true);
     expect(isKindMastered('Longsword', sheet)).toBe(false);
     expect(isKindMastered('', sheet)).toBe(false);
+  });
+});
+
+describe('Monk weapons (Martial Arts)', () => {
+  const monkSheet = makeSheet({ abilities: { str: 10, dex: 16, con: 10, int: 10, wis: 14, cha: 10, scoreBonuses: {} } });
+  const DAGGER = { ...RAPIER, kind: 'Dagger', category: 'simple', damage: '1d4', properties: ['finesse', 'light', 'thrown'], range: { normal: 20, long: 60 } };
+  const QUARTERSTAFF = { ...RAPIER, kind: 'Quarterstaff', category: 'simple', damage: '1d6', versatileDamage: '1d8', damageType: 'bludgeoning', properties: ['versatile'] };
+  const SHORTSWORD = { ...RAPIER, kind: 'Shortsword', damage: '1d6', properties: ['finesse', 'light'] };
+  const SCIMITAR_NO_FINESSE = { ...RAPIER, kind: 'Handaxe', damage: '1d6', properties: ['light'] };
+  const GREATCLUB = { ...RAPIER, kind: 'Greatclub', category: 'simple', damage: '1d8', properties: ['two-handed'] };
+  const monk = (level, ruleset = '2024') => ({ classes: [{ className: 'Monk', level }], ruleset });
+  const attack = (weapon, opts, sheet = monkSheet) => computeWeaponAttack({ name: weapon.kind, weapon }, sheet, opts.classes[0].level, opts);
+
+  it('uses DEX and the Martial Arts die when it beats the weapon die', () => {
+    const staff = attack(QUARTERSTAFF, monk(1));
+    expect(staff.ability).toBe('dex');
+    expect(staff.toHit).toBe(5);
+    expect(staff.damage).toBe('1d6+3');
+    const dagger = attack(DAGGER, monk(1));
+    expect(dagger.damage).toBe('1d6+3');
+    expect(dagger.damageNote).toBe('1d6 Martial Arts + 3 DEX');
+    const staff5 = attack(QUARTERSTAFF, monk(5));
+    expect(staff5.damage).toBe('1d8+3');
+    expect(staff5.versatileDamage).toBe('1d8+3');
+  });
+
+  it('2024: simple melee weapons and light martial melee weapons count', () => {
+    expect(attack(SCIMITAR_NO_FINESSE, monk(1)).ability).toBe('dex');
+    expect(attack(LONGSWORD, monk(1)).ability).toBe('str');
+    expect(attack(GREATCLUB, monk(1)).ability).toBe('dex');
+    expect(attack(SHORTBOW, monk(1)).damage).toBe('1d6+3');
+  });
+
+  it('2014: shortswords and simple melee weapons that are not two-handed or heavy count', () => {
+    expect(attack({ ...SHORTSWORD, properties: ['light'] }, monk(1, '2014')).ability).toBe('dex');
+    expect(attack(GREATCLUB, monk(1, '2014')).ability).toBe('str');
+    expect(attack(SCIMITAR_NO_FINESSE, monk(1, '2014')).ability).toBe('str');
+    // 1d4 Martial Arts does not beat a 1d6 staff
+    expect(attack(QUARTERSTAFF, monk(1, '2014')).damageNote).toBe('1d6 + 3 DEX');
+  });
+
+  it('leaves other classes and a hand-set ability alone', () => {
+    expect(computeWeaponAttack({ name: 'Quarterstaff', weapon: QUARTERSTAFF }, monkSheet, 1, { classes: [{ className: 'Wizard', level: 1 }] }).ability).toBe('str');
+    expect(attack({ ...QUARTERSTAFF, ability: 'str' }, monk(1)).ability).toBe('str');
+  });
+});
+
+describe('unarmed strike feats', () => {
+  const sheetWith = (...names) => makeSheet({ feats: names.map((name) => ({ name })) });
+
+  it('Tavern Brawler rolls 1d4', () => {
+    const u = computeUnarmedStrike(sheetWith('Tavern Brawler'), 1);
+    expect(u.damage).toBe('1d4+3');
+    expect(u.damageNote).toBe('1d4 Tavern Brawler + 3 STR');
+  });
+
+  it('Unarmed Fighting rolls 1d8 with empty hands, 1d6 otherwise', () => {
+    const u = computeUnarmedStrike(sheetWith('Fighting Style: Unarmed Fighting'), 1);
+    expect(u.damage).toBe('1d8+3');
+    expect(u.damageNote).toBe('1d8 Unarmed Fighting + 3 STR');
+    expect(u.altDamage).toEqual({ text: '1d6+3', label: 'Holding a Weapon or Shield' });
+  });
+
+  it('uses the best die a Monk has', () => {
+    const u = computeUnarmedStrike(sheetWith('Tavern Brawler'), 5, { classes: [{ className: 'Monk', level: 5 }], ruleset: '2024' });
+    expect(u.damage).toBe('1d8+3');
+    expect(u.altDamage).toBeUndefined();
   });
 });

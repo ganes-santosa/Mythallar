@@ -86,7 +86,7 @@ function ItemChipDeleteButton({ item, onDelete }) {
  * `Attune: x / y` tracker. The pill body toggles attune mode (click items to attune them);
  * the max number is changed on its own, like the other count pills.
  */
-export function AttunePill({ count, max, isAttuneMode, onToggleAttuneMode, onChangeMax }) {
+export function AttunePill({ count, max, isAttuneMode, onToggleAttuneMode, onChangeMax, isCustomMax = false, onResetMax }) {
   return (
     <CountPill
       icon={Waypoints}
@@ -97,6 +97,8 @@ export function AttunePill({ count, max, isAttuneMode, onToggleAttuneMode, onCha
       maxLabel="Max Attunement"
       maxRange={[1, 20]}
       onChangeMax={onChangeMax}
+      isCustomMax={isCustomMax}
+      onResetMax={onResetMax}
       onToggle={onToggleAttuneMode}
       toggleLabel="Manage Attunement"
       toggleTitle={isAttuneMode ? 'Finish attuning items' : 'Click, then click items to attune them'}
@@ -403,6 +405,8 @@ export default function ItemsCard({
   weaponMastery = null,
   onUpdateWeaponMastery,
   onUpdateItems,
+  onShowToast,
+  ruleset,
 }) {
   const [internalIsAttuneMode, setInternalIsAttuneMode] = useState(false);
   const [internalIsAdding, setInternalIsAdding] = useState(false);
@@ -435,7 +439,7 @@ export default function ItemsCard({
   const attunedCount = safeItems.filter((i) => i.requiresAttunement && i.attuned).length;
 
   // New/Edit item form state (shared with the Weapons panel)
-  const itemForm = useItemFormState({ items: safeItems, onUpdateItems, isOpen: Boolean(isAdding) });
+  const itemForm = useItemFormState({ items: safeItems, onUpdateItems, isOpen: Boolean(isAdding), ruleset });
   const { editingItemId } = itemForm;
 
   const viewingItem = useMemo(() => {
@@ -450,6 +454,11 @@ export default function ItemsCard({
   const { containerRef: inventoryRef, register: registerEntry } = useFlipList();
 
   const toggleAttune = (itemId) => {
+    // The app suggests, you confirm: going over the limit is allowed, but said out loud
+    const target = safeItems.find((item) => item.id === itemId);
+    if (target?.requiresAttunement && !target.attuned && attunedCount >= maxAttunement) {
+      onShowToast?.(`Over the attunement limit: ${attunedCount + 1} of ${maxAttunement}`, 'info');
+    }
     const updated = safeItems.map((item) => {
       if (item.id !== itemId) return item;
       return {
