@@ -773,6 +773,68 @@ describe('LevelUpModal', () => {
   });
 
   describe('either/or features', () => {
+    const makeMulticlasser = (abilities) => ({
+      id: 'mc1',
+      name: 'Karlach',
+      ruleset: '2024',
+      className: 'Wizard',
+      level: 2,
+      classes: [{ className: 'Wizard', level: 2 }],
+      levelUpChecklist: {},
+      sheet: {
+        identity: {},
+        abilities,
+        skills: { arcana: 'proficient' },
+        vitals: { hpMax: 12, hpCurrent: 12 },
+        trackedResources: [],
+        feats: [],
+        proficiencies: { armor: [], weapons: ['Simple Weapons'], tools: [], languages: [] },
+      },
+    });
+    const renderMulticlass = (character, onConfirm = vi.fn()) => {
+      render(
+        <LevelUpModal
+          isOpen={true}
+          onClose={vi.fn()}
+          character={character}
+          initialMode="levelup"
+          onConfirmLevelUp={onConfirm}
+          onUpdateCharacter={vi.fn()}
+        />
+      );
+      fireEvent.click(screen.getByRole('radio', { name: /New Class/i }));
+      fireEvent.change(screen.getByLabelText('Select new multiclass'), { target: { value: 'Ranger' } });
+    };
+
+    it('shows what a new class needs and which scores fall short, without blocking', () => {
+      renderMulticlass(makeMulticlasser({ str: 8, dex: 14, con: 12, int: 16, wis: 10, cha: 10 }));
+      const note = screen.getByTestId('multiclass-requirements');
+      expect(note).toHaveTextContent('Ranger Needs DEX 13 and WIS 13');
+      expect(note).toHaveTextContent('Not Met: Ranger (WIS 10)');
+      expect(screen.getByRole('button', { name: 'Next' })).not.toBeDisabled();
+    });
+
+    it('says the requirements are met when they are', () => {
+      renderMulticlass(makeMulticlasser({ str: 8, dex: 14, con: 12, int: 16, wis: 13, cha: 10 }));
+      const note = screen.getByTestId('multiclass-requirements');
+      expect(note).toHaveTextContent('Ranger Needs DEX 13 and WIS 13');
+      expect(note).not.toHaveTextContent('Not Met');
+    });
+
+    it('lists the proficiencies a new class gives and adds them with the picked skill', async () => {
+      const handleConfirm = vi.fn();
+      renderMulticlass(makeMulticlasser({ str: 8, dex: 14, con: 12, int: 16, wis: 13, cha: 10 }), handleConfirm);
+      fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+      const gained = await screen.findByTestId('multiclass-proficiencies', {}, { timeout: 3000 });
+      expect(gained).toHaveTextContent('Light Armor, Medium Armor, Shield, Martial Weapons');
+      fireEvent.click(screen.getByRole('button', { name: 'Stealth' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Level Up' }));
+      const next = handleConfirm.mock.calls[0][0];
+      expect(next.sheet.proficiencies.weapons).toEqual(['Simple Weapons', 'Martial Weapons']);
+      expect(next.sheet.proficiencies.armor).toEqual(['Light Armor', 'Medium Armor', 'Shield']);
+      expect(next.sheet.skills.stealth).toBe('proficient');
+    });
+
     it('picks one Blessed Strikes option in the review', async () => {
       const cleric = {
         id: 'cl1',

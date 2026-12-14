@@ -27,6 +27,19 @@
       "tinker's tools",
       "one type of artisan's tools of your choice"
     ],
+    "multiclass": {
+      "armor": [
+        "light",
+        "medium",
+        "shield"
+      ],
+      "weapons": [],
+      "tools": [
+        "thieves' tools",
+        "tinker's tools"
+      ],
+      "skills": null
+    },
     "skillChoices": {
       "count": 2,
       "from": [
@@ -542,6 +555,19 @@
       "tinker's tools",
       "one type of artisan's tools of your choice"
     ],
+    "multiclass": {
+      "armor": [
+        "light",
+        "medium",
+        "shield"
+      ],
+      "weapons": [],
+      "tools": [
+        "thieves' tools",
+        "tinker's tools"
+      ],
+      "skills": null
+    },
     "skillChoices": {
       "count": 2,
       "from": [
@@ -1053,6 +1079,16 @@
       "martial"
     ],
     "toolProficiencies": [],
+    "multiclass": {
+      "armor": [
+        "shield"
+      ],
+      "weapons": [
+        "martial"
+      ],
+      "tools": [],
+      "skills": null
+    },
     "skillChoices": {
       "count": 2,
       "from": [
@@ -1986,6 +2022,17 @@
       "martial"
     ],
     "toolProficiencies": [],
+    "multiclass": {
+      "armor": [
+        "shield"
+      ],
+      "weapons": [
+        "simple",
+        "martial"
+      ],
+      "tools": [],
+      "skills": null
+    },
     "skillChoices": {
       "count": 2,
       "from": [
@@ -2720,6 +2767,38 @@
     "toolProficiencies": [
       "Choose three Musical Instrument"
     ],
+    "multiclass": {
+      "armor": [
+        "light"
+      ],
+      "weapons": [],
+      "tools": [
+        "Choose one Musical Instrument"
+      ],
+      "skills": {
+        "count": 1,
+        "from": [
+          "athletics",
+          "acrobatics",
+          "sleightOfHand",
+          "stealth",
+          "arcana",
+          "history",
+          "investigation",
+          "nature",
+          "religion",
+          "animalHandling",
+          "insight",
+          "medicine",
+          "perception",
+          "survival",
+          "deception",
+          "intimidation",
+          "performance",
+          "persuasion"
+        ]
+      }
+    },
     "skillChoices": {
       "count": 3,
       "from": "all"
@@ -3463,6 +3542,38 @@
     "toolProficiencies": [
       "three musical instrument of your choice"
     ],
+    "multiclass": {
+      "armor": [
+        "light"
+      ],
+      "weapons": [],
+      "tools": [
+        "one musical instrument of your choice"
+      ],
+      "skills": {
+        "count": 1,
+        "from": [
+          "athletics",
+          "acrobatics",
+          "sleightOfHand",
+          "stealth",
+          "arcana",
+          "history",
+          "investigation",
+          "nature",
+          "religion",
+          "animalHandling",
+          "insight",
+          "medicine",
+          "perception",
+          "survival",
+          "deception",
+          "intimidation",
+          "performance",
+          "persuasion"
+        ]
+      }
+    },
     "skillChoices": {
       "count": 3,
       "from": "all"
@@ -4053,6 +4164,16 @@
       "simple"
     ],
     "toolProficiencies": [],
+    "multiclass": {
+      "armor": [
+        "light",
+        "medium",
+        "shield"
+      ],
+      "weapons": [],
+      "tools": [],
+      "skills": null
+    },
     "skillChoices": {
       "count": 2,
       "from": [
@@ -5348,6 +5469,16 @@
       "simple"
     ],
     "toolProficiencies": [],
+    "multiclass": {
+      "armor": [
+        "light",
+        "medium",
+        "shield"
+      ],
+      "weapons": [],
+      "tools": [],
+      "skills": null
+    },
     "skillChoices": {
       "count": 2,
       "from": [
@@ -6426,6 +6557,15 @@
     "toolProficiencies": [
       "Herbalism Kit"
     ],
+    "multiclass": {
+      "armor": [
+        "light",
+        "shield"
+      ],
+      "weapons": [],
+      "tools": [],
+      "skills": null
+    },
     "skillChoices": {
       "count": 2,
       "from": [
@@ -7225,6 +7365,16 @@
     "toolProficiencies": [
       "Herbalism kit"
     ],
+    "multiclass": {
+      "armor": [
+        "light",
+        "medium",
+        "shield"
+      ],
+      "weapons": [],
+      "tools": [],
+      "skills": null
+    },
     "skillChoices": {
       "count": 2,
       "from": [
@@ -7749,6 +7899,18 @@
       "martial"
     ],
     "toolProficiencies": [],
+    "multiclass": {
+      "armor": [
+        "light",
+        "medium",
+        "shield"
+      ],
+      "weapons": [
+        "martial"
+      ],
+      "tools": [],
+      "skills": null
+    },
     "skillChoices": {
       "count": 2,
       "from": [
@@ -8806,6 +8968,19 @@
       "martial"
     ],
     "toolProficiencies": [],
+    "multiclass": {
+      "armor": [
+        "light",
+        "medium",
+        "shield"
+      ],
+      "weapons": [
+        "simple",
+        "martial"
+      ],
+      "tools": [],
+      "skills": null
+    },
     "skillChoices": {
       "count": 2,
       "from": [
@@ -9534,6 +9709,12 @@
     "toolProficiencies": [
       "Choose one type of Artisan's Tools or Musical Instrument"
     ],
+    "multiclass": {
+      "armor": [],
+      "weapons": [],
+      "tools": [],
+      "skills": null
+    },
     "skillChoices": {
       "count": 2,
       "from": [
@@ -10475,6 +10656,15 @@
     "toolProficiencies": [
       "any one type of artisan's tools or any one musical instrument of your choice"
     ],
+    "multiclass": {
+      "armor": [],
+      "weapons": [
+        "simple",
+        "shortsword"
+      ],
+      "tools": [],
+      "skills": null
+    },
     "skillChoices": {
       "count": 2,
       "from": [
@@ -11209,6 +11399,18 @@
       "martial"
     ],
     "toolProficiencies": [],
+    "multiclass": {
+      "armor": [
+        "light",
+        "medium",
+        "shield"
+      ],
+      "weapons": [
+        "martial"
+      ],
+      "tools": [],
+      "skills": null
+    },
     "skillChoices": {
       "count": 2,
       "from": [
@@ -12157,6 +12359,19 @@
       "martial"
     ],
     "toolProficiencies": [],
+    "multiclass": {
+      "armor": [
+        "light",
+        "medium",
+        "shield"
+      ],
+      "weapons": [
+        "simple",
+        "martial"
+      ],
+      "tools": [],
+      "skills": null
+    },
     "skillChoices": {
       "count": 2,
       "from": [
@@ -12833,6 +13048,30 @@
       "martial"
     ],
     "toolProficiencies": [],
+    "multiclass": {
+      "armor": [
+        "light",
+        "medium",
+        "shield"
+      ],
+      "weapons": [
+        "martial"
+      ],
+      "tools": [],
+      "skills": {
+        "count": 1,
+        "from": [
+          "animalHandling",
+          "athletics",
+          "insight",
+          "investigation",
+          "nature",
+          "perception",
+          "stealth",
+          "survival"
+        ]
+      }
+    },
     "skillChoices": {
       "count": 3,
       "from": [
@@ -13670,6 +13909,31 @@
       "martial"
     ],
     "toolProficiencies": [],
+    "multiclass": {
+      "armor": [
+        "light",
+        "medium",
+        "shield"
+      ],
+      "weapons": [
+        "simple",
+        "martial"
+      ],
+      "tools": [],
+      "skills": {
+        "count": 1,
+        "from": [
+          "animalHandling",
+          "athletics",
+          "insight",
+          "investigation",
+          "nature",
+          "perception",
+          "stealth",
+          "survival"
+        ]
+      }
+    },
     "skillChoices": {
       "count": 3,
       "from": [
@@ -14309,6 +14573,30 @@
     "toolProficiencies": [
       "Thieves' Tools"
     ],
+    "multiclass": {
+      "armor": [
+        "light"
+      ],
+      "weapons": [],
+      "tools": [
+        "Thieves' Tools"
+      ],
+      "skills": {
+        "count": 1,
+        "from": [
+          "acrobatics",
+          "athletics",
+          "deception",
+          "insight",
+          "intimidation",
+          "investigation",
+          "perception",
+          "persuasion",
+          "sleightOfHand",
+          "stealth"
+        ]
+      }
+    },
     "skillChoices": {
       "count": 4,
       "from": [
@@ -15197,6 +15485,31 @@
     "toolProficiencies": [
       "thieves' tools"
     ],
+    "multiclass": {
+      "armor": [
+        "light"
+      ],
+      "weapons": [],
+      "tools": [
+        "thieves' tools"
+      ],
+      "skills": {
+        "count": 1,
+        "from": [
+          "acrobatics",
+          "athletics",
+          "deception",
+          "insight",
+          "intimidation",
+          "investigation",
+          "perception",
+          "performance",
+          "persuasion",
+          "sleightOfHand",
+          "stealth"
+        ]
+      }
+    },
     "skillChoices": {
       "count": 4,
       "from": [
@@ -15835,6 +16148,12 @@
       "simple"
     ],
     "toolProficiencies": [],
+    "multiclass": {
+      "armor": [],
+      "weapons": [],
+      "tools": [],
+      "skills": null
+    },
     "skillChoices": {
       "count": 2,
       "from": [
@@ -16653,6 +16972,12 @@
       "light crossbow"
     ],
     "toolProficiencies": [],
+    "multiclass": {
+      "armor": [],
+      "weapons": [],
+      "tools": [],
+      "skills": null
+    },
     "skillChoices": {
       "count": 2,
       "from": [
@@ -17286,6 +17611,14 @@
       "simple"
     ],
     "toolProficiencies": [],
+    "multiclass": {
+      "armor": [
+        "light"
+      ],
+      "weapons": [],
+      "tools": [],
+      "skills": null
+    },
     "skillChoices": {
       "count": 2,
       "from": [
@@ -18129,6 +18462,16 @@
       "simple"
     ],
     "toolProficiencies": [],
+    "multiclass": {
+      "armor": [
+        "light"
+      ],
+      "weapons": [
+        "simple"
+      ],
+      "tools": [],
+      "skills": null
+    },
     "skillChoices": {
       "count": 2,
       "from": [
@@ -18778,6 +19121,12 @@
       "simple"
     ],
     "toolProficiencies": [],
+    "multiclass": {
+      "armor": [],
+      "weapons": [],
+      "tools": [],
+      "skills": null
+    },
     "skillChoices": {
       "count": 2,
       "from": [
@@ -19717,6 +20066,12 @@
       "light crossbow"
     ],
     "toolProficiencies": [],
+    "multiclass": {
+      "armor": [],
+      "weapons": [],
+      "tools": [],
+      "skills": null
+    },
     "skillChoices": {
       "count": 2,
       "from": [

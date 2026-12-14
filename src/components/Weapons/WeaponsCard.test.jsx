@@ -285,6 +285,28 @@ describe('WeaponsCard', () => {
     expect(onShowToast).toHaveBeenCalledWith('Over your Weapon Mastery count: 1 of 0', 'info');
   });
 
+  it('says so when a weapon is outside what the class can master, and still masters it', () => {
+    const onShowToast = vi.fn();
+    const onUpdateCharacter = vi.fn();
+    const longbow = {
+      ...rapier,
+      id: 'itm_longbow',
+      name: 'Longbow',
+      weapon: { ...rapier.weapon, kind: 'Longbow', baseItem: 'Longbow', attackType: 'ranged', properties: ['ammunition', 'heavy', 'two-handed'], mastery: 'slow' },
+    };
+    render(
+      <WeaponsCard
+        character={makeCharacter({ className: 'Barbarian', items: [longbow] })}
+        onUpdateCharacter={onUpdateCharacter}
+        onShowToast={onShowToast}
+      />
+    );
+    fireEvent.click(screen.getByTestId('weapon-row-itm_longbow'));
+    fireEvent.click(screen.getByRole('button', { name: /^Master /i }));
+    expect(onShowToast).toHaveBeenCalledWith('Longbow: Barbarians master Simple or Martial Melee weapons', 'info');
+    expect(onUpdateCharacter).toHaveBeenCalled();
+  });
+
   it('gives Monks their Martial Arts die on Unarmed Strike', () => {
     renderCard({ className: 'Monk' });
     const damage = within(screen.getByTestId('weapon-row-unarmed')).getByTestId('weapon-col-damage');
@@ -682,7 +704,9 @@ describe('WeaponsCard', () => {
     renderCard({ items: [rope] });
     expect(screen.getByText('No weapons in inventory')).toBeInTheDocument();
     expect(screen.getByTestId('weapon-row-unarmed')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: '+ Add Weapon' }));
+    expect(screen.queryByRole('button', { name: '+ Add Weapon' })).not.toBeInTheDocument();
+    expect(screen.queryByText('+ Add Weapon')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Add Weapon' }));
     expect(screen.getByTestId('weapon-fields')).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: 'Weapon' })).toBeChecked();
   });

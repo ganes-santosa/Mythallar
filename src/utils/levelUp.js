@@ -14,6 +14,7 @@ import { normalizeHitDice } from './storage';
 import { applySkillPicks, getEligibleSkills, getSkillChoiceRule } from './skillChoices';
 import { isOptionListFeature, resolveFeatureOptions } from './featureOptions';
 import { mergeProficiencyEntries } from './weaponProficiency';
+import { getMulticlassProficiencies } from './multiclass';
 
 const ABILITIES = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 
@@ -260,6 +261,24 @@ export function planLevelUp({ character, classRecord = null, className, subclass
   const skillChoices = [];
   const appliedPicks = [];
   const pickedTitles = new Set();
+
+  // A class added to an existing character gives its short multiclass list, not its starting proficiencies
+  const isNewMulticlass = classIdx < 0 && classes.length > 0;
+  const multiclassGrants = isNewMulticlass ? getMulticlassProficiencies(classRecord) : { armor: [], weapons: [], tools: [], skills: null };
+  if (multiclassGrants.skills) {
+    const rule = { kind: 'proficiency', count: multiclassGrants.skills.count, from: multiclassGrants.skills.from, keepEntry: false };
+    const name = `${className} Skill Proficiency`;
+    const eligible = getEligibleSkills(rule, sheet.skills || {});
+    const fromList = rule.from ? ` from the ${className} list` : '';
+    skillChoices.push({
+      name,
+      description: `Multiclassing into ${className} gives ${rule.count === 1 ? 'one skill' : `${rule.count} skills`}${fromList}.`,
+      ...rule,
+      eligible,
+    });
+    const picks = (skillPicks?.[name] || []).filter((k) => eligible.includes(k)).slice(0, rule.count);
+    if (picks.length > 0) appliedPicks.push({ kind: rule.kind, skills: picks });
+  }
   for (const f of gained) {
     const name = String(f.name || '').trim();
     const description = String(f.description || '').trim();
@@ -353,6 +372,24 @@ export function planLevelUp({ character, classRecord = null, className, subclass
     hitDice.current = Math.min(hitDice.max, hitDice.current + 1);
   }
 
+  // Proficiencies from an either/or option (Protector, Warden) and from multiclassing
+  const oldProficiencies = sheet.proficiencies || {};
+  const grantedLists = {
+    armor: [...optionGrants.armor, ...multiclassGrants.armor],
+    weapons: [...optionGrants.weapons, ...multiclassGrants.weapons],
+    tools: multiclassGrants.tools,
+  };
+  const nextProficiencies = { ...oldProficiencies };
+  const multiclassAdded = [];
+  for (const key of ['armor', 'weapons', 'tools']) {
+    const before = Array.isArray(oldProficiencies[key]) ? oldProficiencies[key] : [];
+    if (grantedLists[key].length === 0) continue;
+    nextProficiencies[key] = mergeProficiencyEntries(before, grantedLists[key]);
+    const had = new Set(before.map((e) => String(e).trim().toLowerCase()));
+    multiclassAdded.push(...multiclassGrants[key].filter((e) => !had.has(e.toLowerCase())));
+  }
+  const grantsProficiencies = Object.values(grantedLists).some((list) => list.length > 0);
+
   const identity = { ...(sheet.identity || {}) };
   if ((classIdx === 0 || classes.length === 1) && classIdx >= 0 && finalSubclass) identity.subclass = finalSubclass;
 
@@ -374,15 +411,7 @@ export function planLevelUp({ character, classRecord = null, className, subclass
       },
       trackedResources: featResource ? [...resources, featResource] : resources,
       ...(appliedPicks.length > 0 ? { skills: applySkillPicks(sheet.skills || {}, appliedPicks) } : {}),
-      ...(optionGrants.armor.length > 0 || optionGrants.weapons.length > 0
-        ? {
-            proficiencies: {
-              ...(sheet.proficiencies || {}),
-              armor: mergeProficiencyEntries(sheet.proficiencies?.armor || [], optionGrants.armor),
-              weapons: mergeProficiencyEntries(sheet.proficiencies?.weapons || [], optionGrants.weapons),
-            },
-          }
-        : {}),
+      ...(grantsProficiencies ? { proficiencies: nextProficiencies } : {}),
       feats: nextFeats,
     },
   };
@@ -399,6 +428,7 @@ export function planLevelUp({ character, classRecord = null, className, subclass
     upgradedFeatures,
     skillChoices,
     optionChoices: classGained.groups,
+    ...(isNewMulticlass ? { multiclass: { proficiencies: multiclassAdded } } : {}),
     resourceChanges,
     choices,
     slots: { before: slotSummary(character), after: slotSummary(next) },

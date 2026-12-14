@@ -622,12 +622,12 @@ export function titleCase(str) {
       return off > 0 && SMALL_WORDS.has(word) ? m : p + c.toUpperCase();
     });
 }
-function cleanArmor(s) {
+export function cleanArmor(s) {
   const t = titleCase(s);
   return /^(Light|Medium|Heavy)$/.test(t) ? t + ' Armor' : t;
 }
 // Class tool lines that are a choice ("three musical instruments of your choice") get a clear label
-function cleanTool(s) {
+export function cleanTool(s) {
   const raw = String(s || '');
   if (/three\s+musical instrument/i.test(raw)) return 'Three Musical Instruments (Your Choice)';
   if (/artisan's tools\s+or\s+(?:any one\s+)?musical instrument/i.test(raw)) {
@@ -636,7 +636,7 @@ function cleanTool(s) {
   if (/one type of artisan's tools/i.test(raw)) return "Artisan's Tools (Your Choice)";
   return titleCase(raw);
 }
-function cleanWeapon(s) {
+export function cleanWeapon(s) {
   const t = titleCase(s);
   return /^(Simple|Martial)$/.test(t) ? t + ' Weapons' : t;
 }

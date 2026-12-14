@@ -211,6 +211,53 @@ describe('planLevelUp', () => {
     expect(summary.slots.after.shared).not.toEqual(summary.slots.before.shared);
   });
 
+  it('grants the multiclass proficiencies of a new class, not its starting ones', () => {
+    const ranger = {
+      name: 'Ranger',
+      edition: '2024',
+      hitDie: 10,
+      armorProficiencies: ['light', 'medium', 'shield'],
+      weaponProficiencies: ['simple', 'martial'],
+      features: [],
+      multiclass: {
+        armor: ['light', 'medium', 'shield'],
+        weapons: ['martial'],
+        tools: [],
+        skills: { count: 1, from: ['stealth', 'survival', 'athletics'] },
+      },
+    };
+    const character = makeFighter({ level: 2 });
+    character.className = 'Wizard';
+    character.classes = [{ className: 'Wizard', level: 2 }];
+    character.sheet.proficiencies = { armor: [], weapons: ['Simple Weapons'], tools: [], languages: ['Common'] };
+    character.sheet.skills = { athletics: 'proficient' };
+
+    const { next, summary } = planLevelUp({
+      character,
+      classRecord: ranger,
+      className: 'Ranger',
+      hpGain: 6,
+      skillPicks: { 'Ranger Skill Proficiency': ['stealth'] },
+    });
+    expect(next.sheet.proficiencies.armor).toEqual(['Light Armor', 'Medium Armor', 'Shield']);
+    expect(next.sheet.proficiencies.weapons).toEqual(['Simple Weapons', 'Martial Weapons']);
+    expect(next.sheet.proficiencies.languages).toEqual(['Common']);
+    expect(summary.multiclass.proficiencies).toEqual(['Light Armor', 'Medium Armor', 'Shield', 'Martial Weapons']);
+    const choice = summary.skillChoices.find((c) => c.name === 'Ranger Skill Proficiency');
+    expect(choice).toMatchObject({ kind: 'proficiency', count: 1, eligible: ['stealth', 'survival'] });
+    expect(next.sheet.skills.stealth).toBe('proficient');
+    expect(undoLevelUp(next).sheet.proficiencies).toEqual(character.sheet.proficiencies);
+  });
+
+  it('grants no multiclass proficiencies when an existing class levels', () => {
+    const record = { ...FIGHTER_2024, multiclass: { armor: ['light'], weapons: ['martial'], tools: [], skills: null } };
+    const character = makeFighter({ level: 1 });
+    character.sheet.proficiencies = { armor: [], weapons: [], tools: [], languages: [] };
+    const { next, summary } = planLevelUp({ character, classRecord: record, className: 'Fighter', hpGain: 6 });
+    expect(next.sheet.proficiencies.weapons).toEqual([]);
+    expect(summary.multiclass).toBeUndefined();
+  });
+
   it('works without class data (HP and level only)', () => {
     const { next, summary } = planLevelUp({ character: makeFighter(), classRecord: null, className: 'Fighter', hpGain: 6 });
     expect(next.classes[0].level).toBe(2);

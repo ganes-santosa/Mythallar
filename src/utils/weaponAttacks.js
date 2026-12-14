@@ -365,6 +365,40 @@ export function getAutoMasteryMaxForSheet(sheet = {}, classes = [], ruleset = sh
   return getAutoMasteryMax(classes, ruleset) + featBonus;
 }
 
+const MELEE_ONLY_MASTERY_CLASSES = ['barbarian'];
+
+/**
+ * Whether the rules let this character master an inventory weapon's kind (2024):
+ * a Simple or Martial weapon they are proficient with, and melee only when
+ * Barbarian is their one source of mastery. The UI treats this as advice, not a block.
+ * 2014 characters (house rule) and characters with no mastery source are left alone.
+ * @returns {{ eligible: boolean, reason: string|null }}
+ */
+export function getMasteryEligibility(item, sheet = {}, classes = [], ruleset = sheet.ruleset) {
+  const ok = { eligible: true, reason: null };
+  const weapon = item?.weapon;
+  if (!weapon || ruleset === '2014') return ok;
+
+  const sources = (Array.isArray(classes) ? classes : [])
+    .map((c) => String(c?.className || '').trim().toLowerCase())
+    .filter((name) => MASTERY_TABLE[name]);
+  const hasFeat = (Array.isArray(sheet.feats) ? sheet.feats : []).some((feat) => isWeaponMasterFeat2024(feat, ruleset));
+  if (sources.length === 0 && !hasFeat) return ok;
+
+  const category = String(weapon.category || '').toLowerCase();
+  if (category && category !== 'simple' && category !== 'martial') {
+    return { eligible: false, reason: 'Only Simple or Martial weapons can be mastered' };
+  }
+  if (!resolveWeaponProficiency(weapon, sheet).proficient) {
+    return { eligible: false, reason: 'Mastery needs proficiency with the weapon' };
+  }
+  const meleeOnly = !hasFeat && sources.every((name) => MELEE_ONLY_MASTERY_CLASSES.includes(name));
+  if (meleeOnly && weapon.attackType === 'ranged') {
+    return { eligible: false, reason: 'Barbarians master Simple or Martial Melee weapons' };
+  }
+  return ok;
+}
+
 /**
  * Whether mastery UI applies. Always: 2024 characters can gain it from feats, and
  * 2014 characters may use it as a house rule, setting their max by hand (auto max is 0).

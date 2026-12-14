@@ -117,6 +117,26 @@ async function run() {
           ? startingProf.tools.map((t) => (typeof t === 'string' ? clean5eText(t).trim() : '')).filter(Boolean)
           : [];
 
+        // What the class gives when it is added to an existing character (multiclassing)
+        const mcGained = cls.multiclassing?.proficienciesGained || {};
+        const mcList = (value) =>
+          Array.isArray(value)
+            ? value
+                .map((v) => (typeof v === 'string' ? clean5eText(v).trim() : (v?.proficiency ? clean5eText(v.proficiency).trim() : '')))
+                .filter(Boolean)
+            : [];
+        const toSkillKey = (name) =>
+          String(name).trim().toLowerCase().replace(/\s+(\w)/g, (_, c) => c.toUpperCase());
+        const mcSkillChoice = (Array.isArray(mcGained.skills) ? mcGained.skills : []).find((s) => s?.choose)?.choose;
+        const multiclass = {
+          armor: mcList(mcGained.armor).map((a) => a.toLowerCase()),
+          weapons: mcList(mcGained.weapons).map((w) => w.toLowerCase()),
+          tools: mcList(mcGained.tools),
+          skills: mcSkillChoice
+            ? { count: mcSkillChoice.count || 1, from: (mcSkillChoice.from || []).map(toSkillKey) }
+            : null,
+        };
+
         const primaryAbility = (cls.primaryAbility || [])
           .map((p) => (typeof p === 'string' ? p.toLowerCase() : Object.keys(p)[0]?.toLowerCase()))
           .filter(Boolean);
@@ -184,6 +204,7 @@ async function run() {
           armorProficiencies: armor,
           weaponProficiencies: weapons,
           toolProficiencies: tools,
+          multiclass,
           skillChoices: SKILL_CHOICES_BY_CLASS[className] || { count: 2, from: [] },
           spellcastingAbility: cls.spellcastingAbility?.toLowerCase() || null,
           hasSpellcasting: Boolean(cls.spellcastingAbility),

@@ -19,6 +19,7 @@ import { getLevelUpChecklist, getSubclassLevel, getSubclassLabel, isAsiLevel } f
 import { loadBuilderData } from '../../utils/builderData';
 import { autoAddSubclassNote } from '../../utils/subclassNotes';
 import { getHpMiscBonus, planLevelUp, undoLevelUp } from '../../utils/levelUp';
+import { checkMulticlassRequirements, getMulticlassRequirementText } from '../../utils/multiclass';
 import { formatModifier, getAbilityModifier, getClassHitDie, getEffectiveAbilities } from '../../utils/dndCalculations';
 import {
   ASI_FEAT_NAME,
@@ -280,6 +281,13 @@ export default function LevelUpModal({
       optionPicks,
     });
 
+  // Multiclassing asks for 13 in the new class's and every current class's primary ability (advice, not a block)
+  const isNewClassTarget = levelUpTarget === '__new_class__' && classes.length > 0;
+  const multiclassNeeds = isNewClassTarget ? getMulticlassRequirementText(targetClassName) : '';
+  const multiclassCheck = isNewClassTarget
+    ? checkMulticlassRequirements({ classes, newClassName: targetClassName, abilities: baseScores })
+    : { met: true, unmet: [] };
+
   const handleNext = () => {
     if (totalLevel >= 20) return;
     setDieDraft(String(averageDie));
@@ -504,6 +512,16 @@ export default function LevelUpModal({
                         </option>
                       ))}
                     </select>
+                  )}
+                  {levelUpTarget === '__new_class__' && multiclassNeeds && (
+                    <p data-testid="multiclass-requirements" className="text-[11px] leading-snug text-slate-400">
+                      {targetClassName} Needs {multiclassNeeds}
+                      {!multiclassCheck.met && (
+                        <span className="block text-amber-400">
+                          Not Met: {multiclassCheck.unmet.map((u) => `${u.className} (${u.have})`).join(', ')}
+                        </span>
+                      )}
+                    </p>
                   )}
                 </label>
               )}
@@ -811,6 +829,14 @@ export default function LevelUpModal({
                   {!featName && (
                     <li className="text-[11px] text-slate-500">Skip it to decide later in the Level-Up Checklist.</li>
                   )}
+                </ReviewSection>
+              )}
+
+              {summary.multiclass?.proficiencies?.length > 0 && (
+                <ReviewSection icon={Sparkles} title="Proficiencies Gained">
+                  <li data-testid="multiclass-proficiencies" className="text-slate-100">
+                    {summary.multiclass.proficiencies.join(', ')}
+                  </li>
                 </ReviewSection>
               )}
 

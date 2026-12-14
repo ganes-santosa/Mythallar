@@ -14,6 +14,7 @@ import {
   isWeaponItemMastered,
   toggleWeaponItemMastery,
   getWeaponTags,
+  getMasteryEligibility,
 } from './weaponAttacks';
 
 const RAPIER = { kind: 'Rapier', category: 'martial', attackType: 'melee', damage: '1d8', versatileDamage: '', damageType: 'piercing', range: null, properties: ['finesse'], mastery: 'vex', magicBonus: 0, ability: 'auto', proficient: 'auto', miscToHit: 0, miscDamage: 0, save: null };
@@ -427,5 +428,54 @@ describe('unarmed strike feats', () => {
     const u = computeUnarmedStrike(sheetWith('Tavern Brawler'), 5, { classes: [{ className: 'Monk', level: 5 }], ruleset: '2024' });
     expect(u.damage).toBe('1d8+3');
     expect(u.altDamage).toBeUndefined();
+  });
+});
+
+describe('getMasteryEligibility', () => {
+  const item = (weapon) => ({ id: 'i', name: weapon.kind, weapon });
+  const fighter = [{ className: 'Fighter', level: 1 }];
+  const barbarian = [{ className: 'Barbarian', level: 1 }];
+
+  it('lets a Fighter master any Simple or Martial weapon', () => {
+    expect(getMasteryEligibility(item(SHORTBOW), makeSheet(), fighter, '2024')).toEqual({ eligible: true, reason: null });
+    expect(getMasteryEligibility(item(GLAIVE), makeSheet(), fighter, '2024').eligible).toBe(true);
+  });
+
+  it('keeps a Barbarian to melee weapons', () => {
+    expect(getMasteryEligibility(item(HANDAXE), makeSheet(), barbarian, '2024').eligible).toBe(true);
+    expect(getMasteryEligibility(item(SHORTBOW), makeSheet(), barbarian, '2024')).toEqual({
+      eligible: false,
+      reason: 'Barbarians master Simple or Martial Melee weapons',
+    });
+  });
+
+  it('lifts the melee limit when another class or the Weapon Master feat also grants mastery', () => {
+    const both = [...barbarian, { className: 'Ranger', level: 1 }];
+    expect(getMasteryEligibility(item(SHORTBOW), makeSheet(), both, '2024').eligible).toBe(true);
+    const withFeat = makeSheet({ feats: [{ name: 'Weapon Master', source: 'XPHB' }] });
+    expect(getMasteryEligibility(item(SHORTBOW), withFeat, barbarian, '2024').eligible).toBe(true);
+  });
+
+  it('needs proficiency with the weapon', () => {
+    const rogueSheet = makeSheet({ proficiencies: { weapons: ['Simple Weapons', 'Martial Weapons with the Finesse or Light Property'] } });
+    const rogue = [{ className: 'Rogue', level: 1 }];
+    expect(getMasteryEligibility(item(RAPIER), rogueSheet, rogue, '2024').eligible).toBe(true);
+    expect(getMasteryEligibility(item(GLAIVE), rogueSheet, rogue, '2024')).toEqual({
+      eligible: false,
+      reason: 'Mastery needs proficiency with the weapon',
+    });
+  });
+
+  it('only covers Simple and Martial weapons', () => {
+    const chair = { ...RAPIER, kind: 'Chair Leg', category: 'improvised' };
+    expect(getMasteryEligibility(item(chair), makeSheet(), fighter, '2024')).toEqual({
+      eligible: false,
+      reason: 'Only Simple or Martial weapons can be mastered',
+    });
+  });
+
+  it('stays out of the way for 2014 characters and characters with no mastery source', () => {
+    expect(getMasteryEligibility(item(SHORTBOW), makeSheet({ proficiencies: { weapons: [] } }), barbarian, '2014').eligible).toBe(true);
+    expect(getMasteryEligibility(item(GLAIVE), makeSheet({ proficiencies: { weapons: [] } }), [{ className: 'Wizard', level: 3 }], '2024').eligible).toBe(true);
   });
 });

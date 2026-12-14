@@ -21,6 +21,7 @@ import {
   computeUnarmedStrike,
   getCharacterRuleset,
   getAutoMasteryMaxForSheet,
+  getMasteryEligibility,
   getDamageTypeLabel,
   getMasteryLabel,
   getMasteryMax,
@@ -409,9 +410,14 @@ export default function WeaponsCard({ character, onUpdateCharacter, onShowToast 
   };
 
   const toggleMasteryKind = (item) => {
-    // Going over the count is allowed (the pill turns red), but said out loud
-    if (!isWeaponItemMastered(item, sheet) && masteryKinds.length >= masteryMax) {
-      onShowToast?.(`Over your Weapon Mastery count: ${masteryKinds.length + 1} of ${masteryMax}`, 'info');
+    // Going over the count or outside the class's weapons is allowed, but said out loud
+    if (!isWeaponItemMastered(item, sheet)) {
+      const { eligible, reason } = getMasteryEligibility(item, sheet, classes, ruleset);
+      if (!eligible) {
+        onShowToast?.(`${item.name}: ${reason}`, 'info');
+      } else if (masteryKinds.length >= masteryMax) {
+        onShowToast?.(`Over your Weapon Mastery count: ${masteryKinds.length + 1} of ${masteryMax}`, 'info');
+      }
     }
     updateSheet({ weaponMastery: toggleWeaponItemMastery(sheet.weaponMastery, item) });
   };
@@ -580,17 +586,7 @@ export default function WeaponsCard({ character, onUpdateCharacter, onShowToast 
         </div>
 
         {weaponItems.length === 0 && (
-          <div className="flex items-center gap-2 px-0.5 animate-fadeIn">
-            <p className="text-[10px] text-slate-500 italic">No weapons in inventory</p>
-            <button
-              type="button"
-              aria-label="+ Add Weapon"
-              onClick={openAddForm}
-              className="text-[10px] text-dnd-gold hover:underline cursor-pointer"
-            >
-              + Add Weapon
-            </button>
-          </div>
+          <p className="px-0.5 text-[10px] text-slate-500 italic animate-fadeIn">No weapons in inventory</p>
         )}
 
         {allHidden && (
