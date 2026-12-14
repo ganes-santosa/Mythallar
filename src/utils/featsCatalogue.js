@@ -267,3 +267,46 @@ export function formatFeatStatBadge(statModifiers) {
   return parts.join(', ');
 }
 
+
+export const ASI_FEAT_NAME = 'Ability Score Improvement';
+
+const ASI_FALLBACK = {
+  name: ASI_FEAT_NAME,
+  source: 'PHB',
+  typeLine: 'Feat • +2 Any Ability, +1 to 2 Abilities',
+  description: 'Increase one ability score by 2, or two ability scores by 1. You can\'t increase a score above 20.',
+};
+
+/**
+ * Feat dropdown options: one entry per name (the ruleset's book preferred), sorted A-Z.
+ * With `pinAsi`, Ability Score Improvement comes first (added when the catalogue lacks it, as in 2014).
+ */
+export function buildFeatOptions(catalogue = [], ruleset = '2024', { pinAsi = false } = {}) {
+  const preferredSource = ruleset === '2024' ? 'XPHB' : 'PHB';
+  const byName = new Map();
+  for (const f of catalogue) {
+    if (!f?.name) continue;
+    const key = f.name.toLowerCase();
+    const existing = byName.get(key);
+    if (!existing || f.source === preferredSource) byName.set(key, f);
+  }
+  const sorted = Array.from(byName.values()).sort((a, b) => a.name.localeCompare(b.name));
+  if (!pinAsi) return sorted;
+  const asiKey = ASI_FEAT_NAME.toLowerCase();
+  const asi = byName.get(asiKey) || ASI_FALLBACK;
+  return [{ ...asi, isAsi: true }, ...sorted.filter((f) => f.name.toLowerCase() !== asiKey)];
+}
+
+/** Filters feat options by a typed query: names starting with it first, then names containing it. */
+export function filterFeatOptions(options = [], query = '') {
+  const q = String(query || '').trim().toLowerCase();
+  if (!q) return options;
+  const starts = [];
+  const contains = [];
+  for (const f of options) {
+    const lower = f.name.toLowerCase();
+    if (lower.startsWith(q)) starts.push(f);
+    else if (lower.includes(q)) contains.push(f);
+  }
+  return [...starts, ...contains];
+}

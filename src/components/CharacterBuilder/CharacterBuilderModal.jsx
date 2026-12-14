@@ -44,7 +44,7 @@ import { buildLevel1Character } from '../../utils/characterGenerator';
 import { loadItemsCatalogue } from '../../utils/itemsCatalogue';
 import { formatModifier, SKILLS_DEFINITION } from '../../utils/dndCalculations';
 import SmoothSize from '../Common/SmoothSize';
-import FloatingLayer, { DROPDOWN_LIST_CLASS, DROPDOWN_MAX_HEIGHT } from '../Common/FloatingLayer';
+import FeatCombobox from '../Common/FeatCombobox';
 import SlotNumber from '../Common/SlotNumber';
 import {
   getWealthDice2014,
@@ -55,13 +55,13 @@ import {
 } from '../../utils/startingWealth';
 import ClassIcon from '../Common/ClassIcon';
 import ImageCropModal from '../Modal/ImageCropModal';
-import useClickOutside from '../../hooks/useClickOutside';
 import {
   loadFeatsCatalogue,
   findCatalogFeat,
   speciesGrantsFeat,
   getActiveSpeciesTraits,
   traitGrantsFeat,
+  buildFeatOptions,
 } from '../../utils/featsCatalogue';
 import {
   STANDARD_LANGUAGES_2024,
@@ -111,13 +111,6 @@ export default function CharacterBuilderModal({
   const [selectedBackgroundId, setSelectedBackgroundId] = useState('');
   const [speciesSearch, setSpeciesSearch] = useState('');
   const [selectedSpeciesFeat, setSelectedSpeciesFeat] = useState('');
-  const [isSpeciesFeatOpen, setIsSpeciesFeatOpen] = useState(false);
-  const [speciesFeatQuery, setSpeciesFeatQuery] = useState('');
-  const speciesFeatInputRef = useRef(null);
-  const speciesFeatDropdownRef = useClickOutside(isSpeciesFeatOpen, () => {
-    setIsSpeciesFeatOpen(false);
-    setSpeciesFeatQuery('');
-  });
 
   // Class skill picks & feature preview
   const [chosenSkills, setChosenSkills] = useState([]);
@@ -294,48 +287,14 @@ export default function CharacterBuilderModal({
     [selectedSpecies, selectedSubrace]
   );
 
-  // Deduplicated A-Z feat catalogue for the active ruleset, filtered by search query when typing
-  const speciesFeatOptions = useMemo(() => {
-    const preferredSource = ruleset === '2024' ? 'XPHB' : 'PHB';
-    const byName = new Map();
-    for (const f of featsCatalogue) {
-      if (!f?.name) continue;
-      const key = f.name.toLowerCase();
-      const existing = byName.get(key);
-      if (!existing || f.source === preferredSource) {
-        byName.set(key, f);
-      }
-    }
-    const sorted = Array.from(byName.values()).sort((a, b) => a.name.localeCompare(b.name));
-    const q = speciesFeatQuery.trim().toLowerCase();
-    if (!q) return sorted;
-    const starts = [];
-    const contains = [];
-    for (const f of sorted) {
-      const lower = f.name.toLowerCase();
-      if (lower.startsWith(q)) starts.push(f);
-      else if (lower.includes(q)) contains.push(f);
-    }
-    return [...starts, ...contains];
-  }, [featsCatalogue, ruleset, speciesFeatQuery]);
+  // Deduplicated A-Z feat catalogue for the active ruleset
+  const speciesFeatOptions = useMemo(() => buildFeatOptions(featsCatalogue, ruleset), [featsCatalogue, ruleset]);
 
   const selectedSpeciesFeatEntry = useMemo(
     () => findCatalogFeat(selectedSpeciesFeat, featsCatalogue, ruleset),
     [selectedSpeciesFeat, featsCatalogue, ruleset]
   );
 
-  // Focus input when feat dropdown transforms into a search field
-  useEffect(() => {
-    if (isSpeciesFeatOpen) {
-      speciesFeatInputRef.current?.focus();
-    }
-  }, [isSpeciesFeatOpen]);
-
-  // Close feat dropdown when species or subrace changes
-  useEffect(() => {
-    setIsSpeciesFeatOpen(false);
-    setSpeciesFeatQuery('');
-  }, [selectedSpeciesId, selectedSubraceId]);
 
   const lastBannerMethodRef = useRef('standard');
 
@@ -1431,120 +1390,14 @@ export default function CharacterBuilderModal({
                               {t.description}
                             </p>
                             {isFeatTrait && (
-                              <div ref={speciesFeatDropdownRef} className="relative pt-1 max-w-xs">
-                                {!isSpeciesFeatOpen ? (
-                                  <button
-                                    type="button"
-                                    aria-label="Select Feat"
-                                    onClick={() => {
-                                      setSpeciesFeatQuery('');
-                                      setIsSpeciesFeatOpen(true);
-                                    }}
-                                    className="w-full flex items-center justify-between gap-2 bg-dnd-panel rounded-lg px-2.5 py-1.5 text-xs text-left hover:bg-dnd-panel/80 transition-colors cursor-pointer shadow-sm"
-                                  >
-                                    <span
-                                      className={`truncate font-medium ${
-                                        selectedSpeciesFeat ? 'text-dnd-gold font-bold' : 'text-slate-300'
-                                      }`}
-                                    >
-                                      {selectedSpeciesFeat || 'Select Feat'}
-                                    </span>
-                                    <ChevronDown size={13} className="text-slate-400 shrink-0" />
-                                  </button>
-                                ) : (
-                                  <div className="relative">
-                                    <input
-                                      ref={speciesFeatInputRef}
-                                      type="text"
-                                      aria-label="Species Starting Feat"
-                                      value={speciesFeatQuery}
-                                      onChange={(e) => setSpeciesFeatQuery(e.target.value)}
-                                      onKeyDown={(e) => {
-                                        if (e.key === 'Escape') {
-                                          e.preventDefault();
-                                          setIsSpeciesFeatOpen(false);
-                                          setSpeciesFeatQuery('');
-                                        } else if (e.key === 'Enter') {
-                                          e.preventDefault();
-                                          if (speciesFeatOptions.length > 0) {
-                                            setSelectedSpeciesFeat(speciesFeatOptions[0].name);
-                                          } else if (speciesFeatQuery.trim()) {
-                                            setSelectedSpeciesFeat(speciesFeatQuery.trim());
-                                          }
-                                          setIsSpeciesFeatOpen(false);
-                                          setSpeciesFeatQuery('');
-                                        }
-                                      }}
-                                      placeholder={selectedSpeciesFeat || 'Type or select a feat...'}
-                                      className="w-full bg-dnd-panel rounded-lg pl-2.5 pr-7 py-1.5 text-xs text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-dnd-gold/40 shadow-sm"
-                                    />
-                                    <ChevronDown
-                                      size={13}
-                                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-dnd-gold rotate-180 pointer-events-none"
-                                    />
-                                  </div>
-                                )}
-
-                                <FloatingLayer
-                                  as="ul"
-                                  anchorRef={speciesFeatDropdownRef}
-                                  open={isSpeciesFeatOpen}
-                                  maxHeight={DROPDOWN_MAX_HEIGHT}
-                                  role="listbox"
-                                  aria-label="Feat options"
-                                  className={DROPDOWN_LIST_CLASS}
-                                >
-                                    {speciesFeatOptions.length > 0 ? (
-                                      speciesFeatOptions.map((item) => {
-                                        const isSelected =
-                                          selectedSpeciesFeat.trim().toLowerCase() ===
-                                          item.name.toLowerCase();
-                                        const subtitle = [item.typeLine, item.source]
-                                          .filter(Boolean)
-                                          .join(' · ');
-                                        return (
-                                          <li
-                                            key={`${item.name}-${item.source}`}
-                                            role="option"
-                                            aria-selected={isSelected}
-                                            onMouseDown={(e) => {
-                                              e.preventDefault();
-                                              setSelectedSpeciesFeat(item.name);
-                                              setIsSpeciesFeatOpen(false);
-                                              setSpeciesFeatQuery('');
-                                            }}
-                                            className={`px-2.5 py-1.5 cursor-pointer flex items-center justify-between gap-2 transition-colors ${
-                                              isSelected
-                                                ? 'bg-dnd-hover text-dnd-gold'
-                                                : 'text-slate-200 hover:bg-dnd-hover'
-                                            }`}
-                                          >
-                                            <div className="min-w-0 flex-1">
-                                              <div className="font-semibold text-slate-100 truncate">
-                                                {item.name}
-                                              </div>
-                                              {subtitle && (
-                                                <div className="text-[10px] text-slate-400 truncate">
-                                                  {subtitle}
-                                                </div>
-                                              )}
-                                            </div>
-                                            {item.trackedResource && (
-                                              <span className="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded bg-dnd-gold/15 text-dnd-gold">
-                                                {item.trackedResource.max} /{' '}
-                                                {item.trackedResource.resetOn || 'LR'}
-                                              </span>
-                                            )}
-                                          </li>
-                                        );
-                                      })
-                                    ) : (
-                                      <li className="px-2.5 py-2 text-[11px] text-slate-400 italic">
-                                        No matching feats found
-                                      </li>
-                                    )}
-                                </FloatingLayer>
-                              </div>
+                              <FeatCombobox
+                                key={`${selectedSpeciesId}-${selectedSubraceId}`}
+                                value={selectedSpeciesFeat}
+                                onChange={setSelectedSpeciesFeat}
+                                options={speciesFeatOptions}
+                                inputLabel="Species Starting Feat"
+                                className="relative pt-1 max-w-xs"
+                              />
                             )}
                             {isFeatTrait && selectedSpeciesFeatEntry?.description && (
                               <div

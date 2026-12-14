@@ -37,6 +37,19 @@ export function averageHpGain(hitDie, conMod = 0) {
   return Math.max(1, Math.floor(sides / 2) + 1 + (Number(conMod) || 0));
 }
 
+/**
+ * Extra HP per level from what the character already has: Tough (+2), Dwarven Toughness (+1).
+ * Shown as the editable Misc Bonus in the Level Up modal.
+ */
+export function getHpMiscBonus(sheet = {}) {
+  const has = (list, name) =>
+    (Array.isArray(list) ? list : []).some((x) => baseFeatureName(x?.name).toLowerCase() === name);
+  let bonus = 0;
+  if (has(sheet.feats, 'tough')) bonus += 2;
+  if (has(sheet.trackedResources, 'dwarven toughness')) bonus += 1;
+  return bonus;
+}
+
 /** Class table rows that are choices or pointers, not features of their own. */
 export function isPlaceholderFeature(name) {
   const n = String(name || '').trim().toLowerCase();
@@ -56,8 +69,8 @@ function featureKey(name) {
     .toLowerCase();
 }
 
-function abilityModsOf(sheet = {}) {
-  const abilities = getEffectiveAbilities(sheet.abilities || {}, sheet.feats || []);
+function abilityModsOf(sheet = {}, feats = sheet.feats || []) {
+  const abilities = getEffectiveAbilities(sheet.abilities || {}, feats);
   const mods = {};
   for (const key of ABILITIES) mods[key] = getAbilityModifier(abilities[key]);
   return mods;
@@ -72,7 +85,10 @@ function newResourceId(index) {
   return `res_${Date.now()}_${Math.random().toString(36).slice(2, 6)}_${index}`;
 }
 
-/** Fields restored by Undo Level Up. Everything else (feats, items, spells) is kept. */
+/**
+ * Fields restored by Undo Level Up. Everything else (items, spells, other feats) is kept;
+ * the feat taken this level is removed by id.
+ */
 function takeUndoSnapshot(character, label) {
   const sheet = character.sheet || {};
   return {
@@ -99,9 +115,10 @@ function takeUndoSnapshot(character, label) {
  * @param {string} input.className   class gaining the level (existing or a new multiclass)
  * @param {string} [input.subclass]  subclass chosen in the modal, if any
  * @param {number} [input.hpGain]    hit points gained (defaults to the fixed average)
+ * @param {object} [input.feat]      ASI or feat taken this level: { name, entry (catalogue), statModifiers }
  * @returns {{ next: object, summary: object }}
  */
-export function planLevelUp({ character, classRecord = null, className, subclass = '', hpGain }) {
+export function planLevelUp({ character, classRecord = null, className, subclass = '', hpGain, feat = null }) {
   const ruleset = character?.ruleset || '2024';
   const sheet = character?.sheet || {};
   const classes = getCharacterClasses(character);
@@ -117,11 +134,47 @@ export function planLevelUp({ character, classRecord = null, className, subclass
       : [...classes, { className, level: 1, ...(finalSubclass ? { subclass: finalSubclass } : {}) }];
   const totalLevel = nextClasses.reduce((sum, c) => sum + c.level, 0);
 
-  const abilityMods = abilityModsOf(sheet);
+  // Feat taken this level (ASI is a feat too); its ability increase counts from this level on
+  const featName = String(feat?.name || '').trim();
+  const feats = Array.isArray(sheet.feats) ? sheet.feats : [];
+  let newFeat = null;
+  let featResource = null;
+  if (featName) {
+    const entry = feat.entry || {};
+    const note = entry.description || '';
+    newFeat = {
+      id: `feat_${Date.now()}_${Math.random().toString(36).slice(2, 6)}_${feats.length}`,
+      name: featName,
+      source: entry.source || (ruleset === '2024' ? 'XPHB' : 'PHB'),
+      typeLine: entry.typeLine || 'Feat',
+      note,
+      description: note,
+      color: 'none',
+      ...(feat.statModifiers && Object.keys(feat.statModifiers).length > 0 ? { statModifiers: { ...feat.statModifiers } } : {}),
+    };
+    if (entry.trackedResource) {
+      const max = Math.max(1, Number(entry.trackedResource.max) || 1);
+      featResource = {
+        id: newResourceId(0),
+        linkedFeatId: newFeat.id,
+        name: featName,
+        tracked: true,
+        max,
+        current: max,
+        resetOn: entry.trackedResource.resetOn || 'LR',
+        note,
+        color: 'none',
+      };
+    }
+  }
+  const nextFeats = newFeat ? [...feats, newFeat] : feats;
+  const modsBefore = abilityModsOf(sheet);
+  const abilityMods = abilityModsOf(sheet, nextFeats);
   const hitDie = classRecord?.hitDie || getClassHitDie(className);
-  const gain = Number.isFinite(Number(hpGain)) && hpGain !== '' && hpGain !== null
+  const gainInput = Number.isFinite(Number(hpGain)) && hpGain !== '' && hpGain !== null
     ? Math.max(1, Math.round(Number(hpGain)))
-    : averageHpGain(hitDie, abilityMods.con);
+    : averageHpGain(hitDie, modsBefore.con);
+  const gain = gainInput;
 
   const resourceOpts = (level) => ({
     className,
@@ -130,12 +183,13 @@ export function planLevelUp({ character, classRecord = null, className, subclass
     abilityMods,
     classTable: classRecord?.table,
   });
+  const resourceOptsBefore = (level) => ({ ...resourceOpts(level), abilityMods: modsBefore });
 
   // 1. Existing resources whose uses follow the rules
   const resourceChanges = [];
   let resources = (Array.isArray(sheet.trackedResources) ? sheet.trackedResources : []).map((r) => {
     if (!r?.tracked || oldClassLevel === 0) return r;
-    const before = getFeatureResource(r.name, resourceOpts(oldClassLevel));
+    const before = getFeatureResource(r.name, resourceOptsBefore(oldClassLevel));
     const after = getFeatureResource(r.name, resourceOpts(newClassLevel));
     if (!before || !after) return r;
     const oldMax = Number(r.max) || 0;
@@ -208,17 +262,30 @@ export function planLevelUp({ character, classRecord = null, className, subclass
   checklist[hpTaskId] = true;
   const subclassTaskId = `subclass-${className}-${getSubclassLevel(className, ruleset)}`;
   if (String(subclass || '').trim()) checklist[subclassTaskId] = true;
-  const choices = getLevelUpChecklist({
+  if (newFeat) checklist[`asi-${className}-${newClassLevel}`] = true;
+  const levelTasks = getLevelUpChecklist({
     className,
     classLevel: newClassLevel,
     totalLevel,
     conMod: abilityMods.con,
     ruleset,
-  }).filter((t) => t.type === 'action' && !checklist[t.id]);
+  });
+  if (classRecord) {
+    // Resource pools were updated above, so their reminders are done
+    for (const t of levelTasks) {
+      if (t.type === 'action' && t.category === 'Resources') checklist[t.id] = true;
+    }
+  }
+  const choices = levelTasks.filter((t) => t.type === 'action' && !checklist[t.id]);
 
   // 4. Vitals
   const vitals = sheet.vitals || {};
   const hpFrom = Number(vitals.hpMax) || 0;
+  // A higher CON modifier raises HP for every level, this one included
+  const conBonus = (abilityMods.con - modsBefore.con) * totalLevel;
+  // Tough taken this level: +2 for every level so far
+  const featBonus = newFeat && baseFeatureName(newFeat.name).toLowerCase() === 'tough' ? 2 * totalLevel : 0;
+  const hpAdded = gain + conBonus + featBonus;
   const nextCharacterBase = {
     ...character,
     className: nextClasses[0].className,
@@ -239,17 +306,21 @@ export function planLevelUp({ character, classRecord = null, className, subclass
   const next = {
     ...nextCharacterBase,
     levelUpChecklist: checklist,
-    levelUpUndo: takeUndoSnapshot(character, `${className} ${newClassLevel}`),
+    levelUpUndo: {
+      ...takeUndoSnapshot(character, `${className} ${newClassLevel}`),
+      ...(newFeat ? { addedFeatId: newFeat.id } : {}),
+    },
     sheet: {
       ...sheet,
       identity,
       vitals: {
         ...vitals,
-        hpMax: hpFrom + gain,
-        hpCurrent: (Number(vitals.hpCurrent) || 0) + gain,
+        hpMax: hpFrom + hpAdded,
+        hpCurrent: (Number(vitals.hpCurrent) || 0) + hpAdded,
         hitDice,
       },
-      trackedResources: resources,
+      trackedResources: featResource ? [...resources, featResource] : resources,
+      feats: nextFeats,
     },
   };
 
@@ -259,7 +330,8 @@ export function planLevelUp({ character, classRecord = null, className, subclass
     toLevel: newClassLevel,
     totalLevel,
     subclass: finalSubclass,
-    hp: { gain, from: hpFrom, to: hpFrom + gain },
+    hp: { gain, conBonus, featBonus, from: hpFrom, to: hpFrom + hpAdded },
+    feat: newFeat ? { name: newFeat.name, statModifiers: newFeat.statModifiers } : null,
     newFeatures,
     upgradedFeatures,
     resourceChanges,
@@ -281,6 +353,12 @@ export function undoLevelUp(character) {
     level: snap.level,
     classes: snap.classes,
     levelUpChecklist: snap.levelUpChecklist,
-    sheet: { ...(character.sheet || {}), ...snap.sheet },
+    sheet: {
+      ...(character.sheet || {}),
+      ...snap.sheet,
+      ...(snap.addedFeatId && Array.isArray(character.sheet?.feats)
+        ? { feats: character.sheet.feats.filter((f) => f?.id !== snap.addedFeatId) }
+        : {}),
+    },
   };
 }

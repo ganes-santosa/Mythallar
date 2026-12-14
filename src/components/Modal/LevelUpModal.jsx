@@ -7,7 +7,6 @@ import {
   Info,
   ChevronLeft,
   ChevronRight,
-  Dices,
   Heart,
   Sparkles,
   TrendingUp,
@@ -15,11 +14,21 @@ import {
 } from 'lucide-react';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import { getCharacterClasses, getTotalCharacterLevel } from '../../utils/spellSlots';
-import { getLevelUpChecklist, getSubclassLevel, getSubclassLabel } from '../../utils/levelUpRules';
+import { getLevelUpChecklist, getSubclassLevel, getSubclassLabel, isAsiLevel } from '../../utils/levelUpRules';
 import { loadBuilderData } from '../../utils/builderData';
 import { autoAddSubclassNote } from '../../utils/subclassNotes';
-import { averageHpGain, planLevelUp, undoLevelUp } from '../../utils/levelUp';
-import { getAbilityModifier, getClassHitDie, getEffectiveAbilities, rollHitDie } from '../../utils/dndCalculations';
+import { getHpMiscBonus, planLevelUp, undoLevelUp } from '../../utils/levelUp';
+import { formatModifier, getAbilityModifier, getClassHitDie, getEffectiveAbilities } from '../../utils/dndCalculations';
+import {
+  ASI_FEAT_NAME,
+  buildFeatOptions,
+  findCatalogFeat,
+  getFeatStatChoiceConfig,
+  loadFeatsCatalogue,
+  statChoiceToModifiers,
+} from '../../utils/featsCatalogue';
+import FeatCombobox from '../Common/FeatCombobox';
+import SlotNumber from '../Common/SlotNumber';
 import useTwoClickConfirm from '../../hooks/useTwoClickConfirm';
 
 function CompassRoseIcon({ size = 13, className = '', ...props }) {
@@ -53,6 +62,8 @@ const ALL_CLASSES = [
   'Warlock',
   'Wizard',
 ];
+
+const ABILITY_KEYS = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 
 const ORDINALS = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'];
 
@@ -114,8 +125,28 @@ export default function LevelUpModal({
   const [chosenSubclass, setChosenSubclass] = useState('');
   const [isCustomSubclass, setIsCustomSubclass] = useState(false);
   const [customSubclassText, setCustomSubclassText] = useState('');
-  const [hpDraft, setHpDraft] = useState('');
-  const [hpRoll, setHpRoll] = useState(null);
+  const [dieDraft, setDieDraft] = useState('');
+  const [hpMethod, setHpMethod] = useState('avg');
+  const [isEditingDie, setIsEditingDie] = useState(false);
+  const [miscDraft, setMiscDraft] = useState('0');
+  const [spinToken, setSpinToken] = useState(0);
+  const [featsCatalogue, setFeatsCatalogue] = useState([]);
+  const [featName, setFeatName] = useState('');
+  const [asiFirst, setAsiFirst] = useState('');
+  const [asiSecond, setAsiSecond] = useState('');
+  const [featStatChoice, setFeatStatChoice] = useState('none');
+
+  useEffect(() => {
+    let active = true;
+    loadFeatsCatalogue()
+      .then((list) => {
+        if (active) setFeatsCatalogue(Array.isArray(list) ? list : []);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -198,10 +229,35 @@ export default function LevelUpModal({
   const effectiveAbilities = getEffectiveAbilities(character.sheet?.abilities || character.abilities || {}, character.sheet?.feats || []);
   const conMod = getAbilityModifier(effectiveAbilities.con);
   const hitDie = classRecord?.hitDie || parseInt(getClassHitDie(targetClassName).replace(/\D/g, ''), 10) || 8;
-  const averageGain = averageHpGain(hitDie, conMod);
+  const averageDie = Math.floor(hitDie / 2) + 1;
   const pickedSubclass = (isCustomSubclass ? customSubclassText : chosenSubclass).trim();
-  const parsedHp = parseInt(hpDraft, 10);
-  const hpGain = Number.isFinite(parsedHp) && parsedHp > 0 ? parsedHp : averageGain;
+  const parsedDie = parseInt(dieDraft, 10);
+  const dieValue = Number.isFinite(parsedDie) && parsedDie > 0 ? parsedDie : averageDie;
+  const miscBonus = parseInt(miscDraft, 10) || 0;
+  const hpGain = Math.max(1, dieValue + conMod + miscBonus);
+
+  // ASI or feat for this level (picked here instead of in the checklist)
+  const asiDue = isAsiLevel(targetClassName, nextLevel);
+  const featOptions = buildFeatOptions(featsCatalogue, ruleset, { pinAsi: true });
+  const isAsiPick = featName.trim().toLowerCase() === ASI_FEAT_NAME.toLowerCase();
+  const featEntry = featName
+    ? featOptions.find((f) => f.name.toLowerCase() === featName.trim().toLowerCase())
+      || findCatalogFeat(featName, featsCatalogue, ruleset)
+    : null;
+  const featStatConfig = featEntry && !isAsiPick ? getFeatStatChoiceConfig(featEntry) : null;
+  let featStatModifiers;
+  if (isAsiPick) {
+    featStatModifiers = {};
+    for (const key of [asiFirst, asiSecond]) {
+      if (key) featStatModifiers[key] = (featStatModifiers[key] || 0) + 1;
+    }
+  } else if (featStatConfig?.hasCatalogAsi) {
+    featStatModifiers = statChoiceToModifiers(featStatChoice);
+  }
+  const featInput = asiDue && featName.trim()
+    ? { name: featName.trim(), entry: featEntry || undefined, statModifiers: featStatModifiers }
+    : null;
+  const baseScores = getEffectiveAbilities(character.sheet?.abilities || character.abilities || {}, character.sheet?.feats || []);
 
   const buildPlan = () =>
     planLevelUp({
@@ -210,24 +266,40 @@ export default function LevelUpModal({
       className: targetClassName,
       subclass: pickedSubclass,
       hpGain,
+      feat: featInput,
     });
 
   const handleNext = () => {
     if (totalLevel >= 20) return;
-    setHpDraft(String(averageGain));
-    setHpRoll(null);
+    setDieDraft(String(averageDie));
+    setHpMethod('avg');
+    setIsEditingDie(false);
+    setMiscDraft(String(getHpMiscBonus(character.sheet || {})));
+    setFeatName('');
+    setAsiFirst('');
+    setAsiSecond('');
+    setFeatStatChoice('none');
     setStep('review');
   };
 
-  const handleTakeAverage = () => {
-    setHpDraft(String(averageGain));
-    setHpRoll(null);
+  const handleHpMethod = (method) => {
+    setIsEditingDie(false);
+    setHpMethod(method);
+    if (method === 'max') setDieDraft(String(hitDie));
+    else if (method === 'avg') setDieDraft(String(averageDie));
+    else {
+      setDieDraft(String(Math.floor(Math.random() * hitDie) + 1));
+      setSpinToken((t) => t + 1);
+    }
   };
 
-  const handleRoll = () => {
-    const result = rollHitDie(hitDie, effectiveAbilities.con);
-    setHpRoll(result);
-    setHpDraft(String(result.total));
+  const handlePickFeat = (name) => {
+    setFeatName(name);
+    setAsiFirst('');
+    setAsiSecond('');
+    const entry = buildFeatOptions(featsCatalogue, ruleset, { pinAsi: true })
+      .find((f) => f.name.toLowerCase() === String(name).toLowerCase());
+    setFeatStatChoice(entry ? getFeatStatChoiceConfig(entry).defaultChoice : 'none');
   };
 
   const handlePerformLevelUp = () => {
@@ -309,6 +381,7 @@ export default function LevelUpModal({
   };
 
   const summary = mode === 'levelup' && step === 'review' ? buildPlan().summary : null;
+  const visibleChoices = (summary?.choices || []).filter((t) => !(asiDue && t.id.startsWith('asi-')));
 
   return (
     <div className="fixed inset-0 bg-slate-950/75 backdrop-blur-md z-50 flex items-center justify-center p-4 animate-in fade-in overscroll-contain">
@@ -525,63 +598,184 @@ export default function LevelUpModal({
           <div className="space-y-3">
             <div className="space-y-3 max-h-[55vh] overflow-y-auto p-1">
               {/* Hit Points */}
-              <div className="p-3 rounded-xl bg-dnd-panel/60 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-1.5 text-xs font-bold text-dnd-gold">
-                    <Heart size={13} />
-                    Hit Points
-                  </span>
-                  <span className="text-[11px] text-slate-400">
-                    +1 Hit Die (d{hitDie})
-                  </span>
+              <div className="p-3 rounded-xl bg-dnd-panel/60 space-y-3">
+                <span className="flex items-center gap-1.5 text-xs font-bold text-dnd-gold">
+                  <Heart size={13} />
+                  Hit Points
+                </span>
+
+                <div className="grid grid-cols-2 text-center">
+                  <div className="space-y-0.5">
+                    <div className="text-[11px] font-semibold text-slate-400">Current</div>
+                    <div className="text-2xl font-bold text-slate-200 tabular-nums">{summary.hp.from}</div>
+                  </div>
+                  <div className="space-y-0.5">
+                    <div className="text-[11px] font-semibold text-slate-400">Next Level</div>
+                    <div data-testid="hp-next-level" className="text-2xl font-bold text-dnd-gold tabular-nums">
+                      <SlotNumber value={summary.hp.to} spinToken={spinToken} />
+                    </div>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleTakeAverage}
-                    className={`px-2.5 py-1 rounded-lg text-xs transition-colors ${
-                      !hpRoll && hpGain === averageGain
-                        ? 'bg-dnd-gold text-slate-950 font-semibold shadow-sm'
-                        : 'bg-dnd-card text-slate-300 hover:bg-dnd-card/70'
-                    }`}
-                  >
-                    Take Average ({averageGain})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleRoll}
-                    className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs transition-colors ${
-                      hpRoll
-                        ? 'bg-dnd-gold text-slate-950 font-semibold shadow-sm'
-                        : 'bg-dnd-card text-slate-300 hover:bg-dnd-card/70'
-                    }`}
-                  >
-                    <Dices size={13} />
-                    Roll d{hitDie}
-                  </button>
-                  <input
-                    type="number"
-                    min={1}
-                    inputMode="numeric"
-                    value={hpDraft}
-                    onChange={(e) => {
-                      setHpDraft(e.target.value);
-                      setHpRoll(null);
-                    }}
-                    aria-label="Hit Points Gained"
-                    title="Type your own roll if you rolled a physical die"
-                    className="ml-auto w-14 bg-dnd-card rounded-lg px-2 py-1 text-xs text-center text-slate-100 focus:outline-none focus:ring-1 focus:ring-dnd-gold/40"
-                  />
-                </div>
-                <p className="text-[11px] text-slate-400">
-                  {hpRoll && (
-                    <>
-                      Rolled {hpRoll.roll} {hpRoll.conMod >= 0 ? '+' : '−'} {Math.abs(hpRoll.conMod)} CON.{' '}
-                    </>
+
+                <div className="flex flex-col items-center gap-1">
+                  {isEditingDie ? (
+                    <input
+                      type="number"
+                      min={1}
+                      max={hitDie}
+                      inputMode="numeric"
+                      autoFocus
+                      value={dieDraft}
+                      onChange={(e) => setDieDraft(e.target.value)}
+                      onFocus={(e) => e.target.select()}
+                      onBlur={() => {
+                        setIsEditingDie(false);
+                        setHpMethod('custom');
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur();
+                      }}
+                      aria-label="Hit Die Roll"
+                      className="w-16 bg-dnd-card rounded-lg py-1 text-2xl font-bold text-center text-dnd-ivory tabular-nums focus:outline-none focus:ring-1 focus:ring-dnd-gold/40 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setIsEditingDie(true)}
+                      aria-label="Edit Hit Die Roll"
+                      title="Rolled a real die? Click to type it in"
+                      className="w-16 bg-dnd-card rounded-lg py-1 text-2xl font-bold text-center text-dnd-ivory tabular-nums shadow-sm hover:bg-dnd-card/70 transition-colors"
+                    >
+                      <SlotNumber value={dieValue} spinToken={spinToken} />
+                    </button>
                   )}
-                  Max HP {summary.hp.from} → <span className="text-dnd-gold font-semibold">{summary.hp.to}</span>
-                </p>
+                  <span className="text-[11px] text-slate-400">d{hitDie} Hit Die</span>
+                </div>
+
+                <div className="flex items-center justify-center gap-1.5">
+                  {[
+                    { key: 'max', label: 'Max', title: `Take the max (${hitDie})` },
+                    { key: 'avg', label: 'Avg', title: `Take the average (${averageDie})` },
+                    { key: 'roll', label: 'Roll', title: `Roll 1d${hitDie}` },
+                  ].map((m) => (
+                    <button
+                      key={m.key}
+                      type="button"
+                      onClick={() => handleHpMethod(m.key)}
+                      title={m.title}
+                      className={`min-w-[3.5rem] px-2.5 py-1 rounded-lg text-xs transition-colors ${
+                        hpMethod === m.key
+                          ? 'bg-dnd-gold text-slate-950 font-semibold shadow-sm'
+                          : 'bg-dnd-card text-slate-300 hover:bg-dnd-card/70'
+                      }`}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-2 text-center">
+                  <div className="space-y-0.5">
+                    <div data-testid="hp-con-mod" className="text-base font-semibold text-slate-400 tabular-nums">
+                      {formatModifier(conMod)}
+                    </div>
+                    <div className="text-[11px] text-slate-400">CON Mod</div>
+                  </div>
+                  <div className="space-y-0.5 flex flex-col items-center">
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      value={miscDraft}
+                      onChange={(e) => setMiscDraft(e.target.value)}
+                      onFocus={(e) => e.target.select()}
+                      aria-label="Misc Bonus"
+                      title="Extra HP per level (Tough +2, Dwarven Toughness +1)"
+                      className="w-12 bg-dnd-card rounded-lg py-0.5 text-base font-semibold text-center text-slate-100 tabular-nums focus:outline-none focus:ring-1 focus:ring-dnd-gold/40 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+                    />
+                    <div className="text-[11px] text-slate-400">Misc Bonus</div>
+                  </div>
+                </div>
+
+                {(summary.hp.conBonus !== 0 || summary.hp.featBonus > 0) && (
+                  <p className="text-[11px] text-slate-400 text-center">
+                    {summary.hp.conBonus !== 0 && <>{summary.hp.conBonus > 0 ? '+' : ''}{summary.hp.conBonus} from the higher CON (every level). </>}
+                    {summary.hp.featBonus > 0 && <>+{summary.hp.featBonus} from Tough (every level).</>}
+                  </p>
+                )}
               </div>
+
+              {asiDue && (
+                <ReviewSection icon={ArrowUpCircle} title="Ability Score Improvement or Feat">
+                  <li>
+                    <FeatCombobox
+                      value={featName}
+                      onChange={handlePickFeat}
+                      options={featOptions}
+                      buttonLabel="Select ASI or Feat"
+                      inputLabel="ASI or Feat"
+                      placeholderText="Choose ASI or Feat"
+                      className="relative"
+                    />
+                  </li>
+                  {isAsiPick && (
+                    <li className="space-y-1.5">
+                      <div className="grid grid-cols-2 gap-2">
+                        {[
+                          { label: 'First Ability Increase', value: asiFirst, set: setAsiFirst },
+                          { label: 'Second Ability Increase', value: asiSecond, set: setAsiSecond },
+                        ].map((sel) => (
+                          <select
+                            key={sel.label}
+                            aria-label={sel.label}
+                            value={sel.value}
+                            onChange={(e) => sel.set(e.target.value)}
+                            className="w-full bg-dnd-panel rounded-lg px-2 py-1.5 text-xs text-slate-100 focus:outline-none focus:ring-1 focus:ring-dnd-gold/40 cursor-pointer shadow-sm"
+                          >
+                            <option value="" className="bg-dnd-panel">+1 to…</option>
+                            {ABILITY_KEYS.map((k) => (
+                              <option key={k} value={k} className="bg-dnd-panel">
+                                +1 {k.toUpperCase()} ({baseScores[k]})
+                              </option>
+                            ))}
+                          </select>
+                        ))}
+                      </div>
+                      <p className="text-[11px] text-slate-400">Pick the same ability twice for +2.</p>
+                    </li>
+                  )}
+                  {featStatConfig?.hasCatalogAsi && (
+                    <li>
+                      <select
+                        aria-label="Feat Ability Increase"
+                        value={featStatChoice}
+                        onChange={(e) => setFeatStatChoice(e.target.value)}
+                        className="w-full bg-dnd-panel rounded-lg px-2 py-1.5 text-xs text-slate-100 focus:outline-none focus:ring-1 focus:ring-dnd-gold/40 cursor-pointer shadow-sm"
+                      >
+                        {featStatConfig.options.map((o) => (
+                          <option key={o.value} value={o.value} className="bg-dnd-panel">
+                            {o.label}
+                          </option>
+                        ))}
+                      </select>
+                    </li>
+                  )}
+                  {featStatModifiers && Object.keys(featStatModifiers).length > 0 && (
+                    <li className="flex flex-wrap gap-x-3 text-slate-300">
+                      {Object.entries(featStatModifiers).map(([k, v]) => (
+                        <span key={k}>
+                          {k.toUpperCase()} {baseScores[k]} → {baseScores[k] + v}
+                        </span>
+                      ))}
+                    </li>
+                  )}
+                  {featEntry?.typeLine && !isAsiPick && (
+                    <li className="text-[11px] text-slate-400">{featEntry.typeLine}</li>
+                  )}
+                  {!featName && (
+                    <li className="text-[11px] text-slate-500">Skip it to decide later in the Level-Up Checklist.</li>
+                  )}
+                </ReviewSection>
+              )}
 
               {summary.newFeatures.length > 0 && (
                 <ReviewSection icon={Sparkles} title="New Features">
@@ -630,9 +824,9 @@ export default function LevelUpModal({
                 </ReviewSection>
               )}
 
-              {summary.choices.length > 0 && (
+              {visibleChoices.length > 0 && (
                 <ReviewSection icon={ListChecks} title="Still To Choose">
-                  {summary.choices.map((t) => (
+                  {visibleChoices.map((t) => (
                     <li key={t.id} className="text-slate-300">
                       {t.title}
                     </li>

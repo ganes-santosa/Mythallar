@@ -523,9 +523,11 @@ describe('LevelUpModal', () => {
       );
       // class data loads async; the subclass options are not shown at level 2, so wait on the record via review
       fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-      expect(await screen.findByText('Action Surge', {}, { timeout: 3000 })).toBeInTheDocument();
-      expect(screen.getByText('Tactical Mind')).toBeInTheDocument();
-      expect(screen.getByLabelText('Hit Points Gained')).toHaveValue(8);
+      expect(await screen.findByText('Tactical Mind', {}, { timeout: 3000 })).toBeInTheDocument();
+      expect(screen.getByText('Action Surge')).toBeInTheDocument();
+      // d10 average 6 + CON 2 = 8
+      expect(screen.getByRole('button', { name: 'Edit Hit Die Roll' })).toHaveTextContent('6');
+      expect(screen.getByTestId('hp-next-level')).toHaveTextContent(String(hpBefore + 8));
 
       fireEvent.click(screen.getByRole('button', { name: 'Level Up' }));
       const confirmed = handleConfirm.mock.calls[0][0];
@@ -539,7 +541,7 @@ describe('LevelUpModal', () => {
       expect(confirmed.levelUpUndo).toEqual(expect.objectContaining({ label: 'Fighter 2' }));
     });
 
-    it('rolls the hit die or takes a typed roll', () => {
+    it('rolls the hit die, takes Max, or a typed roll', () => {
       const character = makeBuilderFighter();
       const hpBefore = character.sheet.vitals.hpMax;
       const handleConfirm = vi.fn();
@@ -555,14 +557,71 @@ describe('LevelUpModal', () => {
         />
       );
       fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-      fireEvent.click(screen.getByRole('button', { name: /Roll d10/ }));
-      random.mockRestore();
-      expect(screen.getByText(/Rolled 10 \+ 2 CON/)).toBeInTheDocument();
-      expect(screen.getByLabelText('Hit Points Gained')).toHaveValue(12);
+      expect(screen.getByText('d10 Hit Die')).toBeInTheDocument();
+      expect(screen.getByTestId('hp-con-mod')).toHaveTextContent('+2');
 
-      fireEvent.change(screen.getByLabelText('Hit Points Gained'), { target: { value: '5' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Roll' }));
+      random.mockRestore();
+      expect(screen.getByRole('button', { name: 'Edit Hit Die Roll' })).toHaveTextContent('10');
+      expect(screen.getByTestId('hp-next-level')).toHaveTextContent(String(hpBefore + 12));
+
+      fireEvent.click(screen.getByRole('button', { name: 'Avg' }));
+      expect(screen.getByRole('button', { name: 'Edit Hit Die Roll' })).toHaveTextContent('6');
+      fireEvent.click(screen.getByRole('button', { name: 'Max' }));
+      expect(screen.getByRole('button', { name: 'Edit Hit Die Roll' })).toHaveTextContent('10');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Edit Hit Die Roll' }));
+      const input = screen.getByLabelText('Hit Die Roll');
+      fireEvent.change(input, { target: { value: '3' } });
+      fireEvent.blur(input);
+      fireEvent.change(screen.getByLabelText('Misc Bonus'), { target: { value: '1' } });
+      expect(screen.getByTestId('hp-next-level')).toHaveTextContent(String(hpBefore + 6));
+
       fireEvent.click(screen.getByRole('button', { name: 'Level Up' }));
-      expect(handleConfirm.mock.calls[0][0].sheet.vitals.hpMax).toBe(hpBefore + 5);
+      expect(handleConfirm.mock.calls[0][0].sheet.vitals.hpMax).toBe(hpBefore + 6);
+    });
+
+    it('picks an Ability Score Improvement in the review instead of the checklist', () => {
+      const fighter3 = {
+        id: 'f3',
+        name: 'Laezel',
+        ruleset: '2024',
+        className: 'Fighter',
+        level: 3,
+        classes: [{ className: 'Fighter', level: 3 }],
+        levelUpChecklist: {},
+        sheet: {
+          abilities: { str: 16, dex: 12, con: 14, int: 10, wis: 10, cha: 8 },
+          feats: [],
+          vitals: { hpMax: 28, hpCurrent: 28 },
+          trackedResources: [],
+        },
+      };
+      const handleConfirm = vi.fn();
+      render(
+        <LevelUpModal
+          isOpen={true}
+          onClose={vi.fn()}
+          character={fighter3}
+          initialMode="levelup"
+          onConfirmLevelUp={handleConfirm}
+          onUpdateCharacter={vi.fn()}
+        />
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Select ASI or Feat' }));
+      fireEvent.mouseDown(screen.getByRole('option', { name: /Ability Score Improvement/ }));
+      fireEvent.change(screen.getByLabelText('First Ability Increase'), { target: { value: 'str' } });
+      fireEvent.change(screen.getByLabelText('Second Ability Increase'), { target: { value: 'str' } });
+      expect(screen.getByText('STR 16 → 18')).toBeInTheDocument();
+      expect(screen.queryByText('Ability Score Improvement / Feat')).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Level Up' }));
+      const confirmed = handleConfirm.mock.calls[0][0];
+      expect(confirmed.sheet.feats).toEqual([
+        expect.objectContaining({ name: 'Ability Score Improvement', statModifiers: { str: 2 } }),
+      ]);
+      expect(confirmed.levelUpChecklist['asi-Fighter-4']).toBe(true);
     });
 
     it('goes back to the class step', () => {

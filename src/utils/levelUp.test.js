@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { averageHpGain, isPlaceholderFeature, planLevelUp, undoLevelUp } from './levelUp';
+import { averageHpGain, getHpMiscBonus, isPlaceholderFeature, planLevelUp, undoLevelUp } from './levelUp';
 
 const FIGHTER_2024 = {
   name: 'Fighter',
@@ -67,6 +67,14 @@ describe('averageHpGain', () => {
   });
 });
 
+describe('getHpMiscBonus', () => {
+  it('counts Tough (+2) and Dwarven Toughness (+1) per level', () => {
+    expect(getHpMiscBonus({})).toBe(0);
+    expect(getHpMiscBonus({ feats: [{ name: 'Tough' }] })).toBe(2);
+    expect(getHpMiscBonus({ feats: [{ name: 'Tough' }], trackedResources: [{ name: 'Dwarven Toughness' }] })).toBe(3);
+  });
+});
+
 describe('isPlaceholderFeature', () => {
   it('filters choice placeholders and generic subclass entries', () => {
     for (const name of [
@@ -102,7 +110,7 @@ describe('planLevelUp', () => {
     expect(next.sheet.vitals.hpMax).toBe(20);
     expect(next.sheet.vitals.hpCurrent).toBe(20);
     expect(next.sheet.vitals.hitDice.pools.d10).toEqual(expect.objectContaining({ current: 2, max: 2 }));
-    expect(summary.hp).toEqual({ gain: 8, from: 12, to: 20 });
+    expect(summary.hp).toEqual({ gain: 8, conBonus: 0, featBonus: 0, from: 12, to: 20 });
     expect(next.levelUpChecklist['hp-Fighter-2']).toBe(true);
   });
 
@@ -210,6 +218,80 @@ describe('planLevelUp', () => {
   });
 });
 
+describe('planLevelUp choices handled by the app', () => {
+  it('marks resource checklist tasks done when class data is applied', () => {
+    const { next, summary } = planLevelUp({ character: makeFighter(), classRecord: FIGHTER_2024, className: 'Fighter', hpGain: 6 });
+    expect(next.levelUpChecklist['fighter-surge-2']).toBe(true);
+    expect(summary.choices.some((t) => t.category === 'Resources')).toBe(false);
+  });
+
+  it('keeps resource tasks without class data', () => {
+    const { summary } = planLevelUp({ character: makeFighter(), classRecord: null, className: 'Fighter', hpGain: 6 });
+    expect(summary.choices.some((t) => t.id === 'fighter-surge-2')).toBe(true);
+  });
+});
+
+describe('planLevelUp with a feat', () => {
+  it('adds the feat with its ability increase and clears the ASI task', () => {
+    const { next, summary } = planLevelUp({
+      character: makeFighter({ level: 3 }),
+      classRecord: FIGHTER_2024,
+      className: 'Fighter',
+      hpGain: 6,
+      feat: {
+        name: 'Ability Score Improvement',
+        entry: { name: 'Ability Score Improvement', source: 'XPHB', typeLine: 'General Feat', description: 'ASI text' },
+        statModifiers: { str: 2 },
+      },
+    });
+    expect(next.sheet.feats).toEqual([
+      expect.objectContaining({ name: 'Ability Score Improvement', source: 'XPHB', statModifiers: { str: 2 }, note: 'ASI text' }),
+    ]);
+    expect(next.levelUpChecklist['asi-Fighter-4']).toBe(true);
+    expect(summary.choices.some((t) => t.id === 'asi-Fighter-4')).toBe(false);
+    expect(summary.feat).toEqual({ name: 'Ability Score Improvement', statModifiers: { str: 2 } });
+  });
+
+  it('adds a linked tracked resource for a feat with uses', () => {
+    const { next } = planLevelUp({
+      character: makeFighter({ level: 3, resources: [] }),
+      classRecord: null,
+      className: 'Fighter',
+      hpGain: 6,
+      feat: { name: 'Lucky', entry: { name: 'Lucky', source: 'XPHB', description: 'Luck', trackedResource: { max: 3, resetOn: 'LR' } } },
+    });
+    const featId = next.sheet.feats[0].id;
+    expect(next.sheet.trackedResources).toEqual([
+      expect.objectContaining({ name: 'Lucky', linkedFeatId: featId, tracked: true, max: 3, current: 3, resetOn: 'LR' }),
+    ]);
+  });
+
+  it('adds Tough retroactively when it is taken this level', () => {
+    const { summary } = planLevelUp({
+      character: makeFighter({ level: 3, hpMax: 30 }),
+      classRecord: null,
+      className: 'Fighter',
+      hpGain: 8,
+      feat: { name: 'Tough' },
+    });
+    expect(summary.hp).toEqual({ gain: 8, conBonus: 0, featBonus: 8, from: 30, to: 46 });
+  });
+
+  it('raises HP for every level when the feat raises the CON modifier', () => {
+    // CON 15 -> 16 (+2 -> +3): one more HP for each of the 4 levels
+    const { next, summary } = planLevelUp({
+      character: makeFighter({ level: 3, con: 15, hpMax: 30, hpCurrent: 25 }),
+      classRecord: null,
+      className: 'Fighter',
+      hpGain: 8,
+      feat: { name: 'Ability Score Improvement', statModifiers: { con: 1 } },
+    });
+    expect(summary.hp).toEqual({ gain: 8, conBonus: 4, featBonus: 0, from: 30, to: 42 });
+    expect(next.sheet.vitals.hpMax).toBe(42);
+    expect(next.sheet.vitals.hpCurrent).toBe(37);
+  });
+});
+
 describe('undoLevelUp', () => {
   it('restores the character as it was before the level up', () => {
     const before = makeFighter();
@@ -227,6 +309,18 @@ describe('undoLevelUp', () => {
     const { next } = planLevelUp({ character: makeFighter(), classRecord: FIGHTER_2024, className: 'Fighter', hpGain: 8 });
     const edited = { ...next, sheet: { ...next.sheet, feats: [{ id: 'f1', name: 'Alert' }] } };
     expect(undoLevelUp(edited).sheet.feats).toEqual([{ id: 'f1', name: 'Alert' }]);
+  });
+
+  it('removes the feat taken at that level but keeps later feats', () => {
+    const { next } = planLevelUp({
+      character: makeFighter({ level: 3 }),
+      classRecord: null,
+      className: 'Fighter',
+      hpGain: 6,
+      feat: { name: 'Tough' },
+    });
+    const edited = { ...next, sheet: { ...next.sheet, feats: [...next.sheet.feats, { id: 'f2', name: 'Alert' }] } };
+    expect(undoLevelUp(edited).sheet.feats).toEqual([{ id: 'f2', name: 'Alert' }]);
   });
 
   it('returns the character unchanged when there is nothing to undo', () => {

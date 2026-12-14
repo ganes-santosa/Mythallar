@@ -8,15 +8,14 @@
 - **Class data**: `npm run update-classes` now also writes `features` (all levels) and `table` (class table columns) per class (`scripts/classTable.mjs`).
 - **Resource table** (`src/utils/featureResources.js`): hand-kept uses and resets for limited-use class features, 2024 and 2014. The builder uses it first for level 1 features (species traits do not).
 - **Level-up engine** (`src/utils/levelUp.js`): `planLevelUp` adds HP to max and current, the hit die, new class and subclass features (placeholders skipped, repeats appended to the existing note), raises resource uses that follow the rules (hand-set max kept, spent uses kept), slot changes, remaining choices, and an undo snapshot. `undoLevelUp` restores level, classes, vitals, resources, identity, notes and checklist.
-- **Level Up modal**: Class step, then Review (Take Average / Roll / typed HP, New Features, Improved Features, More Uses, Still To Choose), then Level Up. Undo Level Up (two-click) on the class step.
-- **Verification**: 86 files, 942 tests green; build clean. Neither branch checked by hand in a browser yet.
+- **Level Up modal**: Class step, then Review, then Level Up. Review: Hit Points panel (Current / Next Level, editable die value with Max / Avg / Roll and slot spin, CON Mod, Misc Bonus auto from Tough / Dwarven Toughness), ASI or feat picker at ASI levels (shared `FeatCombobox`, also used by the builder; ASI = two +1 picks, same twice for +2; higher CON and Tough add HP for every level), New Features, Improved Features, More Uses, Still To Choose. Resource reminders are marked done automatically. Undo Level Up (two-click) also removes the feat taken.
+- **Verification**: 87 files, 954 tests green; build clean. Neither branch checked by hand in a browser yet.
 
 ## Next up
 - Hand-test both branches, then release 3.3.0 (weapons) and 3.4.0 (level up).
-- v2: ASI/feat picker and spell picker in the Review step; feature replacements (Fighting Style swaps).
+- v2: spell picker in the Review step; feature replacements (Fighting Style swaps).
 
 ## Open questions
 - Should 2014 mastery become a per-character setting instead of always on?
 - Homebrew spells have no `isLegacy`, so "2014 Legacy" filter hides them and "2024 Modern" shows them.
 - 2014 fighting styles are class features, not feats, so the weapon math only sees them if added as a feat.
-- Subclass features are added both as Features & Resources entries and as the subclass note. Keep both?
