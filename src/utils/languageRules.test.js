@@ -58,6 +58,8 @@ describe('languageRules', () => {
       selectedBackground: { name: 'Criminal' },
     });
     expect(rogue2024.automatic).toEqual(['Common', "Thieves' Cant"]);
+    // 2024 Thieves' Cant also teaches one other language
+    expect(rogue2024.anyPickCount).toBe(1);
 
     const ranger2024 = getLanguageGrants({
       ruleset: '2024',
@@ -66,9 +68,10 @@ describe('languageRules', () => {
       selectedBackground: { name: 'Guide' },
     });
     expect(ranger2024.automatic).toEqual(['Common']);
+    // Deft Explorer comes at level 2, so a new Ranger gets no extra languages
     expect(ranger2024.standardPickCount).toBe(2);
-    expect(ranger2024.anyPickCount).toBe(2);
-    expect(ranger2024.totalPickCount).toBe(4);
+    expect(ranger2024.anyPickCount).toBe(0);
+    expect(ranger2024.totalPickCount).toBe(2);
   });
 
   it('computes 2014 languages from race, subrace, background, and class', () => {

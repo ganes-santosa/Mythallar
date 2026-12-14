@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import LevelUpModal from './LevelUpModal';
 import { buildLevel1Character } from '../../utils/characterGenerator';
 
@@ -769,6 +769,48 @@ describe('LevelUpModal', () => {
     it('is hidden before the subclass level', () => {
       renderFighter({ className: 'Fighter', level: 1 });
       expect(screen.queryByLabelText(/Select Martial Archetype/i)).not.toBeInTheDocument();
+    });
+  });
+
+  describe('either/or features', () => {
+    it('picks one Blessed Strikes option in the review', async () => {
+      const cleric = {
+        id: 'cl1',
+        name: 'Shadowheart',
+        ruleset: '2024',
+        className: 'Cleric',
+        level: 6,
+        classes: [{ className: 'Cleric', level: 6, subclass: 'Life Domain' }],
+        levelUpChecklist: {},
+        sheet: {
+          identity: { subclass: 'Life Domain' },
+          abilities: { wis: 16, con: 12 },
+          skills: {},
+          vitals: { hpMax: 40, hpCurrent: 40 },
+          trackedResources: [],
+          feats: [],
+        },
+      };
+      const handleConfirm = vi.fn();
+      render(
+        <LevelUpModal
+          isOpen={true}
+          onClose={vi.fn()}
+          character={cleric}
+          initialMode="levelup"
+          onConfirmLevelUp={handleConfirm}
+          onUpdateCharacter={vi.fn()}
+        />
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+      const picker = await screen.findByTestId('option-picker-Blessed Strikes', {}, { timeout: 3000 });
+      fireEvent.click(within(picker).getByRole('button', { name: 'Divine Strike' }));
+
+      fireEvent.click(screen.getByRole('button', { name: 'Level Up' }));
+      const names = handleConfirm.mock.calls[0][0].sheet.trackedResources.map((r) => r.name);
+      expect(names).toContain('Blessed Strikes: Divine Strike');
+      expect(names).not.toContain('Potent Spellcasting');
+      expect(names).not.toContain('Divine Strike');
     });
   });
 });

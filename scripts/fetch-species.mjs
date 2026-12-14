@@ -35,11 +35,11 @@ function parseAbilities(abilityArr) {
         amount: ab.choose.amount || 1,
         from: ab.choose.from || ['str', 'dex', 'con', 'int', 'wis', 'cha'],
       };
-    } else {
-      for (const [k, v] of Object.entries(ab)) {
-        if (['str', 'dex', 'con', 'int', 'wis', 'cha'].includes(k.toLowerCase()) && typeof v === 'number') {
-          bonuses[k.toLowerCase()] = v;
-        }
+    }
+    // Fixed bonuses can sit beside a choice (Half-Elf: +2 CHA and +1 to two others)
+    for (const [k, v] of Object.entries(ab)) {
+      if (['str', 'dex', 'con', 'int', 'wis', 'cha'].includes(k.toLowerCase()) && typeof v === 'number') {
+        bonuses[k.toLowerCase()] = v;
       }
     }
   }
@@ -135,7 +135,8 @@ async function run() {
         }));
 
       const cleanSubName = clean5eText(s.name.replace(/^Variant;\s*/i, ''));
-      const speed = s.speed ? (typeof s.speed === 'number' ? s.speed : (s.speed.walk || 30)) : 30;
+      // No speed of its own: the subrace keeps its race's speed (filled in per edition below)
+      const speed = s.speed ? (typeof s.speed === 'number' ? s.speed : (s.speed.walk || null)) : null;
       const darkvision = s.darkvision || 0;
 
       return {
@@ -144,6 +145,8 @@ async function run() {
         subraceName: cleanSubName,
         source: s.source,
         abilityBonuses: subBonuses,
+        // Variant subraces (dragonmarks, Tiefling bloodlines) replace the race's ability increases
+        ...(s.overwrite?.ability ? { overwriteAbility: true } : {}),
         traits: subTraits.length > 0 ? subTraits : [{ name: `${cleanSubName} Traits`, description: `Special traits of ${cleanSubName}.` }],
         speed,
         darkvision,
@@ -260,6 +263,7 @@ async function run() {
             ...s,
             id: s.id.replace('-2014', '-2024'),
             abilityBonuses: {}, // in 2024 background grants ASI
+            speed: s.speed ?? speed,
           })),
         ];
       } else if (parsed2014Subraces.length > 0) {
@@ -268,6 +272,7 @@ async function run() {
           ...s,
           id: s.id.replace('-2014', '-2024'),
           abilityBonuses: {}, // in 2024 background grants ASI
+          speed: s.speed ?? speed,
         }));
       }
 
@@ -319,9 +324,9 @@ async function run() {
                 speed,
                 darkvision,
               },
-              ...parsed2014Subraces,
+              ...parsed2014Subraces.map((s) => ({ ...s, speed: s.speed ?? speed })),
             ]
-          : parsed2014Subraces;
+          : parsed2014Subraces.map((s) => ({ ...s, speed: s.speed ?? speed }));
 
       results.push({
         id: `${raceName.toLowerCase().replace(/\s+/g, '-')}-2014`,

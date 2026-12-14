@@ -73,9 +73,9 @@ describe('characterGenerator', () => {
     expect(char.sheet.abilities.con).toBe(14);
     expect(char.sheet.abilities.scoreBonuses.con).toBe(2);
 
-    // HP: Fighter d10 (10) + CON mod (+3) + Dwarf (+1) = 14
-    expect(char.sheet.vitals.hpMax).toBe(14);
-    expect(char.sheet.vitals.hpCurrent).toBe(14);
+    // HP: Fighter d10 (10) + CON mod (+3) = 13 (Dwarven Toughness is a Hill Dwarf trait)
+    expect(char.sheet.vitals.hpMax).toBe(13);
+    expect(char.sheet.vitals.hpCurrent).toBe(13);
     expect(char.sheet.vitals.hitDice.die).toBe('d10');
 
     // Speed & Senses
@@ -938,6 +938,94 @@ describe('characterGenerator', () => {
       expect(char.sheet.trackedResources).toEqual([
         expect.objectContaining({ name: 'Breath Weapon', tracked: true, max: 2, current: 2, resetOn: 'LR' }),
       ]);
+    });
+  });
+
+  describe('creation rules', () => {
+    const fighter = { name: 'Fighter', hitDie: 10, hitDieString: 'd10', savingThrows: ['str', 'con'], level1Features: [] };
+    const dwarf2014 = { name: 'Dwarf', speed: 25, traits: [{ name: 'Dwarven Resilience', description: 'Poison.' }] };
+    const hill = { name: 'Hill Dwarf', speed: 25, traits: [{ name: 'Dwarven Toughness', description: '+1 HP per level.' }] };
+    const mountain = { name: 'Mountain Dwarf', speed: 25, traits: [{ name: 'Dwarven Armor Training', description: 'Armor.' }] };
+
+    it('gives Dwarven Toughness HP only to dwarves that have the trait', () => {
+      const make = (selectedSpecies, selectedSubrace, ruleset = '2014') =>
+        buildLevel1Character({ ruleset, selectedClass: fighter, selectedSpecies, selectedSubrace }).sheet.vitals.hpMax;
+      expect(make(dwarf2014, mountain)).toBe(10);
+      expect(make(dwarf2014, hill)).toBe(11);
+      expect(make({ name: 'Dwarf', speed: 30, traits: [{ name: 'Dwarven Toughness', description: '+1 HP.' }] }, null, '2024')).toBe(11);
+    });
+
+    it('adds class tool proficiencies to the background ones', () => {
+      const char = buildLevel1Character({
+        ruleset: '2014',
+        selectedClass: { ...fighter, name: 'Rogue', toolProficiencies: ["thieves' tools", 'three musical instrument of your choice'] },
+        selectedSpecies: { name: 'Human', speed: 30 },
+        selectedBackground: { name: 'Criminal', toolProficiencies: ["thieves' tools", 'dice set'] },
+      });
+      expect(char.sheet.proficiencies.tools).toEqual(["Thieves' Tools", 'Three Musical Instruments (Your Choice)', 'Dice Set']);
+    });
+
+    const cleric2024 = {
+      name: 'Cleric', hitDie: 8, hitDieString: 'd8', savingThrows: ['wis', 'cha'],
+      armorProficiencies: ['light', 'medium', 'shield'], weaponProficiencies: ['simple'],
+      level1Features: [
+        { name: 'Divine Order', description: 'Choose a sacred role.' },
+        { name: 'Protector', description: 'Martial weapons and Heavy armor.' },
+        { name: 'Thaumaturge', description: 'One extra cantrip.' },
+      ],
+    };
+
+    it('adds only the picked class option and its training', () => {
+      const char = buildLevel1Character({
+        ruleset: '2024', selectedClass: cleric2024, selectedSpecies: { name: 'Human', speed: 30 },
+        classOptionPicks: { 'Divine Order': 'Protector' },
+      });
+      expect(char.sheet.trackedResources.map((r) => r.name)).toEqual(['Divine Order: Protector']);
+      expect(char.sheet.proficiencies.armor).toContain('Heavy Armor');
+      expect(char.sheet.proficiencies.weapons).toContain('Martial Weapons');
+    });
+
+    it('keeps one entry for an unpicked class option and skips list-only rows', () => {
+      const char = buildLevel1Character({
+        ruleset: '2024',
+        selectedClass: { ...cleric2024, level1Features: [...cleric2024.level1Features, { name: 'Eldritch Invocation Options', description: 'A long list.' }] },
+        selectedSpecies: { name: 'Human', speed: 30 },
+      });
+      expect(char.sheet.trackedResources.map((r) => r.name)).toEqual(['Divine Order']);
+      expect(char.sheet.proficiencies.armor).not.toContain('Heavy Armor');
+    });
+
+    it('records a level 1 subclass and its features', () => {
+      const cleric2014 = {
+        name: 'Cleric', hitDie: 8, hitDieString: 'd8', savingThrows: ['wis', 'cha'], level1Features: [],
+        subclasses: [{
+          name: 'Life Domain', shortName: 'Life',
+          features: [
+            { name: 'Life Domain', level: 1, description: 'Intro.' },
+            { name: 'Disciple of Life', level: 1, description: 'Heal more.' },
+            { name: 'Channel Divinity: Preserve Life', level: 2, description: 'Later.' },
+          ],
+        }],
+      };
+      const char = buildLevel1Character({
+        ruleset: '2014', selectedClass: cleric2014, selectedSubclass: 'Life Domain', selectedSpecies: { name: 'Human', speed: 30 },
+      });
+      expect(char.classes).toEqual([{ className: 'Cleric', level: 1, subclass: 'Life Domain' }]);
+      expect(char.sheet.identity.subclass).toBe('Life Domain');
+      expect(char.sheet.trackedResources.map((r) => r.name)).toEqual(['Disciple of Life']);
+    });
+  });
+
+  describe('species data', () => {
+    it('a subrace keeps its race speed unless it has its own', async () => {
+      const fs = await import('node:fs');
+      const species = JSON.parse(fs.readFileSync('public/data/species.json', 'utf-8'));
+      const find = (id) => species.find((s) => s.id === id);
+      const sub = (id, name) => find(id).subraces.find((s) => s.name === name);
+      expect(sub('dwarf-2014', 'Hill Dwarf').speed).toBe(25);
+      expect(sub('halfling-2014', 'Lightfoot Halfling').speed).toBe(25);
+      expect(sub('elf-2014', 'Wood Elf').speed).toBe(35);
+      expect(find('half-elf-2014').abilityBonuses.cha).toBe(2);
     });
   });
 });

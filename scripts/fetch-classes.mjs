@@ -113,6 +113,10 @@ async function run() {
               .filter(Boolean)
           : [];
 
+        const tools = Array.isArray(startingProf.tools)
+          ? startingProf.tools.map((t) => (typeof t === 'string' ? clean5eText(t).trim() : '')).filter(Boolean)
+          : [];
+
         const primaryAbility = (cls.primaryAbility || [])
           .map((p) => (typeof p === 'string' ? p.toLowerCase() : Object.keys(p)[0]?.toLowerCase()))
           .filter(Boolean);
@@ -179,6 +183,7 @@ async function run() {
           savingThrows,
           armorProficiencies: armor,
           weaponProficiencies: weapons,
+          toolProficiencies: tools,
           skillChoices: SKILL_CHOICES_BY_CLASS[className] || { count: 2, from: [] },
           spellcastingAbility: cls.spellcastingAbility?.toLowerCase() || null,
           hasSpellcasting: Boolean(cls.spellcastingAbility),

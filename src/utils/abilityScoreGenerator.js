@@ -72,6 +72,23 @@ export function generateRollPool(rng = Math.random) {
  * - Background ability score increases applied (+2/+1 or +1/+1/+1 among eligible abilities).
  * - Species gives NO ability increases.
  */
+/**
+ * The free ability picks a 2014 race offers (Half-Elf: +1 to two; Variant Human: +1 to two).
+ * A subrace's own choice wins; a variant subrace that replaces the race's increases hides the race's.
+ * Returns { count, amount, from } or null.
+ */
+export function getRacialChoiceConfig(race, subrace) {
+  const own = subrace?.abilityBonuses?.choose;
+  const inherited = subrace?.overwriteAbility ? null : race?.abilityBonuses?.choose;
+  const cfg = own || inherited;
+  if (!cfg) return null;
+  return {
+    count: Number(cfg.count) || 1,
+    amount: Number(cfg.amount) || 1,
+    from: Array.isArray(cfg.from) && cfg.from.length > 0 ? cfg.from : [...ABILITY_KEYS],
+  };
+}
+
 export function calculateFinalAbilities({
   baseScores = { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
   ruleset = '2024',
@@ -85,7 +102,7 @@ export function calculateFinalAbilities({
 
   if (ruleset === '2014') {
     // 1. Race bonuses
-    if (race?.abilityBonuses) {
+    if (race?.abilityBonuses && !subrace?.overwriteAbility) {
       for (const [k, v] of Object.entries(race.abilityBonuses)) {
         if (k in bonuses && typeof v === 'number') bonuses[k] += v;
       }
@@ -97,10 +114,12 @@ export function calculateFinalAbilities({
       }
     }
     // 3. Custom racial choices (Half-Elf +1 to two, Variant Human +1 to two)
-    if (racialChoice) {
-      for (const [k, v] of Object.entries(racialChoice)) {
-        if (k in bonuses && typeof v === 'number') bonuses[k] += v;
-      }
+    const choiceCfg = getRacialChoiceConfig(race, subrace);
+    if (racialChoice && choiceCfg) {
+      const picked = Object.keys(racialChoice)
+        .filter((k) => k in bonuses && racialChoice[k] && choiceCfg.from.includes(k))
+        .slice(0, choiceCfg.count);
+      for (const k of picked) bonuses[k] += choiceCfg.amount;
     }
   } else if (ruleset === '2024') {
     // Background bonuses only

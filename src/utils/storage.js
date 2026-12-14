@@ -313,6 +313,7 @@ export function createDefaultSheet(className = 'Wizard') {
     Barbarian: ['str', 'con'],
     Rogue: ['dex', 'int'],
     Monk: ['str', 'dex'],
+    Artificer: ['con', 'int'],
   }[className] || ['int', 'wis'];
 
   const defaultHitDie = {

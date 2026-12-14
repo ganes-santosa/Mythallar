@@ -31,6 +31,7 @@ import {
 import FeatCombobox from '../Common/FeatCombobox';
 import SlotNumber from '../Common/SlotNumber';
 import SkillPickChips from '../Common/SkillPickChips';
+import FeatureOptionPicker from '../Common/FeatureOptionPicker';
 import { AirplaneHelix45degIcon } from '../CharacterSheet/ResourcesCard';
 import useTwoClickConfirm from '../../hooks/useTwoClickConfirm';
 
@@ -139,6 +140,7 @@ export default function LevelUpModal({
   const [asiSecond, setAsiSecond] = useState('');
   const [featStatChoice, setFeatStatChoice] = useState('none');
   const [skillPicks, setSkillPicks] = useState({});
+  const [optionPicks, setOptionPicks] = useState({});
 
   useEffect(() => {
     let active = true;
@@ -274,6 +276,7 @@ export default function LevelUpModal({
       hpGain,
       feat: featInput,
       skillPicks,
+      optionPicks,
     });
 
   const handleNext = () => {
@@ -287,6 +290,7 @@ export default function LevelUpModal({
     setAsiSecond('');
     setFeatStatChoice('none');
     setSkillPicks({});
+    setOptionPicks({});
     setStep('review');
   };
 
@@ -833,6 +837,19 @@ export default function LevelUpModal({
                   </ReviewSection>
                 );
               })}
+
+              {(summary.optionChoices || []).map((group) => (
+                <ReviewSection key={group.parent} icon={Sparkles} title={group.parent}>
+                  <li className="text-[11px] leading-relaxed text-slate-400 whitespace-pre-line">{group.description}</li>
+                  <li>
+                    <FeatureOptionPicker
+                      group={group}
+                      picked={group.picked}
+                      onPick={(name) => setOptionPicks((prev) => ({ ...prev, [group.parent]: name }))}
+                    />
+                  </li>
+                </ReviewSection>
+              ))}
 
               {summary.newFeatures.length > 0 && (
                 <ReviewSection icon={AirplaneHelix45degIcon} title="New Features">

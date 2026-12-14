@@ -19,6 +19,7 @@ import {
   traitGrantsFeat,
 } from './featsCatalogue';
 import { getLanguageGrants } from './languageRules';
+import { isOptionListFeature, resolveFeatureOptions } from './featureOptions';
 
 export function buildLevel1Character({
   name = 'New Adventurer',
@@ -34,6 +35,7 @@ export function buildLevel1Character({
   baseScores = { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
   bgBonusChoice = {}, // 2024 background ASI
   racialChoice = {}, // 2014 racial custom choice (e.g. Half-Elf)
+  classOptionPicks = {}, // either/or class features: { 'Divine Order': 'Protector' }
   chosenSkills = [], // array of skill keys (e.g. 'athletics', 'perception')
   chosenLanguages = [], // array of chosen language names
   startingWealthMode = 'gear', // 2014: 'gear' | 'wealth'
@@ -59,12 +61,13 @@ export function buildLevel1Character({
 
   // 2. Calculate HP
   // Level 1: Max hit die faces + CON modifier (minimum 1).
-  // Plus Dwarven Toughness trait if Dwarf (+1 HP).
+  // Plus Dwarven Toughness (+1 HP) for those who have the trait: every 2024 Dwarf, 2014 Hill Dwarves only.
   const hitDie = selectedClass?.hitDie || 8;
   const conMod = modifiers.con ?? 0;
-  const isDwarf = selectedSpecies?.name?.toLowerCase().includes('dwarf') ||
-                  selectedSubrace?.name?.toLowerCase().includes('hill dwarf');
-  const dwarfBonus = isDwarf ? 1 : 0;
+  const hasDwarvenToughness = getActiveSpeciesTraits(selectedSpecies, selectedSubrace).some(
+    (t) => String(t?.name || '').trim().toLowerCase() === 'dwarven toughness'
+  );
+  const dwarfBonus = hasDwarvenToughness ? 1 : 0;
   const baseHpMax = Math.max(1, hitDie + conMod + dwarfBonus);
 
   // 3. Determine Speed & Darkvision & Size
@@ -255,10 +258,30 @@ export function buildLevel1Character({
     });
   }
 
-  if (Array.isArray(selectedClass?.level1Features)) {
-    for (const f of selectedClass.level1Features) {
+  // Either/or features (Divine Order, Primal Order): only the picked option goes on the sheet
+  const classOptions = resolveFeatureOptions(selectedClass?.level1Features, {
+    className,
+    ruleset,
+    picks: classOptionPicks,
+  });
+
+  // A subclass chosen at level 1 (2014 Cleric, Sorcerer, Warlock) brings its level 1 features
+  const subclassName = (typeof selectedSubclass === 'string' ? selectedSubclass : selectedSubclass?.name) || '';
+  const subclassRecord = subclassName
+    ? (selectedClass?.subclasses || []).find((s) => s.name === subclassName || s.shortName === subclassName)
+    : null;
+  const subclassIntro = new Set(
+    [subclassRecord?.name, subclassRecord?.shortName].filter(Boolean).map((n) => n.toLowerCase())
+  );
+  const subclassFeatures = (subclassRecord?.features || []).filter(
+    (f) => Number(f.level) === 1 && !subclassIntro.has(String(f.name || '').trim().toLowerCase())
+  );
+
+  {
+    for (const f of [...classOptions.features, ...subclassFeatures]) {
       const featureName = String(f?.name || '').trim();
       if (!featureName || /^(?:spellcasting|pact magic)$/i.test(featureName)) continue;
+      if (isOptionListFeature(featureName) || /^optional rule:/i.test(featureName)) continue;
 
       const tracking = classifyFeatureTracking(f, { className, ruleset, modifiers, classTable: selectedClass?.table });
       trackedResources.push({
@@ -302,7 +325,7 @@ export function buildLevel1Character({
     name: name.trim() || 'New Adventurer',
     className,
     level: 1, // STRICT CONSTRAINT: always Level 1
-    classes: [{ className, level: 1 }],
+    classes: [{ className, level: 1, ...(subclassName ? { subclass: subclassName } : {}) }],
     ruleset,
     customSlots: {},
     slotsUsed,
@@ -313,7 +336,7 @@ export function buildLevel1Character({
       weaponMastery: { kinds: [], maxOverride: null },
       identity: {
         race: raceName,
-        subclass: (typeof selectedSubclass === 'string' ? selectedSubclass : selectedSubclass?.name) || '',
+        subclass: subclassName,
         background: selectedBackground?.name || '',
         portrait: details.portrait || '',
         lore: details.backstory || '',
@@ -366,12 +389,18 @@ export function buildLevel1Character({
         darkvision,
       },
       proficiencies: {
-        armor: (selectedClass?.armorProficiencies || []).map(cleanArmor),
+        armor: mergeProficiencyEntries(
+          (selectedClass?.armorProficiencies || []).map(cleanArmor),
+          classOptions.grants.armor
+        ),
         weapons: mergeProficiencyEntries(
           (selectedClass?.weaponProficiencies || []).map(cleanWeapon),
-          speciesWeaponGrants
+          [...speciesWeaponGrants, ...classOptions.grants.weapons]
         ),
-        tools: (selectedBackground?.toolProficiencies || []).map(titleCase),
+        tools: mergeProficiencyEntries(
+          (selectedClass?.toolProficiencies || []).map(cleanTool),
+          (selectedBackground?.toolProficiencies || []).map(titleCase)
+        ),
         languages: (() => {
           const grants = getLanguageGrants({
             ruleset,
@@ -596,6 +625,16 @@ export function titleCase(str) {
 function cleanArmor(s) {
   const t = titleCase(s);
   return /^(Light|Medium|Heavy)$/.test(t) ? t + ' Armor' : t;
+}
+// Class tool lines that are a choice ("three musical instruments of your choice") get a clear label
+function cleanTool(s) {
+  const raw = String(s || '');
+  if (/three\s+musical instrument/i.test(raw)) return 'Three Musical Instruments (Your Choice)';
+  if (/artisan's tools\s+or\s+(?:any one\s+)?musical instrument/i.test(raw)) {
+    return "Artisan's Tools or Musical Instrument (Your Choice)";
+  }
+  if (/one type of artisan's tools/i.test(raw)) return "Artisan's Tools (Your Choice)";
+  return titleCase(raw);
 }
 function cleanWeapon(s) {
   const t = titleCase(s);

@@ -4,6 +4,7 @@ import {
   roll4d6DropLowest,
   generateRollPool,
   calculateFinalAbilities,
+  getRacialChoiceConfig,
   POINT_BUY_TOTAL,
   STANDARD_ARRAY,
 } from './abilityScoreGenerator';
@@ -92,5 +93,36 @@ describe('abilityScoreGenerator', () => {
     expect(res.modifiers.str).toBe(3);
     expect(res.finalScores.con).toBe(14); // 13 + 1
     expect(res.modifiers.con).toBe(2);
+  });
+
+  describe('2014 racial choices', () => {
+    const base = { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 };
+    const halfElf = { name: 'Half-Elf', abilityBonuses: { cha: 2, choose: { count: 2, amount: 1, from: ['str', 'dex', 'con', 'int', 'wis'] } } };
+
+    it('reads the choice a race offers', () => {
+      expect(getRacialChoiceConfig(halfElf, null)).toEqual({ count: 2, amount: 1, from: ['str', 'dex', 'con', 'int', 'wis'] });
+      expect(getRacialChoiceConfig({ name: 'Dwarf', abilityBonuses: { con: 2 } }, null)).toBe(null);
+    });
+
+    it('adds the chosen bonuses on top of the fixed ones', () => {
+      const out = calculateFinalAbilities({ baseScores: base, ruleset: '2014', race: halfElf, racialChoice: { dex: 1, con: 1 } });
+      expect(out.bonuses).toEqual({ str: 0, dex: 1, con: 1, int: 0, wis: 0, cha: 2 });
+    });
+
+    it('ignores picks the race does not offer', () => {
+      const out = calculateFinalAbilities({ baseScores: base, ruleset: '2014', race: halfElf, racialChoice: { cha: 1, dex: 1, con: 1, str: 1 } });
+      expect(out.bonuses).toEqual({ str: 0, dex: 1, con: 1, int: 0, wis: 0, cha: 2 });
+      const dwarf = calculateFinalAbilities({ baseScores: base, ruleset: '2014', race: { abilityBonuses: { con: 2 } }, racialChoice: { dex: 1 } });
+      expect(dwarf.bonuses.dex).toBe(0);
+    });
+
+    it('a variant subrace replaces the race increases', () => {
+      const tiefling = { name: 'Tiefling', abilityBonuses: { int: 1, cha: 2 } };
+      const dispater = { name: 'Dispater Tiefling', abilityBonuses: { dex: 1, cha: 2 }, overwriteAbility: true };
+      const out = calculateFinalAbilities({ baseScores: base, ruleset: '2014', race: tiefling, subrace: dispater });
+      expect(out.bonuses).toEqual({ str: 0, dex: 1, con: 0, int: 0, wis: 0, cha: 2 });
+      const detection = { abilityBonuses: { wis: 2, choose: { count: 1, amount: 1, from: ['str', 'dex'] } }, overwriteAbility: true };
+      expect(getRacialChoiceConfig(halfElf, detection)).toEqual({ count: 1, amount: 1, from: ['str', 'dex'] });
+    });
   });
 });

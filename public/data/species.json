@@ -267,7 +267,8 @@
           "int",
           "wis"
         ]
-      }
+      },
+      "cha": 2
     },
     "traits": [
       {
@@ -470,7 +471,7 @@
             "description": "You have proficiency in the Perception skill. In addition, attacking at long range doesn't impose disadvantage on your ranged weapon attack rolls."
           }
         ],
-        "speed": 30,
+        "speed": 25,
         "darkvision": 0
       },
       {
@@ -485,7 +486,7 @@
             "description": "You can add half your proficiency bonus, rounded down, to any Intelligence check you make that doesn't already include your proficiency bonus."
           }
         ],
-        "speed": 30,
+        "speed": 25,
         "darkvision": 0
       }
     ],
@@ -523,7 +524,7 @@
             "description": "You have proficiency in the Perception skill. In addition, attacking at long range doesn't impose disadvantage on your ranged weapon attack rolls."
           }
         ],
-        "speed": 30,
+        "speed": 25,
         "darkvision": 0
       },
       {
@@ -540,7 +541,7 @@
             "description": "You can add half your proficiency bonus, rounded down, to any Intelligence check you make that doesn't already include your proficiency bonus."
           }
         ],
-        "speed": 30,
+        "speed": 25,
         "darkvision": 0
       }
     ],
@@ -729,7 +730,8 @@
           "int",
           "wis"
         ]
-      }
+      },
+      "cha": 2
     },
     "traits": [
       {
@@ -1190,6 +1192,7 @@
           "int": 2,
           "cha": 1
         },
+        "overwriteAbility": true,
         "traits": [
           {
             "name": "Darkvision",
@@ -1216,6 +1219,7 @@
           "str": 2,
           "con": 1
         },
+        "overwriteAbility": true,
         "traits": [
           {
             "name": "Darkvision",
@@ -1845,7 +1849,7 @@
             "description": "You have disadvantage on attack rolls and Wisdom (Perception) checks that rely on sight when you, the target of your attack, or whatever you are trying to perceive is in direct sunlight."
           }
         ],
-        "speed": 30,
+        "speed": 25,
         "darkvision": 120
       },
       {
@@ -1862,7 +1866,7 @@
             "description": "Your hit point maximum increases by 1, and it increases by 1 every time you gain a level."
           }
         ],
-        "speed": 30,
+        "speed": 25,
         "darkvision": 0
       },
       {
@@ -1887,7 +1891,7 @@
             "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Warding Spells table are added to the spell list of your spellcasting class.\n\nMark of Warding Spells: [Table]"
           }
         ],
-        "speed": 30,
+        "speed": 25,
         "darkvision": 0
       },
       {
@@ -1904,7 +1908,7 @@
             "description": "You have proficiency with light and medium armor."
           }
         ],
-        "speed": 30,
+        "speed": 25,
         "darkvision": 0
       }
     ],
@@ -3596,7 +3600,7 @@
             "description": "You have advantage on Dexterity (Stealth) checks to hide in rocky terrain."
           }
         ],
-        "speed": 30,
+        "speed": 25,
         "darkvision": 120
       },
       {
@@ -3617,7 +3621,7 @@
             "description": "You have advantage on Dexterity (Stealth) checks to hide in rocky terrain."
           }
         ],
-        "speed": 30,
+        "speed": 25,
         "darkvision": 120
       },
       {
@@ -3638,7 +3642,7 @@
             "description": "Through sounds and gestures, you can communicate simple ideas with Small or smaller beasts. Forest gnomes love animals and often keep squirrels, badgers, rabbits, moles, woodpeckers, and other creatures as beloved pets."
           }
         ],
-        "speed": 30,
+        "speed": 25,
         "darkvision": 0
       },
       {
@@ -3663,7 +3667,7 @@
             "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Scribing Spells table are added to the spell list of your spellcasting class.\n\nMark of Scribing Spells: [Table]"
           }
         ],
-        "speed": 30,
+        "speed": 25,
         "darkvision": 0
       },
       {
@@ -3684,7 +3688,7 @@
             "description": "You have proficiency with artisan's tools (tinker's tools). Using those tools, you can spend 1 hour and 10 gp worth of materials to construct a Tiny clockwork device (AC 5, 1 hp). The device ceases to function after 24 hours (unless you spend 1 hour repairing it to keep the device functioning), or when you use your action to dismantle it; at that time, you can reclaim the materials used to create it. You can have up to three such devices active at a time.\n\nWhen you create a device, choose one of the following options:\n\nClockwork Toy: This toy is a clockwork animal, monster, or person, such as a frog, mouse, bird, dragon, or soldier. When placed on the ground, the toy moves 5 feet across the ground on each of your turns in a random direction. It makes noises as appropriate to the creature it represents.\n\nFire Starter: The device produces a miniature flame, which you can use to light a candle, torch, or campfire. Using the device requires your action.\n\nMusic Box: When opened, this music box plays a single song at a moderate volume. The box stops playing when it reaches the song's end or when it is closed."
           }
         ],
-        "speed": 30,
+        "speed": 25,
         "darkvision": 0
       }
     ],
@@ -4283,6 +4287,7 @@
         "subraceName": "Mark of Detection",
         "source": "ERLW",
         "abilityBonuses": {},
+        "overwriteAbility": true,
         "traits": [
           {
             "name": "Deductive Intuition",
@@ -4306,6 +4311,7 @@
         "subraceName": "Mark of Storm",
         "source": "ERLW",
         "abilityBonuses": {},
+        "overwriteAbility": true,
         "traits": [
           {
             "name": "Windwright's Intuition",
@@ -4379,7 +4385,8 @@
           "int",
           "wis"
         ]
-      }
+      },
+      "cha": 2
     },
     "traits": [
       {
@@ -4442,8 +4449,10 @@
               "int",
               "cha"
             ]
-          }
+          },
+          "wis": 2
         },
+        "overwriteAbility": true,
         "traits": [
           {
             "name": "Deductive Intuition",
@@ -4470,6 +4479,7 @@
           "dex": 1,
           "cha": 2
         },
+        "overwriteAbility": true,
         "traits": [
           {
             "name": "Windwright's Intuition",
@@ -4824,7 +4834,7 @@
             "description": "You can speak telepathically to any creature within 30 feet of you. The creature understands you only if the two of you share a language. You can speak telepathically in this way to one creature at a time."
           }
         ],
-        "speed": 30,
+        "speed": 25,
         "darkvision": 0
       },
       {
@@ -4841,7 +4851,7 @@
             "description": "You can attempt to hide even when you are obscured only by a creature that is at least one size larger than you."
           }
         ],
-        "speed": 30,
+        "speed": 25,
         "darkvision": 0
       },
       {
@@ -4862,7 +4872,7 @@
             "description": "Ability checks made to track you have disadvantage, and you can move across difficult terrain made of nonmagical plants and undergrowth without expending extra movement."
           }
         ],
-        "speed": 30,
+        "speed": 25,
         "darkvision": 0
       },
       {
@@ -4887,7 +4897,7 @@
             "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Healing Spells table are added to the spell list of your spellcasting class.\n\nMark of Healing Spells: [Table]"
           }
         ],
-        "speed": 30,
+        "speed": 25,
         "darkvision": 0
       },
       {
@@ -4912,7 +4922,7 @@
             "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Hospitality Spells table are added to the spell list of your spellcasting class.\n\nMark of Hospitality Spells: [Table]"
           }
         ],
-        "speed": 30,
+        "speed": 25,
         "darkvision": 0
       },
       {
@@ -4929,7 +4939,7 @@
             "description": "You have advantage on saving throws against poison, and you have resistance against poison damage."
           }
         ],
-        "speed": 30,
+        "speed": 25,
         "darkvision": 0
       }
     ],
@@ -5451,7 +5461,8 @@
               "int",
               "cha"
             ]
-          }
+          },
+          "wis": 2
         },
         "traits": [
           {
@@ -5490,7 +5501,8 @@
               "wis",
               "cha"
             ]
-          }
+          },
+          "int": 2
         },
         "traits": [
           {
@@ -5529,7 +5541,8 @@
               "wis",
               "cha"
             ]
-          }
+          },
+          "dex": 2
         },
         "traits": [
           {
@@ -7561,7 +7574,8 @@
           "wis",
           "cha"
         ]
-      }
+      },
+      "con": 2
     },
     "traits": [
       {
@@ -7891,6 +7905,7 @@
           "dex": 1,
           "cha": 2
         },
+        "overwriteAbility": true,
         "traits": [
           {
             "name": "Legacy of Dis",
@@ -7909,6 +7924,7 @@
           "wis": 1,
           "cha": 2
         },
+        "overwriteAbility": true,
         "traits": [
           {
             "name": "Legacy of Phlegethos",
@@ -7927,6 +7943,7 @@
           "dex": 1,
           "cha": 2
         },
+        "overwriteAbility": true,
         "traits": [
           {
             "name": "Legacy of Malbolge",
@@ -7945,6 +7962,7 @@
           "con": 1,
           "cha": 2
         },
+        "overwriteAbility": true,
         "traits": [
           {
             "name": "Legacy of Stygia",
@@ -7997,8 +8015,10 @@
               "dex",
               "cha"
             ]
-          }
+          },
+          "int": 1
         },
+        "overwriteAbility": true,
         "traits": [
           {
             "name": "Appearance",
@@ -8025,8 +8045,10 @@
               "dex",
               "cha"
             ]
-          }
+          },
+          "int": 1
         },
+        "overwriteAbility": true,
         "traits": [
           {
             "name": "Appearance",
@@ -8053,8 +8075,10 @@
               "dex",
               "cha"
             ]
-          }
+          },
+          "int": 1
         },
+        "overwriteAbility": true,
         "traits": [
           {
             "name": "Appearance",
@@ -8077,8 +8101,10 @@
               "dex",
               "cha"
             ]
-          }
+          },
+          "int": 1
         },
+        "overwriteAbility": true,
         "traits": [
           {
             "name": "Appearance",
@@ -8101,6 +8127,7 @@
           "str": 1,
           "cha": 2
         },
+        "overwriteAbility": true,
         "traits": [
           {
             "name": "Legacy of Avernus",
@@ -8552,7 +8579,8 @@
           "wis",
           "cha"
         ]
-      }
+      },
+      "con": 2
     },
     "traits": [
       {

@@ -395,4 +395,36 @@ describe('undoLevelUp', () => {
     const c = makeFighter();
     expect(undoLevelUp(c)).toBe(c);
   });
+
+describe('either/or class options', () => {
+  const CLERIC = {
+    name: 'Cleric', edition: '2024', hitDie: 8,
+    features: [
+      { name: 'Blessed Strikes', level: 7, description: 'Gain one of the following options.' },
+      { name: 'Divine Strike', level: 7, description: 'Extra 1d8 damage.' },
+      { name: 'Potent Spellcasting', level: 7, description: 'Add WIS to cantrip damage.' },
+      { name: 'Metamagic Options', level: 7, description: 'A list.' },
+    ],
+  };
+  const cleric = () => ({
+    id: 'c', name: 'C', ruleset: '2024', className: 'Cleric', level: 6, classes: [{ className: 'Cleric', level: 6, subclass: 'Life Domain' }],
+    levelUpChecklist: {},
+    sheet: { identity: { subclass: 'Life Domain' }, abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 16, cha: 10 }, feats: [], notes: [], skills: {},
+      vitals: { hpMax: 40, hpCurrent: 40, hitDice: { current: 6, max: 6, die: 'd8', pools: { d8: { current: 6, max: 6, classNames: ['Cleric'] } } } },
+      trackedResources: [] },
+  });
+
+  it('adds only the picked option', () => {
+    const { next, summary } = planLevelUp({ character: cleric(), classRecord: CLERIC, className: 'Cleric', hpGain: 5, optionPicks: { 'Blessed Strikes': 'Divine Strike' } });
+    expect(next.sheet.trackedResources.map((r) => r.name)).toEqual(['Blessed Strikes: Divine Strike']);
+    expect(summary.optionChoices.map((g) => [g.parent, g.picked])).toEqual([['Blessed Strikes', 'Divine Strike']]);
+  });
+
+  it('keeps a single entry and a reminder when nothing is picked', () => {
+    const { next, summary } = planLevelUp({ character: cleric(), classRecord: CLERIC, className: 'Cleric', hpGain: 5 });
+    expect(next.sheet.trackedResources.map((r) => r.name)).toEqual(['Blessed Strikes']);
+    expect(summary.optionChoices[0].picked).toBe(null);
+    expect(summary.optionChoices[0].options.map((o) => o.name)).toEqual(['Divine Strike', 'Potent Spellcasting']);
+  });
+});
 });

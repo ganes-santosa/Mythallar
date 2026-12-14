@@ -39,13 +39,17 @@ import {
   calculatePointBuyCost,
   generateRollPool,
   calculateFinalAbilities,
+  getRacialChoiceConfig,
 } from '../../utils/abilityScoreGenerator';
+import { resolveFeatureOptions } from '../../utils/featureOptions';
+import { getSubclassLevel, getSubclassLabel } from '../../utils/levelUpRules';
 import { buildLevel1Character } from '../../utils/characterGenerator';
 import { loadItemsCatalogue } from '../../utils/itemsCatalogue';
 import { formatModifier } from '../../utils/dndCalculations';
 import SmoothSize from '../Common/SmoothSize';
 import FeatCombobox from '../Common/FeatCombobox';
 import SkillPickChips from '../Common/SkillPickChips';
+import FeatureOptionPicker from '../Common/FeatureOptionPicker';
 import SlotNumber from '../Common/SlotNumber';
 import {
   getWealthDice2014,
@@ -111,6 +115,8 @@ export default function CharacterBuilderModal({
 
   // Class skill picks & feature preview
   const [chosenSkills, setChosenSkills] = useState([]);
+  const [classOptionPicks, setClassOptionPicks] = useState({}); // { 'Divine Order': 'Protector' }
+  const [chosenSubclass, setChosenSubclass] = useState(''); // only for classes that pick at level 1
   const [showClassFeatures, setShowClassFeatures] = useState(false);
 
   // Language selections (standard Origin picks for 2024, additional/bonus picks for 2014 & 2024 classes)
@@ -318,6 +324,17 @@ export default function CharacterBuilderModal({
       setSelectedSubraceId('');
     }
   }, [selectedSpecies, selectedSubraceId]);
+
+  // Class option and level 1 subclass picks belong to one class
+  useEffect(() => {
+    setClassOptionPicks({});
+    setChosenSubclass('');
+  }, [selectedClassId]);
+
+  // 2014 racial ability picks belong to one race and subrace
+  useEffect(() => {
+    setRacialChoice({});
+  }, [selectedSpeciesId, selectedSubraceId]);
 
   // Reset 2024 Background ASI choices to 0/unfilled when background or ruleset changes
   const prevBgIdRef = useRef(selectedBackgroundId);
@@ -716,7 +733,12 @@ export default function CharacterBuilderModal({
       name: characterName,
       ruleset,
       selectedClass,
-      selectedSubclass: null,
+      selectedSubclass:
+        getSubclassLevel(selectedClass?.name, ruleset) === 1 &&
+        (selectedClass?.subclasses || []).some((s) => s.name === chosenSubclass)
+          ? chosenSubclass
+          : null,
+      classOptionPicks,
       selectedSpecies,
       selectedSubrace,
       selectedBackground,
@@ -1139,6 +1161,39 @@ export default function CharacterBuilderModal({
                       </div>
                     )}
 
+                    {/* Either/or class features (Divine Order, Primal Order) */}
+                    {resolveFeatureOptions(displayedClass.level1Features, { className: displayedClass.name, ruleset }).groups.map((group) => (
+                      <div key={group.parent} className="pt-2 border-t border-white/5">
+                        <FeatureOptionPicker
+                          group={group}
+                          picked={classOptionPicks[group.parent] || null}
+                          onPick={(name) => setClassOptionPicks((prev) => ({ ...prev, [group.parent]: name }))}
+                        />
+                      </div>
+                    ))}
+
+                    {/* Subclass, for classes that choose it at level 1 (2014 Cleric, Sorcerer, Warlock) */}
+                    {getSubclassLevel(displayedClass.name, ruleset) === 1 && displayedClass.subclasses?.length > 0 && (
+                      <div className="pt-2 border-t border-white/5 space-y-1.5">
+                        <div className="text-[11px] font-medium text-slate-300">
+                          Choose Your {getSubclassLabel(displayedClass.name)}:
+                        </div>
+                        <select
+                          aria-label={`Select ${getSubclassLabel(displayedClass.name)}`}
+                          value={chosenSubclass}
+                          onChange={(e) => setChosenSubclass(e.target.value)}
+                          className="w-full max-w-xs bg-dnd-card text-slate-100 text-xs rounded-lg px-2.5 py-1.5 shadow-sm focus:outline-none focus:ring-1 focus:ring-dnd-gold/60 cursor-pointer"
+                        >
+                          <option value="">Decide Later</option>
+                          {displayedClass.subclasses.map((s) => (
+                            <option key={`${s.name}-${s.source || ''}`} value={s.name}>
+                              {s.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+
                     {/* Starting Features Accordion */}
                     {displayedClass.level1Features?.length > 0 && (
                       <div className="pt-2 border-t border-white/5 space-y-2">
@@ -1345,9 +1400,30 @@ export default function CharacterBuilderModal({
                         })
                           .filter(([k, v]) => typeof v === 'number' && v > 0)
                           .map(([k, v]) => `+${v} ${k.toUpperCase()}`)
-                          .join(', ') || 'Flexible'}
+                          .join(', ') || (getRacialChoiceConfig(displayedSpecies, selectedSubrace) ? 'Your Choice' : 'None')}
                       </div>
                     )}
+
+                    {/* 2014 free ability picks (Half-Elf, Variant Human) */}
+                    {ruleset === '2014' && (() => {
+                      const cfg = getRacialChoiceConfig(displayedSpecies, selectedSubrace);
+                      if (!cfg) return null;
+                      const picked = Object.keys(racialChoice).filter((k) => cfg.from.includes(k));
+                      return (
+                        <div data-testid="racial-choice-card" className="space-y-1.5">
+                          <div className="text-[11px] font-medium text-slate-300">
+                            Choose {cfg.count} {cfg.count > 1 ? 'Abilities' : 'Ability'} for +{cfg.amount} ({picked.length}/{cfg.count}):
+                          </div>
+                          <SkillPickChips
+                            skills={cfg.from}
+                            picked={picked}
+                            max={cfg.count}
+                            getLabel={(k) => k.toUpperCase()}
+                            onChange={(next) => setRacialChoice(Object.fromEntries(next.map((k) => [k, cfg.amount])))}
+                          />
+                        </div>
+                      );
+                    })()}
 
                     {/* Traits / Starting Features */}
                     <div className="space-y-2 pt-1 border-t border-white/5">

@@ -4,7 +4,7 @@
  * 2024 Rules (PHB 2024, Step 2: Determine Origin):
  * - Every character automatically knows Common plus 2 chosen Standard Languages.
  * - Species and Backgrounds do not grant languages.
- * - Class features: Druid -> Druidic, Rogue -> Thieves' Cant, Ranger (Deft Explorer) -> +2 any (Standard or Rare).
+ * - Class features: Druid -> Druidic, Rogue -> Thieves' Cant +1 any. Ranger's Deft Explorer (+2) comes at level 2.
  *
  * 2014 Rules (PHB 2014, Ch. 2-4):
  * - Race/Subrace grants Common + racial languages (+1 choice for Human, Half-Elf, High Elf, etc.).
@@ -227,14 +227,15 @@ export function getLanguageGrants({
     addAutomatic('Druidic', 'Druid');
   } else if (className === 'rogue') {
     addAutomatic("Thieves' Cant", 'Rogue');
-  } else if (className === 'ranger') {
     if (ruleset === '2024') {
-      anyPickCount += 2;
-      pickSources.push({ label: 'Ranger (Deft Explorer)', count: 2, pool: 'any' });
-    } else {
+      // 2024 Thieves' Cant: "you know Thieves' Cant and one other language of your choice"
       anyPickCount += 1;
-      pickSources.push({ label: 'Ranger (Favored Enemy)', count: 1, pool: 'any' });
+      pickSources.push({ label: "Rogue (Thieves' Cant)", count: 1, pool: 'any' });
     }
+  } else if (className === 'ranger' && ruleset !== '2024') {
+    // 2024 Rangers get their two languages from Deft Explorer at level 2, not at creation
+    anyPickCount += 1;
+    pickSources.push({ label: 'Ranger (Favored Enemy)', count: 1, pool: 'any' });
   }
 
   return {

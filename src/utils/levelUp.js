@@ -12,6 +12,8 @@ import { getLevelUpChecklist, getSubclassLevel } from './levelUpRules';
 import { calculateMulticlassSpellSlots, getCharacterClasses } from './spellSlots';
 import { normalizeHitDice } from './storage';
 import { applySkillPicks, getEligibleSkills, getSkillChoiceRule } from './skillChoices';
+import { isOptionListFeature, resolveFeatureOptions } from './featureOptions';
+import { mergeProficiencyEntries } from './weaponProficiency';
 
 const ABILITIES = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 
@@ -58,6 +60,7 @@ export function isPlaceholderFeature(name) {
   if (n === 'ability score improvement' || n === 'epic boon' || n === 'spellcasting' || n === 'pact magic') return true;
   if (n === 'subclass feature' || / subclass$/.test(n)) return true;
   if (n.startsWith('optional rule:') || /\(cost:/.test(n)) return true;
+  if (isOptionListFeature(n)) return true;
   const withoutFeature = n.replace(/ feature$/, '');
   return SUBCLASS_CHOICE_NAMES.includes(withoutFeature);
 }
@@ -104,6 +107,7 @@ function takeUndoSnapshot(character, label) {
       identity: sheet.identity,
       notes: sheet.notes,
       skills: sheet.skills,
+      ...(sheet.proficiencies ? { proficiencies: sheet.proficiencies } : {}),
     },
   };
 }
@@ -121,7 +125,7 @@ function takeUndoSnapshot(character, label) {
  * @param {object} [input.skillPicks] skill keys picked per skill-choice feature: { Expertise: ['stealth', ...] }
  * @returns {{ next: object, summary: object }}
  */
-export function planLevelUp({ character, classRecord = null, className, subclass = '', hpGain, feat = null, skillPicks = {} }) {
+export function planLevelUp({ character, classRecord = null, className, subclass = '', hpGain, feat = null, skillPicks = {}, optionPicks = {} }) {
   const ruleset = character?.ruleset || '2024';
   const sheet = character?.sheet || {};
   const classes = getCharacterClasses(character);
@@ -213,9 +217,13 @@ export function planLevelUp({ character, classRecord = null, className, subclass
 
   // 2. New class and subclass features
   const gained = [];
-  for (const f of classRecord?.features || []) {
-    if (Number(f.level) === newClassLevel && !isPlaceholderFeature(f.name)) gained.push(f);
-  }
+  // Either/or features (Divine Order, Blessed Strikes): only the picked option is added
+  const classGained = resolveFeatureOptions(
+    (classRecord?.features || []).filter((f) => Number(f.level) === newClassLevel && !isPlaceholderFeature(f.name)),
+    { className, ruleset, picks: optionPicks }
+  );
+  gained.push(...classGained.features);
+  const optionGrants = classGained.grants;
   const subclassRecord = finalSubclass
     ? (classRecord?.subclasses || []).find((s) => s.name === finalSubclass || s.shortName === finalSubclass)
     : null;
@@ -344,6 +352,15 @@ export function planLevelUp({ character, classRecord = null, className, subclass
       },
       trackedResources: featResource ? [...resources, featResource] : resources,
       ...(appliedPicks.length > 0 ? { skills: applySkillPicks(sheet.skills || {}, appliedPicks) } : {}),
+      ...(optionGrants.armor.length > 0 || optionGrants.weapons.length > 0
+        ? {
+            proficiencies: {
+              ...(sheet.proficiencies || {}),
+              armor: mergeProficiencyEntries(sheet.proficiencies?.armor || [], optionGrants.armor),
+              weapons: mergeProficiencyEntries(sheet.proficiencies?.weapons || [], optionGrants.weapons),
+            },
+          }
+        : {}),
       feats: nextFeats,
     },
   };
@@ -359,6 +376,7 @@ export function planLevelUp({ character, classRecord = null, className, subclass
     newFeatures,
     upgradedFeatures,
     skillChoices,
+    optionChoices: classGained.groups,
     resourceChanges,
     choices,
     slots: { before: slotSummary(character), after: slotSummary(next) },

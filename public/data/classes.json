@@ -22,6 +22,11 @@
       "simple",
       "firearms"
     ],
+    "toolProficiencies": [
+      "thieves' tools",
+      "tinker's tools",
+      "one type of artisan's tools of your choice"
+    ],
     "skillChoices": {
       "count": 2,
       "from": [
@@ -531,6 +536,11 @@
     "weaponProficiencies": [
       "simple",
       "firearms"
+    ],
+    "toolProficiencies": [
+      "thieves' tools",
+      "tinker's tools",
+      "one type of artisan's tools of your choice"
     ],
     "skillChoices": {
       "count": 2,
@@ -1042,6 +1052,7 @@
       "simple",
       "martial"
     ],
+    "toolProficiencies": [],
     "skillChoices": {
       "count": 2,
       "from": [
@@ -1974,6 +1985,7 @@
       "simple",
       "martial"
     ],
+    "toolProficiencies": [],
     "skillChoices": {
       "count": 2,
       "from": [
@@ -2704,6 +2716,9 @@
     ],
     "weaponProficiencies": [
       "simple"
+    ],
+    "toolProficiencies": [
+      "Choose three Musical Instrument"
     ],
     "skillChoices": {
       "count": 3,
@@ -3445,6 +3460,9 @@
       "rapier",
       "shortsword"
     ],
+    "toolProficiencies": [
+      "three musical instrument of your choice"
+    ],
     "skillChoices": {
       "count": 3,
       "from": "all"
@@ -4034,6 +4052,7 @@
     "weaponProficiencies": [
       "simple"
     ],
+    "toolProficiencies": [],
     "skillChoices": {
       "count": 2,
       "from": [
@@ -5328,6 +5347,7 @@
     "weaponProficiencies": [
       "simple"
     ],
+    "toolProficiencies": [],
     "skillChoices": {
       "count": 2,
       "from": [
@@ -6403,6 +6423,9 @@
     "weaponProficiencies": [
       "simple"
     ],
+    "toolProficiencies": [
+      "Herbalism Kit"
+    ],
     "skillChoices": {
       "count": 2,
       "from": [
@@ -7199,6 +7222,9 @@
       "sling",
       "spear"
     ],
+    "toolProficiencies": [
+      "Herbalism kit"
+    ],
     "skillChoices": {
       "count": 2,
       "from": [
@@ -7722,6 +7748,7 @@
       "simple",
       "martial"
     ],
+    "toolProficiencies": [],
     "skillChoices": {
       "count": 2,
       "from": [
@@ -8778,6 +8805,7 @@
       "simple",
       "martial"
     ],
+    "toolProficiencies": [],
     "skillChoices": {
       "count": 2,
       "from": [
@@ -9502,6 +9530,9 @@
     "weaponProficiencies": [
       "simple",
       "martial weapons that have the light property"
+    ],
+    "toolProficiencies": [
+      "Choose one type of Artisan's Tools or Musical Instrument"
     ],
     "skillChoices": {
       "count": 2,
@@ -10441,6 +10472,9 @@
       "simple",
       "shortsword"
     ],
+    "toolProficiencies": [
+      "any one type of artisan's tools or any one musical instrument of your choice"
+    ],
     "skillChoices": {
       "count": 2,
       "from": [
@@ -11174,6 +11208,7 @@
       "simple",
       "martial"
     ],
+    "toolProficiencies": [],
     "skillChoices": {
       "count": 2,
       "from": [
@@ -12121,6 +12156,7 @@
       "simple",
       "martial"
     ],
+    "toolProficiencies": [],
     "skillChoices": {
       "count": 2,
       "from": [
@@ -12796,6 +12832,7 @@
       "simple",
       "martial"
     ],
+    "toolProficiencies": [],
     "skillChoices": {
       "count": 3,
       "from": [
@@ -13632,6 +13669,7 @@
       "simple",
       "martial"
     ],
+    "toolProficiencies": [],
     "skillChoices": {
       "count": 3,
       "from": [
@@ -14267,6 +14305,9 @@
     "weaponProficiencies": [
       "simple",
       "martial weapons that have the finesse or light property"
+    ],
+    "toolProficiencies": [
+      "Thieves' Tools"
     ],
     "skillChoices": {
       "count": 4,
@@ -15153,6 +15194,9 @@
       "rapier",
       "shortsword"
     ],
+    "toolProficiencies": [
+      "thieves' tools"
+    ],
     "skillChoices": {
       "count": 4,
       "from": [
@@ -15790,6 +15834,7 @@
     "weaponProficiencies": [
       "simple"
     ],
+    "toolProficiencies": [],
     "skillChoices": {
       "count": 2,
       "from": [
@@ -16607,6 +16652,7 @@
       "quarterstaff",
       "light crossbow"
     ],
+    "toolProficiencies": [],
     "skillChoices": {
       "count": 2,
       "from": [
@@ -17239,6 +17285,7 @@
     "weaponProficiencies": [
       "simple"
     ],
+    "toolProficiencies": [],
     "skillChoices": {
       "count": 2,
       "from": [
@@ -18081,6 +18128,7 @@
     "weaponProficiencies": [
       "simple"
     ],
+    "toolProficiencies": [],
     "skillChoices": {
       "count": 2,
       "from": [
@@ -18729,6 +18777,7 @@
     "weaponProficiencies": [
       "simple"
     ],
+    "toolProficiencies": [],
     "skillChoices": {
       "count": 2,
       "from": [
@@ -19667,6 +19716,7 @@
       "quarterstaff",
       "light crossbow"
     ],
+    "toolProficiencies": [],
     "skillChoices": {
       "count": 2,
       "from": [
