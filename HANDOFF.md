@@ -1,20 +1,25 @@
 # HANDOFF
 
-## Release v3.2.9 (unreleased changes on master)
+## Release v3.3.0 (in progress on branch `feat/weapons-table`, not merged to master)
 
-## Current state (master)
-- **Header Subclass & Edit Mode Cleanup**: Removed unsafe inline class/level/`+ Add Class`/remove controls from `CharacterSheetHeader` and `CharacterHeader` (progression lives exclusively in `LevelUpModal`). Moved `Background` to Row 3 (removing duplicate `Subclass / Tradition` and Lore `Background`). Added hybrid vanilla + `Custom / Homebrew...` subclass picker per class chip linked to `classes.json` (deduped across `XPHB`/`PHB`) and `autoAddSubclassNote`.
-- **Character Builder**: Added 2014 & 2024 language selection (`src/utils/languageRules.js`) and Background detail viewer (Origin Feat + Ability Score Boost inner cards).
-- **Casting Time Filter & UI Polish**: Added Casting Time filter (`Action`, `Bonus`, `Reaction`, `Other`) to Catalog and Spellbook filters; refined mobile/tablet padding, toast anchoring, and flat/borderless UI uniformity.
-- **Features, Masteries & Builder Routing** (merged `feat/features-masteries-builder-routing`): Tracked Resources unified into `Features:` with `Track Uses` toggle and Passive cards; `Weapon Masteries:` subsection in Character Features (`src/utils/weaponMasteries.js`); `vitals.speedNotes` info/edit on speed chips; Level-1 builder routes speeds, traits, class features and 2014 background features to their proper homes instead of Feature Notes.
-- **Verification**: Full suite green (70 test files, 680 tests passed). Production build clean.
+## Current state
+- **Branch**: `feat/weapons-table` (pushed to origin). Master still holds the v3.2.9 work. Continue with `git fetch; git checkout feat/weapons-table`.
+- **Weapons table**: right-pane `Weapons` accordion (Attack, Range, Hit/DC, Damage, Notes) driven by inventory items with a `weapon` block; equip/unequip, Hide Unequipped, unarmed strike row, FLIP reorder animation.
+- **Weapon Mastery**: lives only in the Weapons panel header pill (`Mastery: x / y`), which toggles mastery mode; editable max with Auto reset; "Also Mastered" chips for kinds with no weapon. Shown for every character (2014 as a house rule, auto max 0). Auto max = class table + 2024 Weapon Master feat (`getAutoMasteryMaxForSheet` in `src/utils/weaponAttacks.js`).
+- **Items**: Weapon checkbox in the item form, Base Weapon autocomplete (typed full names auto-pick on blur), collapsible Adjustments, property pills.
+- **Proficiency**: `src/utils/weaponProficiency.js` resolves proficiency (classes, species, feats, Firearms); Proficiencies card has autocomplete and feat-granted chips.
+- **Dropdowns**: all use `src/components/Common/FloatingLayer.jsx` (portal, flips up, follows content/anchor, height capped to viewport).
+- **Animations**: `useFlipList`, `Expandable`, `SmoothSize` on the item viewer; fade keyframes in `index.css`.
+- **Verification**: 80 files, 848 tests green; build clean. Animations and dropdown placement not yet checked by hand in a browser.
 
 ## Next up
-- **Weapons table (design in progress)**: right-pane `Weapons` accordion above Spell Slots, D&D Beyond-style columns (Attack, Range, Hit/DC, Damage, Notes), driven by inventory items with a `weapon` block parsed from 5etools `items-base.json` (`dmg1`, `dmg2`, `dmgType`, `range`, `property`, `mastery`). Lists all weapons with equip/unequip in both panes and a hide-unequipped toggle. Weapon Mastery moves out of Character Features into this panel (mastered weapon kinds + `Mastery: x/y` counter); migrate existing `weaponMasteries`. Open: inventory category model for weapons.
+- Hand-test the branch in a browser (animations, dropdowns near screen edges, mastery pill).
+- When happy: release 3.3.0 (`npm.cmd version 3.3.0 --no-git-tag-version`, `src/version.js`, this file), merge `feat/weapons-table` into master, tag, push.
+- Optional: float spellbook hint popovers; left-align numeric weapon field values; align ResourcesCard viewer cards; mastery picks in the Character Builder.
 - Character recovery / soft-delete / level-up undo system.
 - Deeper subclass feature integration into character sheet traits/features.
-- Optional catalogue offline sync or progressive download for lower bundle footprint.
 
 ## Open questions
+- Should 2014 mastery become a per-character setting instead of always on?
 - Homebrew spells have no `isLegacy`, so "2014 Legacy" filter hides them and "2024 Modern" shows them.
 - Catalog filter Reset does not clear `source` or `hideUA`; left as is per past decision.
