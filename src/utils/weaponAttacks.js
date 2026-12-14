@@ -185,15 +185,34 @@ export function getAutoMasteryMax(classes, ruleset) {
 export function getMasteryMax(sheet = {}, classes = [], ruleset = sheet.ruleset) {
   const override = sheet.weaponMastery?.maxOverride;
   if (typeof override === 'number' && override >= 0) return override;
-  return getAutoMasteryMax(classes, ruleset);
+  return getAutoMasteryMaxForSheet(sheet, classes, ruleset);
+}
+
+// The 2024 Weapon Master feat grants one mastery; the 2014 (PHB) feat grants proficiencies only.
+const isWeaponMasterFeat2024 = (feat, ruleset) => {
+  if (!/^weapon master$/i.test(String(feat?.name || '').trim())) return false;
+  if (feat.source) return feat.source === 'XPHB';
+  return ruleset !== '2014';
+};
+
+/**
+ * Automatic mastery count: class features plus the 2024 Weapon Master feat.
+ */
+export function getAutoMasteryMaxForSheet(sheet = {}, classes = [], ruleset = sheet.ruleset) {
+  if (ruleset === '2014') return 0;
+  const feats = Array.isArray(sheet.feats) ? sheet.feats : [];
+  const featBonus = feats.filter((feat) => isWeaponMasterFeat2024(feat, ruleset)).length;
+  return getAutoMasteryMax(classes, ruleset) + featBonus;
 }
 
 /**
- * Whether mastery UI applies: the character can master kinds, or already has some.
+ * Whether mastery UI applies: every 2024 character (feats can grant it, and the max
+ * can be set by hand), and 2014 characters only if they already have mastered kinds.
  */
 export function canMasterWeapons(sheet = {}, classes = [], ruleset = sheet.ruleset) {
   const kinds = sheet.weaponMastery?.kinds;
-  return getMasteryMax(sheet, classes, ruleset) > 0 || (Array.isArray(kinds) && kinds.length > 0);
+  if (Array.isArray(kinds) && kinds.length > 0) return true;
+  return ruleset !== '2014';
 }
 
 /**

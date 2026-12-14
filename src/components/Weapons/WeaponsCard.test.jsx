@@ -307,7 +307,7 @@ describe('WeaponsCard', () => {
     expect(screen.queryByTestId('mastery-badge-itm_rapier')).not.toBeInTheDocument();
   });
 
-  it('shows the mastery counter for Fighters and hides it for Wizards', () => {
+  it('shows the mastery counter for every 2024 class, at 0 for classes without the feature', () => {
     const { unmount } = renderCard();
     const counter = screen.getByRole('button', { name: 'Manage Weapon Mastery' });
     expect(counter).toHaveTextContent('Mastery:');
@@ -315,8 +315,7 @@ describe('WeaponsCard', () => {
     unmount();
 
     renderCard({ className: 'Wizard' });
-    expect(screen.queryByRole('button', { name: 'Manage Weapon Mastery' })).not.toBeInTheDocument();
-    expect(screen.queryByTestId('mastery-badge-itm_rapier')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Manage Weapon Mastery' })).toHaveTextContent('0 / 0');
   });
 
   it('toggles mastered kinds in mastery mode and flags going over the max', () => {
@@ -440,8 +439,9 @@ describe('WeaponsCard', () => {
     expect(screen.getByRole('checkbox', { name: 'Weapon' })).toBeChecked();
   });
 
-  it('hides the Mastery field in the form for characters without mastery', () => {
-    renderCard({ className: 'Wizard', items: [] });
+  it('hides the Mastery field in the form for 2014 characters', () => {
+    const character = makeCharacter({ items: [] });
+    render(<Harness initial={{ ...character, ruleset: '2014' }} />);
     fireEvent.click(screen.getByRole('button', { name: 'Add Weapon' }));
     expect(screen.getByLabelText('Damage')).toBeInTheDocument();
     expect(screen.queryByLabelText('Mastery')).not.toBeInTheDocument();

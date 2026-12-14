@@ -17,7 +17,7 @@ import {
   computeWeaponAttack,
   computeUnarmedStrike,
   getCharacterRuleset,
-  getAutoMasteryMax,
+  getAutoMasteryMaxForSheet,
   getDamageTypeLabel,
   getMasteryLabel,
   getMasteryMax,
@@ -390,7 +390,7 @@ export default function WeaponsCard({ character, onUpdateCharacter }) {
 
   const setMaxOverride = (value) => {
     // Typing the class-feature count back in returns to Auto rather than pinning it.
-    const next = typeof value === 'number' && value === getAutoMasteryMax(classes, ruleset) ? null : value;
+    const next = typeof value === 'number' && value === getAutoMasteryMaxForSheet(sheet, classes, ruleset) ? null : value;
     updateSheet({ weaponMastery: { kinds: masteryKinds, maxOverride: next } });
   };
 

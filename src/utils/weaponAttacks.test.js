@@ -7,6 +7,7 @@ import {
   computeWeaponAttack,
   computeUnarmedStrike,
   getAutoMasteryMax,
+  getAutoMasteryMaxForSheet,
   getMasteryMax,
   canMasterWeapons,
   isKindMastered,
@@ -205,11 +206,23 @@ describe('weapon mastery counts', () => {
     expect(getMasteryMax(makeSheet({ weaponMastery: { kinds: [], maxOverride: 1 } }), classes)).toBe(1);
     expect(getMasteryMax(makeSheet({ weaponMastery: { kinds: [], maxOverride: 0 } }), classes)).toBe(0);
   });
-  it('applies mastery UI when the character has a max or already mastered kinds', () => {
+  it('applies mastery UI to every 2024 character, and to 2014 ones only with mastered kinds', () => {
     const wizard = [{ className: 'Wizard', level: 5 }];
     expect(canMasterWeapons(makeSheet(), [{ className: 'Fighter', level: 1 }])).toBe(true);
-    expect(canMasterWeapons(makeSheet(), wizard)).toBe(false);
-    expect(canMasterWeapons(makeSheet({ weaponMastery: { kinds: ['Dagger'], maxOverride: null } }), wizard)).toBe(true);
+    expect(canMasterWeapons(makeSheet(), wizard)).toBe(true);
+    expect(canMasterWeapons(makeSheet(), wizard, '2014')).toBe(false);
+    expect(canMasterWeapons(makeSheet(), [{ className: 'Fighter', level: 5 }], '2014')).toBe(false);
+    expect(canMasterWeapons(makeSheet({ weaponMastery: { kinds: ['Dagger'], maxOverride: null } }), wizard, '2014')).toBe(true);
+  });
+  it('adds one mastery for the 2024 Weapon Master feat', () => {
+    const wizard = [{ className: 'Wizard', level: 5 }];
+    const feats = [{ name: 'Weapon Master', source: 'XPHB' }];
+    expect(getMasteryMax(makeSheet({ feats }), wizard)).toBe(1);
+    expect(getMasteryMax(makeSheet({ feats }), [{ className: 'Fighter', level: 1 }])).toBe(4);
+    expect(getAutoMasteryMaxForSheet(makeSheet({ feats }), wizard)).toBe(1);
+    // The 2014 feat grants proficiencies, not mastery
+    expect(getMasteryMax(makeSheet({ feats }), wizard, '2014')).toBe(0);
+    expect(getMasteryMax(makeSheet({ feats: [{ name: 'Weapon Master', source: 'PHB' }] }), wizard)).toBe(0);
   });
   it('checks mastered kinds case-insensitively', () => {
     const sheet = makeSheet({ weaponMastery: { kinds: ['Rapier'], maxOverride: null } });
