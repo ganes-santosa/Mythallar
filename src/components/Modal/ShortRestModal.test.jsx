@@ -308,4 +308,13 @@ describe('ShortRestModal', () => {
       })
     );
   });
+
+  it('counts CON increases from feats', () => {
+    const withAsi = {
+      ...mockCharacter,
+      sheet: { ...mockCharacter.sheet, feats: [{ name: 'Ability Score Improvement', statModifiers: { con: 2 } }] },
+    };
+    render(<ShortRestModal isOpen={true} onClose={vi.fn()} character={withAsi} onRollHitDie={vi.fn()} onCompleteShortRest={vi.fn()} />);
+    expect(screen.getByText('+3 CON Mod')).toBeInTheDocument();
+  });
 });

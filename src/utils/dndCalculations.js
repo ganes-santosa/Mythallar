@@ -135,15 +135,16 @@ export function getClassHitDie(className) {
 }
 
 /**
- * Rolls one hit die, adding CON modifier with a 5e floor of 1.
+ * Rolls one hit die, adding CON modifier. `minTotal` is the floor: 1 by default (2024 healing,
+ * HP gained on level up), 0 for 2014 hit die healing.
  */
-export function rollHitDie(dieSides, conScore = 10, rng = Math.random) {
+export function rollHitDie(dieSides, conScore = 10, rng = Math.random, minTotal = 1) {
   const sides = typeof dieSides === 'string'
     ? parseInt(dieSides.replace(/\D/g, ''), 10) || 8
     : Number(dieSides) || 8;
   const roll = Math.floor(rng() * sides) + 1;
   const conMod = getAbilityModifier(conScore);
-  const total = Math.max(1, roll + conMod);
+  const total = Math.max(minTotal, roll + conMod);
   return { roll, conMod, total };
 }
 

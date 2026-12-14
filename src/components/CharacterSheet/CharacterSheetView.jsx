@@ -252,6 +252,7 @@ function CharacterSheetView({
             onUpdateVitals={(vitals) => updateSheet({ vitals })}
             onShortRest={onShortRest}
             onShowToast={onShowToast}
+            ruleset={character?.ruleset}
           />
         </AccordionSection>
 

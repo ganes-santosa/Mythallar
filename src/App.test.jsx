@@ -296,6 +296,14 @@ describe('App End-to-End Integration', () => {
     await waitFor(() => {
       expect(screen.getByText('2 / 2')).toBeInTheDocument();
     });
+
+    // The toast says what changed and can undo the rest
+    expect(screen.getByText(/Long Rest completed: .*Spell Slots/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => {
+      expect(screen.getByText('1 / 2')).toBeInTheDocument();
+    });
+    expect(screen.getByText('Long Rest undone')).toBeInTheDocument();
   });
 
   it('allows dismissing toast notification by swiping horizontally', async () => {

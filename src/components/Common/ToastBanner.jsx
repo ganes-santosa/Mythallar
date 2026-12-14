@@ -95,6 +95,20 @@ export default function ToastBanner({ toast, onDismiss, className = '' }) {
       {toast.type === 'error' && <AlertCircle size={16} data-testid="toast-icon-error" className="text-red-400 shrink-0" />}
       {(toast.type === 'info' || !toast.type) && <Sparkles size={16} data-testid="toast-icon-info" className="text-dnd-gold shrink-0" />}
       <span className="text-slate-100">{toast.message}</span>
+      {toast.action && (
+        <button
+          type="button"
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={() => {
+            // Dismiss first so the action can show its own toast
+            onDismiss?.();
+            toast.action.onClick?.();
+          }}
+          className="ml-1 px-2 py-1 rounded-md bg-dnd-panel text-dnd-gold font-bold cursor-pointer btn-hover"
+        >
+          {toast.action.label}
+        </button>
+      )}
     </div>
   );
 }

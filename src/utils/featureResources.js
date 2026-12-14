@@ -11,7 +11,8 @@
  * - `classLevel`: equal to the class level
  * - `fixed`: a fixed number
  *
- * Features that regain one use on a Short Rest and all on a Long Rest count as LR.
+ * Features that regain one use on a Short Rest and all on a Long Rest count as LR with
+ * `srRegain: 1` (see getShortRestRegain).
  */
 
 const RAGES = [[1, 2], [3, 3], [6, 4], [12, 5], [17, 6]];
@@ -21,7 +22,10 @@ const same = (rule) => ({ 2024: rule, 2014: rule });
 
 const RULES = {
   barbarian: {
-    rage: same({ resetOn: 'LR', max: { column: 'Rages', steps: RAGES } }),
+    rage: {
+      2024: { resetOn: 'LR', srRegain: 1, max: { column: 'Rages', steps: RAGES } },
+      2014: { resetOn: 'LR', max: { column: 'Rages', steps: RAGES } },
+    },
     'persistent rage': { 2024: { resetOn: 'LR', max: { fixed: 1 } } },
   },
   bard: {
@@ -29,20 +33,20 @@ const RULES = {
   },
   cleric: {
     'channel divinity': {
-      2024: { resetOn: 'LR', max: { column: 'Channel Divinity', steps: [[2, 2], [6, 3], [18, 4]] } },
+      2024: { resetOn: 'LR', srRegain: 1, max: { column: 'Channel Divinity', steps: [[2, 2], [6, 3], [18, 4]] } },
       2014: { resetOn: 'SR', max: { steps: [[2, 1], [6, 2], [18, 3]] } },
     },
     'divine intervention': { 2024: { resetOn: 'LR', max: { fixed: 1 } } },
   },
   druid: {
     'wild shape': {
-      2024: { resetOn: 'LR', max: { column: 'Wild Shape', steps: [[2, 2], [6, 3], [17, 4]] } },
+      2024: { resetOn: 'LR', srRegain: 1, max: { column: 'Wild Shape', steps: [[2, 2], [6, 3], [17, 4]] } },
       2014: { resetOn: 'SR', max: { fixed: 2 } },
     },
   },
   fighter: {
     'second wind': {
-      2024: { resetOn: 'LR', max: { column: 'Second Wind', steps: [[1, 2], [4, 3], [10, 4]] } },
+      2024: { resetOn: 'LR', srRegain: 1, max: { column: 'Second Wind', steps: [[1, 2], [4, 3], [10, 4]] } },
       2014: { resetOn: 'SR', max: { fixed: 1 } },
     },
     'action surge': same({ resetOn: 'SR', max: { steps: [[2, 1], [17, 2]] } }),
@@ -56,7 +60,7 @@ const RULES = {
   paladin: {
     'lay on hands': same({ resetOn: 'LR', max: { perLevel: 5 } }),
     'channel divinity': {
-      2024: { resetOn: 'LR', max: { column: 'Channel Divinity', steps: [[3, 2], [11, 3]] } },
+      2024: { resetOn: 'LR', srRegain: 1, max: { column: 'Channel Divinity', steps: [[3, 2], [11, 3]] } },
       2014: { resetOn: 'SR', max: { fixed: 1 } },
     },
     'divine sense': { 2014: { resetOn: 'LR', max: { ability: 'cha', plus: 1 } } },
@@ -139,4 +143,14 @@ export function getFeatureResource(featureName, { className, classLevel = 1, rul
   const max = computeMax(rule.max, { classLevel: level, abilityMods, classTable });
   const resetOn = Array.isArray(rule.resetOn) ? byLevel(rule.resetOn, level) : rule.resetOn;
   return { max, resetOn };
+}
+
+/**
+ * Uses a Long Rest feature gets back on a Short Rest (2024 Rage, Second Wind, Channel Divinity,
+ * Wild Shape: one use), or 0.
+ */
+export function getShortRestRegain(featureName, { className, ruleset = '2024' } = {}) {
+  const classRules = RULES[String(className || '').trim().toLowerCase()];
+  const rule = classRules?.[baseFeatureName(featureName).toLowerCase()]?.[ruleset === '2014' ? 2014 : 2024];
+  return rule?.srRegain || 0;
 }

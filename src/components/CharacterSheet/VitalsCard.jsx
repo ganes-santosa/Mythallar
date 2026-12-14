@@ -35,6 +35,8 @@ import {
   calculateSpellAttack,
 } from '../../utils/dndCalculations';
 import { getSpellcastingAbilities } from '../../utils/spellSlots';
+import { applyDamage, applyHealing } from '../../utils/hitPoints';
+import { describeExhaustion } from '../../utils/rests';
 import { normalizeHitDice } from '../../utils/storage';
 import useTwoClickConfirm from '../../hooks/useTwoClickConfirm';
 
@@ -77,6 +79,7 @@ export default function VitalsCard({
   isEditing = false,
   onUpdateVitals,
   onShortRest,
+  ruleset,
   onShowToast,
 }) {
   const currentVitals = vitals || {
@@ -340,20 +343,8 @@ export default function VitalsCard({
   const handleQuickDamage = () => {
     const parsed = parseInt(quickHpAmount, 10);
     if (isNaN(parsed) || parsed <= 0) return;
-    let nextTemp = hpTemp;
-    let nextCurrent = hpCurrent;
-    if (parsed <= nextTemp) {
-      nextTemp -= parsed;
-    } else {
-      const rem = parsed - nextTemp;
-      nextTemp = 0;
-      nextCurrent = Math.max(0, nextCurrent - rem);
-    }
-    onUpdateVitals?.({
-      ...currentVitals,
-      hpTemp: nextTemp,
-      hpCurrent: nextCurrent,
-    });
+    // Temp HP first; damage at 0 HP is a death save failure; massive damage is instant death
+    onUpdateVitals?.(applyDamage({ ...currentVitals, hpTemp, hpCurrent }, parsed, effectiveMax));
     setQuickHpAmount('');
   };
 
@@ -364,11 +355,8 @@ export default function VitalsCard({
       setQuickHpAmount('');
       return;
     }
-    const nextCurrent = Math.min(effectiveMax, hpCurrent + parsed);
-    onUpdateVitals?.({
-      ...currentVitals,
-      hpCurrent: nextCurrent,
-    });
+    // Healing from 0 HP resets death saves
+    onUpdateVitals?.(applyHealing({ ...currentVitals, hpCurrent }, parsed, effectiveMax));
     setQuickHpAmount('');
   };
 
@@ -455,7 +443,7 @@ export default function VitalsCard({
     if (!pool || pool.current <= 0) return;
     if (hpCurrent >= effectiveMax) return;
 
-    const { roll, conMod, total } = rollHitDie(dieKey, conScore);
+    const { roll, conMod, total } = rollHitDie(dieKey, conScore, Math.random, ruleset === '2024' ? 1 : 0);
     const newHp = Math.min(effectiveMax, hpCurrent + total);
     const restoredHp = newHp - hpCurrent;
     const updatedPools = {
@@ -473,6 +461,7 @@ export default function VitalsCard({
     onUpdateVitals?.({
       ...currentVitals,
       hpCurrent: newHp,
+      ...(hpCurrent === 0 && newHp > 0 ? { deathSaves: { successes: 0, failures: 0 } } : {}),
       hitDice: {
         ...hitDice,
         current: newTotalCurrent,
@@ -1358,6 +1347,11 @@ export default function VitalsCard({
                   </button>
                 </div>
               </span>
+              {exhaustionLevel > 0 && (
+                <span data-testid="exhaustion-effect" className="text-[10px] text-slate-400">
+                  {describeExhaustion(exhaustionLevel, ruleset)}
+                </span>
+              )}
 
               {activeConditions.map((cond) => (
                 <span

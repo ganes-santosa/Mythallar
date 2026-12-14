@@ -26,7 +26,7 @@ export default function ShortRestModal({
 
   const vitals = character?.sheet?.vitals || {};
   const hitDice = normalizeHitDice(vitals, character || {});
-  const effectiveAbilities = getEffectiveAbilities(character?.sheet?.abilities || {});
+  const effectiveAbilities = getEffectiveAbilities(character?.sheet?.abilities || {}, character?.sheet?.feats || []);
   const conScore = effectiveAbilities.con ?? 10;
   const conMod = getAbilityModifier(conScore);
 
@@ -105,7 +105,8 @@ export default function ShortRestModal({
       rollValue = roll;
     }
 
-    const healedAmount = Math.max(1, rollValue + conMod);
+    // A hit die heals at least 1 in 2024 and at least 0 in 2014
+    const healedAmount = Math.max(character?.ruleset === '2024' ? 1 : 0, rollValue + conMod);
     const newHp = Math.min(effectiveMax, stagedHp + healedAmount);
     const restoredHp = newHp - stagedHp;
 

@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, act } from '@testing-library/react';
+import { render, screen, act, fireEvent } from '@testing-library/react';
 import ToastBanner from './ToastBanner';
 
 function dispatchPointer(element, type, { clientX = 0, pointerId = 1 } = {}) {
@@ -106,5 +106,16 @@ describe('ToastBanner', () => {
 
     expect(handleDismiss).not.toHaveBeenCalled();
     expect(banner.style.transform).toBe('translateX(0px)');
+  });
+
+  it('renders an action button that runs and dismisses', () => {
+    const onClick = vi.fn();
+    const onDismiss = vi.fn();
+    render(
+      <ToastBanner toast={{ message: 'Long Rest completed.', type: 'success', action: { label: 'Undo', onClick } }} onDismiss={onDismiss} />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(onClick).toHaveBeenCalled();
+    expect(onDismiss).toHaveBeenCalled();
   });
 });

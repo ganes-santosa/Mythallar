@@ -9,11 +9,9 @@ import {
   saveHomebrewSpells,
   loadAppSettings,
   saveAppSettings,
-  normalizeHitDice,
-  recoverHitDiceOnLongRest,
 } from './utils/storage';
 import { getEffectiveMaxSlots, isWizardCharacter, pickSlotForCast } from './utils/spellSlots';
-import { recoverResourcesOnRest } from './utils/dndCalculations';
+import { applyLongRest, applyShortRest } from './utils/rests';
 import { exportCharacterJSON, validateAndImportCharacterJSON } from './utils/fileExport';
 import { useSpellFilter } from './hooks/useSpellFilter';
 import { getSupabase, signInWithGoogle, signOut } from './utils/supabase';
@@ -459,11 +457,15 @@ export default function App() {
 
   // --- Toast Notification State ---
   const [toast, setToast] = useState(null);
-  const showToast = useCallback((message, type = 'info') => {
-    setToast({ message, type });
+  const toastIdRef = useRef(0);
+  // `action` ({ label, onClick }) adds a button (e.g. Undo) and keeps the toast up longer
+  const showToast = useCallback((message, type = 'info', action = null) => {
+    toastIdRef.current += 1;
+    const id = toastIdRef.current;
+    setToast({ id, message, type, ...(action ? { action } : {}) });
     setTimeout(() => {
-      setToast((curr) => (curr?.message === message ? null : curr));
-    }, 3200);
+      setToast((curr) => (curr?.id === id ? null : curr));
+    }, action ? 8000 : 3200);
   }, []);
 
   // --- Local Only -> Cloud ---
@@ -1348,45 +1350,30 @@ export default function App() {
     200
   );
 
+  // Rests tell the player what changed and can be undone from the toast
+  const finishRest = useCallback(
+    (label, before, { next, changes }) => {
+      updateActiveCharacter(next);
+      const undo = () => {
+        if (activeCharacterRef.current?.id !== before.id) return;
+        slotBaselinesRef.current = {};
+        updateActiveCharacter(before);
+        showToast(`${label} undone`, 'info');
+      };
+      showToast(
+        changes.length > 0 ? `${label} completed: ${changes.join(', ')}` : `${label} completed: nothing to restore`,
+        'success',
+        { label: 'Undo', onClick: undo }
+      );
+    },
+    [updateActiveCharacter, showToast]
+  );
+
   const handleLongRest = useCallback(() => {
     slotBaselinesRef.current = {};
     if (!activeCharacter) return;
-
-    let updatedSheet = activeCharacter.sheet;
-    if (activeCharacter.sheet) {
-      const nextSheet = { ...activeCharacter.sheet };
-      if (activeCharacter.sheet.vitals) {
-        const vitals = activeCharacter.sheet.vitals;
-        const baseMax = Number.isFinite(vitals.hpMax) ? vitals.hpMax : 10;
-        const hpMaxBuff = Number.isFinite(vitals.hpMaxBuff) ? vitals.hpMaxBuff : 0;
-        const effectiveMax = Math.max(1, baseMax + hpMaxBuff);
-
-        const normHitDice = normalizeHitDice(vitals, activeCharacter);
-        const recoveredHitDice = recoverHitDiceOnLongRest(normHitDice, activeCharacter.level || 1);
-
-        nextSheet.vitals = {
-          ...vitals,
-          hpCurrent: effectiveMax,
-          hpTemp: 0,
-          deathSaves: { successes: 0, failures: 0 },
-          hitDice: recoveredHitDice,
-        };
-      }
-      if (Array.isArray(activeCharacter.sheet.trackedResources)) {
-        nextSheet.trackedResources = recoverResourcesOnRest(activeCharacter.sheet.trackedResources, 'LR');
-      }
-      updatedSheet = nextSheet;
-    }
-
-    updateActiveCharacter({
-      ...activeCharacter,
-      sheet: updatedSheet,
-      slotsUsed: {},
-      pactSlotsUsed: 0,
-      arcaneRecoveryUsed: false,
-    });
-    showToast('Long Rest completed: HP, Hit Dice, and Spell Slots restored!', 'success');
-  }, [activeCharacter, updateActiveCharacter, showToast]);
+    finishRest('Long Rest', activeCharacter, applyLongRest(activeCharacter));
+  }, [activeCharacter, finishRest]);
 
   const handleShortRest = useCallback(() => {
     setIsShortRestOpen(true);
@@ -1404,68 +1391,14 @@ export default function App() {
       slotBaselinesRef.current = {};
       if (!activeCharacter) return;
 
-      const stagedRecovery = payload.stagedRecovery || payload || {};
-      const stagedHp = payload.hpCurrent;
-      const stagedHitDice = payload.hitDice;
-
-      let nextUsed = { ...(activeCharacter.slotsUsed || {}) };
-      let arcaneUsed = activeCharacter.arcaneRecoveryUsed;
-
-      if (Object.keys(stagedRecovery).length > 0) {
-        for (const [lvl, count] of Object.entries(stagedRecovery)) {
-          if (lvl === 'stagedRecovery' || lvl === 'hpCurrent' || lvl === 'hitDice') continue;
-          const numLvl = Number(lvl);
-          const numCount = Number(count) || 0;
-          if (isNaN(numLvl) || numCount <= 0) continue;
-          const currentExpended = nextUsed[numLvl] || 0;
-          const nextExpended = Math.max(0, currentExpended - numCount);
-          if (nextExpended === 0) {
-            delete nextUsed[numLvl];
-          } else {
-            nextUsed[numLvl] = nextExpended;
-          }
-        }
-        arcaneUsed = true;
-      }
-
-      const classes = activeCharacter.classes || [{ className: activeCharacter.className, level: activeCharacter.level }];
-      const hasWarlock = classes.some((c) => c.className === 'Warlock');
-      // Only Pact slots return on a Short Rest; a Warlock multiclass keeps its other slots spent
-      const isPureWarlock = classes.every((c) => c.className === 'Warlock');
-
-      let nextPactUsed = activeCharacter.pactSlotsUsed || 0;
-      if (hasWarlock || isPureWarlock) {
-        nextPactUsed = 0;
-        if (isPureWarlock) {
-          nextUsed = {};
-        }
-      }
-
-      const currentVitals = activeCharacter.sheet?.vitals || {};
-      const nextVitals = {
-        ...currentVitals,
-        ...(stagedHp !== undefined ? { hpCurrent: stagedHp } : {}),
-        ...(stagedHitDice ? { hitDice: stagedHitDice } : {}),
-      };
-
-      updateActiveCharacter({
-        ...activeCharacter,
-        slotsUsed: nextUsed,
-        pactSlotsUsed: nextPactUsed,
-        arcaneRecoveryUsed: arcaneUsed,
-        sheet: {
-          ...activeCharacter.sheet,
-          vitals: nextVitals,
-          ...(Array.isArray(activeCharacter.sheet?.trackedResources)
-            ? { trackedResources: recoverResourcesOnRest(activeCharacter.sheet.trackedResources, 'SR') }
-            : {}),
-        },
-      });
+      // The modal sends { hpCurrent, hitDice, stagedRecovery }; older callers send the recovery map itself
+      const isWrapped = 'stagedRecovery' in payload || 'hpCurrent' in payload || 'hitDice' in payload;
+      const restPayload = isWrapped ? payload : { stagedRecovery: payload };
 
       setIsShortRestOpen(false);
-      showToast('Short Rest completed!', 'success');
+      finishRest('Short Rest', activeCharacter, applyShortRest(activeCharacter, restPayload));
     },
-    [activeCharacter, updateActiveCharacter, showToast]
+    [activeCharacter, finishRest]
   );
 
   const handleArcaneRecovery = useCallback(

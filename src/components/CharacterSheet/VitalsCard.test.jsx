@@ -1233,4 +1233,37 @@ describe('VitalsCard', () => {
       expect(screen.getByTestId('other-spellcasting')).toHaveTextContent('Wizard (INT): +6 / DC 14');
     });
   });
+
+  describe('death saves and exhaustion by the rules', () => {
+    const down = { hpCurrent: 0, hpMax: 20, hpTemp: 0, deathSaves: { successes: 1, failures: 1 } };
+
+    it('adds a death save failure when damaged at 0 HP', () => {
+      const handleUpdate = vi.fn();
+      render(<VitalsCard vitals={down} onUpdateVitals={handleUpdate} />);
+      fireEvent.change(screen.getByPlaceholderText('0'), { target: { value: '4' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Apply Damage' }));
+      expect(handleUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({ hpCurrent: 0, deathSaves: { successes: 1, failures: 2 } })
+      );
+    });
+
+    it('resets death saves when healed from 0 HP', () => {
+      const handleUpdate = vi.fn();
+      render(<VitalsCard vitals={down} onUpdateVitals={handleUpdate} />);
+      fireEvent.change(screen.getByPlaceholderText('0'), { target: { value: '5' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Apply Heal' }));
+      expect(handleUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({ hpCurrent: 5, deathSaves: { successes: 0, failures: 0 } })
+      );
+    });
+
+    it('shows what the exhaustion level does for the edition', () => {
+      const { rerender } = render(<VitalsCard vitals={{ ...mockVitals, exhaustion: 2 }} ruleset="2024" onUpdateVitals={() => {}} />);
+      expect(screen.getByTestId('exhaustion-effect')).toHaveTextContent('−4 to D20 Tests, −10 ft Speed');
+      rerender(<VitalsCard vitals={{ ...mockVitals, exhaustion: 2 }} ruleset="2014" onUpdateVitals={() => {}} />);
+      expect(screen.getByTestId('exhaustion-effect')).toHaveTextContent('Disadvantage on ability checks; Speed halved');
+      rerender(<VitalsCard vitals={{ ...mockVitals, exhaustion: 0 }} ruleset="2014" onUpdateVitals={() => {}} />);
+      expect(screen.queryByTestId('exhaustion-effect')).not.toBeInTheDocument();
+    });
+  });
 });
