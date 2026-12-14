@@ -40,7 +40,7 @@ describe('ItemsCard', () => {
 
   it('renders items with attunement count and compact attunement icon', () => {
     render(<ItemsCard items={mockItems} maxAttunement={3} onUpdateItems={() => {}} />);
-    expect(screen.getByText('1 / 3')).toBeInTheDocument();
+    expect(screen.getByTestId('attune-count').closest('[data-testid="count-pill"]')).toHaveTextContent('Attune: 1 / 3');
     expect(screen.getByText('The Tuvala Sundial')).toBeInTheDocument();
 
     const attunedChip = screen.getByTestId('item-chip-itm_1');
@@ -216,8 +216,10 @@ describe('ItemsCard', () => {
         onUpdateItems={() => {}}
       />
     );
-    const manageBtn = screen.getByRole('button', { name: /manage attunement/i });
-    fireEvent.click(manageBtn);
+    // The max is changed from the max number itself, not by entering attune mode
+    fireEvent.click(screen.getByRole('button', { name: 'Manage Attunement' }));
+    expect(screen.queryByLabelText('Max Attunement')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Change Max Attunement' }));
 
     const input = screen.getByLabelText('Max Attunement');
     expect(input).toHaveValue(3);
@@ -231,10 +233,12 @@ describe('ItemsCard', () => {
     expect(input.value).toBe('5');
     expect(handleUpdateMax).toHaveBeenCalledWith(5);
 
-    // Blurring when empty falls back safely
+    // Blurring when empty keeps the last valid max and closes the input
+    handleUpdateMax.mockClear();
     fireEvent.change(input, { target: { value: '' } });
     fireEvent.blur(input);
-    expect(handleUpdateMax).toHaveBeenCalledWith(3);
+    expect(handleUpdateMax).not.toHaveBeenCalled();
+    expect(screen.queryByLabelText('Max Attunement')).not.toBeInTheDocument();
   });
 
   it('expands item chip on click to show description and edit pencil button', () => {

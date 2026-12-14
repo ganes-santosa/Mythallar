@@ -20,7 +20,7 @@ export default function AuthStatus({
       <button
         type="button"
         onClick={onSignIn}
-        className={`flex items-center px-1.5 py-0.5 rounded-md bg-dnd-card/70 hover:bg-dnd-card text-slate-200 hover:text-dnd-gold transition-all text-xs font-normal border border-white/5 cursor-pointer shrink-0 ${className}`}
+        className={`flex items-center px-1.5 py-0.5 rounded-md bg-dnd-card/70 hover:bg-dnd-card text-slate-200 hover:text-dnd-gold transition-all text-xs font-normal cursor-pointer shrink-0 ${className}`}
         title="Sign in with Google to sync characters across devices"
         aria-label="Sign in with Google"
       >
@@ -47,7 +47,7 @@ export default function AuthStatus({
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
         aria-label={user.email}
-        className="flex items-center px-1.5 py-0.5 rounded-md bg-dnd-card/70 hover:bg-dnd-card transition-all text-xs font-normal text-slate-200 border border-white/5 cursor-pointer min-w-0"
+        className="flex items-center px-1.5 py-0.5 rounded-md bg-dnd-card/70 hover:bg-dnd-card transition-all text-xs font-normal text-slate-200 cursor-pointer min-w-0"
       >
         {syncStatus === 'syncing' ? (
           <RefreshCw size={12} className="text-dnd-gold animate-spin flex-shrink-0" />

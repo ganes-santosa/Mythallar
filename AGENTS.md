@@ -26,6 +26,8 @@ Mythallar: D&D 5e spellbook SPA. React 18, Vite 6, Tailwind 3, Vitest, lucide-re
   - **Keep visible button text and icon identical when armed** (e.g. `Finish Copying` stays `Finish Copying`). Only change color/ring classes and `aria-label`/`title` (`Click again to ...`).
   - Armed delete: `text-red-500 bg-red-950/70 ring-1 ring-red-500/60`, `aria-label` `Click again to delete ...`
   - Armed confirm/create: `text-green-400 bg-green-950/70 ring-1 ring-green-400/70`, `aria-label` `Click again to ...`
+- Toolbar and header buttons (header pills, Short/Long Rest, `p-1` icon buttons) use the shared `btn-hover` class (`src/index.css`): the background lightens on hover, with no ring or outline. No per-button `hover:text-*`. Idle state only; on and armed states keep their own styles. See the visual guidelines.
+- `Label: x / y` counters (Prepared, Known, Attune, Mastery) use `src/components/Common/CountPill.jsx`. The pill is a tracker, not a button. Only the max number is clickable (`Change Max ...`); it turns into an inline input, with Auto beside it while a custom max is set. A pill body that toggles a mode (Attune) uses `onToggle`, kept separate from the max.
 - Hooks can't run inside `.map()`. Extract a child component (see `CharacterDeleteButton`).
 - Hooks go before any early `return`.
 - Scroll containers that hold ringed/glowing items need padding on every side (`p-1`), or the ring gets clipped.

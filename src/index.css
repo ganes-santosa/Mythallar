@@ -2,6 +2,15 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer components {
+  /* Shared hover for toolbar and header buttons: the background lightens one step, no outline.
+     It sits in the components layer, so a button with its own colours (Long Rest's blue)
+     can override the hover background with a plain utility. */
+  .btn-hover {
+    @apply transition-colors hover:bg-dnd-hover;
+  }
+}
+
 @layer base {
   *, ::before, ::after {
     --tw-ring-offset-color: transparent !important;

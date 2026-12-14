@@ -1759,9 +1759,9 @@ export default function App() {
                     }}
                     aria-label="Spell Library"
                     title="Spell Library"
-                    className={`absolute right-0 flex items-center justify-end h-7 px-2 rounded-l-lg border border-r border-white/10 text-xs font-medium transition-all duration-300 cursor-pointer shadow-md ${
+                    className={`absolute right-0 flex items-center justify-end h-7 px-2 rounded-l-lg text-xs font-medium transition-all duration-300 cursor-pointer shadow-md ${
                       leftPaneView === 'spells'
-                        ? 'bg-dnd-gold text-slate-950 font-bold z-10 border-dnd-gold'
+                        ? 'bg-dnd-gold text-slate-950 font-bold z-10'
                         : 'bg-dnd-card/90 text-slate-400 hover:text-slate-200'
                     }`}
                   >
@@ -1784,9 +1784,9 @@ export default function App() {
                     }}
                     aria-label="Character Sheet"
                     title="Character Sheet"
-                    className={`absolute left-0 flex items-center justify-start h-7 px-2 rounded-r-lg border border-l border-white/10 text-xs font-medium transition-all duration-300 cursor-pointer shadow-md ${
+                    className={`absolute left-0 flex items-center justify-start h-7 px-2 rounded-r-lg text-xs font-medium transition-all duration-300 cursor-pointer shadow-md ${
                       leftPaneView === 'sheet'
-                        ? 'bg-dnd-gold text-slate-950 font-bold z-10 border-dnd-gold'
+                        ? 'bg-dnd-gold text-slate-950 font-bold z-10'
                         : 'bg-dnd-card/90 text-slate-400 hover:text-slate-200'
                     }`}
                   >
@@ -1803,7 +1803,7 @@ export default function App() {
               </div>
 
               {/* Mobile 3-Way Switcher: Visible on mobile (< md), hidden on desktop */}
-              <div className="flex md:hidden items-center h-7 w-full bg-dnd-card/90 rounded-lg p-0.5 border border-white/10 shadow-md">
+              <div className="flex md:hidden items-center h-7 w-full bg-dnd-card/90 rounded-lg p-0.5 shadow-md">
                 <button
                   type="button"
                   data-testid="mobile-tab-catalog"

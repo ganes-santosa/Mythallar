@@ -301,7 +301,7 @@ function SpellbookView({
             type="button"
             aria-label={isCompact ? 'Switch to list spellbook view' : 'Switch to compact spellbook view'}
             onClick={() => setIsCompact((prev) => !prev)}
-            className="p-1 rounded-md bg-dnd-card hover:bg-dnd-hover text-slate-400 hover:text-dnd-gold transition-colors"
+            className="p-1 rounded-md bg-dnd-card btn-hover text-slate-400"
             title={isCompact ? 'Switch to list spellbook view' : 'Switch to compact spellbook view'}
           >
             {isCompact ? <Table size={13} /> : <StretchHorizontal size={13} />}
@@ -317,7 +317,7 @@ function SpellbookView({
               className={`relative flex items-center space-x-1 rounded-lg px-2 py-0.5 text-xs font-semibold transition-colors ${
                 finishAllArmed
                   ? 'text-green-400 bg-green-950/70 ring-1 ring-green-400/70'
-                  : 'bg-dnd-card text-slate-200 hover:text-slate-100'
+                  : 'bg-dnd-card btn-hover text-slate-200'
               }`}
               title={finishAllArmed ? 'Click again to confirm all copying spells are complete' : 'Finish copying all spells currently in progress'}
             >
@@ -329,9 +329,7 @@ function SpellbookView({
             type="button"
             aria-label="Toggle Spellbook Filters"
             onClick={() => setShowFilters((prev) => !prev)}
-            className={`relative flex items-center space-x-1 bg-dnd-card rounded-lg px-2 py-0.5 text-xs transition-colors ${
-              isFiltered ? 'text-slate-100' : 'text-slate-400 hover:text-dnd-gold'
-            }`}
+            className="relative flex items-center space-x-1 bg-dnd-card btn-hover rounded-lg px-2 py-0.5 text-xs"
             title="Filter spells in spellbook"
           >
             <Blend size={11} className="text-dnd-gold" />

@@ -11,20 +11,22 @@ import {
   Trash2,
 } from 'lucide-react';
 import useTwoClickConfirm from '../../hooks/useTwoClickConfirm';
-import { normalizeIntegerDraft } from '../../hooks/useNumericDraft';
 import useAutoScrollOnExpand from '../../hooks/useAutoScrollOnExpand';
 import useAccordionMount from '../../hooks/useAccordionMount';
 import useFlipList from '../../hooks/useFlipList';
 import Expandable from '../Common/Expandable';
+import CountPill from '../Common/CountPill';
 import ItemForm from '../Items/ItemForm';
 import ItemDetailViewer from '../Items/ItemDetailViewer';
 import useItemFormState from '../Items/useItemFormState';
 import {
-  WeaponEquipButton,
+  WeaponDetailActions,
+  MasteryReveal,
   WeaponStatsLine,
   WeaponItemIcon,
   shortWeaponStats,
 } from '../Items/WeaponDetailExtras';
+import { isWeaponItemMastered, toggleWeaponItemMastery } from '../../utils/weaponAttacks';
 import { Sword } from 'lucide-react';
 import {
   ITEM_COLORS,
@@ -80,47 +82,25 @@ function ItemChipDeleteButton({ item, onDelete }) {
   );
 }
 
-export function MaxAttunementInput({ value, onChange }) {
-  const [draft, setDraft] = useState(String(value ?? 3));
-
-  useEffect(() => {
-    setDraft(String(value ?? 3));
-  }, [value]);
-
-  const commit = (rawVal) => {
-    const candidate = rawVal !== undefined ? rawVal : draft;
-    const parsed = parseInt(candidate, 10);
-    const valid = Number.isNaN(parsed) ? (value ?? 3) : Math.max(1, Math.min(20, parsed));
-    setDraft(String(valid));
-    onChange?.(valid);
-  };
-
+/**
+ * `Attune: x / y` tracker. The pill body toggles attune mode (click items to attune them);
+ * the max number is changed on its own, like the other count pills.
+ */
+export function AttunePill({ count, max, isAttuneMode, onToggleAttuneMode, onChangeMax }) {
   return (
-    <input
-      type="number"
-      aria-label="Max Attunement"
-      min="1"
-      max="20"
-      value={draft}
-      onFocus={(e) => e.target.select()}
-      onChange={(e) => {
-        const next = normalizeIntegerDraft(e.target.value);
-        setDraft(next);
-        if (next !== '') {
-          const parsed = parseInt(next, 10);
-          if (!Number.isNaN(parsed) && parsed >= 1 && parsed <= 20) {
-            onChange?.(parsed);
-          }
-        }
-      }}
-      onBlur={(e) => commit(e.target.value)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') {
-          commit(e.currentTarget.value);
-          e.currentTarget.blur();
-        }
-      }}
-      className="w-7 text-center rounded bg-dnd-panel text-dnd-gold font-bold text-[11px] focus:outline-none focus:ring-1 focus:ring-white/20 ml-1 py-0 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+    <CountPill
+      icon={Waypoints}
+      label="Attune"
+      count={count}
+      max={max ?? 3}
+      countTestId="attune-count"
+      maxLabel="Max Attunement"
+      maxRange={[1, 20]}
+      onChangeMax={onChangeMax}
+      onToggle={onToggleAttuneMode}
+      toggleLabel="Manage Attunement"
+      toggleTitle={isAttuneMode ? 'Finish attuning items' : 'Click, then click items to attune them'}
+      isActive={isAttuneMode}
     />
   );
 }
@@ -134,7 +114,9 @@ function CategoryDetailViewer({
   onStartEdit,
   onToggleAttune,
   onToggleEquip,
+  onToggleMastery,
   onDelete,
+  weaponMastery,
 }) {
   const isMatch =
     Boolean(viewingItem) &&
@@ -154,6 +136,8 @@ function CategoryDetailViewer({
 
   if (!shouldRender || !itemToDisplay) return null;
 
+  const isMastered = isWeaponItemMastered(itemToDisplay, { weaponMastery });
+
   return (
     <ItemDetailViewer
       viewingItem={itemToDisplay}
@@ -165,8 +149,16 @@ function CategoryDetailViewer({
       onToggleAttune={onToggleAttune}
       onDelete={onDelete}
       extraActions={
-        itemToDisplay.weapon ? <WeaponEquipButton item={itemToDisplay} onToggleEquip={onToggleEquip} /> : null
+        itemToDisplay.weapon ? (
+          <WeaponDetailActions
+            item={itemToDisplay}
+            onToggleEquip={onToggleEquip}
+            isMastered={isMastered}
+            onToggleMastery={onToggleMastery}
+          />
+        ) : null
       }
+      footer={itemToDisplay.weapon ? <MasteryReveal itemId={itemToDisplay.id} weapon={itemToDisplay.weapon} isMastered={isMastered} /> : null}
     >
       {itemToDisplay.weapon ? <WeaponStatsLine weapon={itemToDisplay.weapon} /> : null}
     </ItemDetailViewer>
@@ -408,6 +400,8 @@ export default function ItemsCard({
   onFilterChange,
   hideHeaderActions = false,
   canMasterWeapons = true,
+  weaponMastery = null,
+  onUpdateWeaponMastery,
   onUpdateItems,
 }) {
   const [internalIsAttuneMode, setInternalIsAttuneMode] = useState(false);
@@ -605,48 +599,20 @@ export default function ItemsCard({
       {!hideHeaderActions && (
         <div className="flex items-center justify-end pb-1 border-b border-white/5 text-xs">
           <div className="flex items-center space-x-2">
-            <button
-              type="button"
-              aria-label="Manage Attunement"
-              onClick={() => setIsAttuneMode(!isAttuneMode)}
-              className={`flex items-center space-x-1.5 px-2 py-0.5 rounded-lg text-xs transition-colors shadow-sm cursor-pointer ${
-                isAttuneMode
-                  ? 'bg-dnd-gold text-slate-950 font-semibold shadow-sm'
-                  : 'bg-dnd-card hover:bg-dnd-hover hover:ring-1 hover:ring-dnd-gold/40 text-slate-300'
-              }`}
-              title={isAttuneMode ? 'Finish managing attunement' : 'Click to manage attunement slots'}
-            >
-              <Waypoints size={11} className={isAttuneMode ? 'text-slate-950' : 'text-dnd-gold'} />
-              <span className={`text-[11px] ${isAttuneMode ? 'text-slate-900 font-semibold' : 'text-slate-300'}`}>
-                Attune:
-              </span>
-              <span
-                className={`text-[11px] font-bold ${
-                  isAttuneMode
-                    ? 'text-slate-950'
-                    : attunedCount > maxAttunement
-                    ? 'text-red-400'
-                    : 'text-dnd-gold'
-                }`}
-              >
-                {attunedCount} /{' '}
-                {isAttuneMode ? (
-                  <MaxAttunementInput
-                    value={maxAttunement}
-                    onChange={(val) => onUpdateMaxAttunement?.(val)}
-                  />
-                ) : (
-                  maxAttunement
-                )}
-              </span>
-            </button>
+            <AttunePill
+              count={attunedCount}
+              max={maxAttunement}
+              isAttuneMode={isAttuneMode}
+              onToggleAttuneMode={() => setIsAttuneMode(!isAttuneMode)}
+              onChangeMax={onUpdateMaxAttunement}
+            />
 
             <button
               type="button"
               aria-label="Toggle Items Filters"
               onClick={() => setShowFilters((prev) => !prev)}
-              className={`relative flex items-center space-x-1 bg-dnd-card rounded-lg px-2 py-0.5 text-xs transition-colors ${
-                isFiltered ? 'ring-1 ring-dnd-gold/50 text-slate-100' : 'text-slate-400 hover:text-dnd-gold'
+              className={`relative flex items-center space-x-1 bg-dnd-card btn-hover rounded-lg px-2 py-0.5 text-xs ${
+                isFiltered ? 'ring-1 ring-dnd-gold/50 text-slate-100' : 'text-slate-400'
               }`}
               title="Filter items in inventory"
             >
@@ -662,7 +628,7 @@ export default function ItemsCard({
                 if (editingItemId) handleCancel();
                 setIsAdding(!isAdding);
               }}
-              className="flex items-center space-x-1 px-2 py-0.5 rounded-lg bg-dnd-card hover:bg-dnd-hover text-dnd-gold hover:text-dnd-gold-light text-xs transition-colors"
+              className="flex items-center space-x-1 px-2 py-0.5 rounded-lg bg-dnd-card btn-hover text-dnd-gold text-xs"
             >
               <Plus size={11} />
               <span className="text-[11px]">Add</span>
@@ -868,7 +834,13 @@ export default function ItemsCard({
                 onStartEdit={handleStartEdit}
                 onToggleAttune={toggleAttune}
                 onToggleEquip={toggleEquip}
+                onToggleMastery={
+                  canMasterWeapons && onUpdateWeaponMastery
+                    ? (item) => onUpdateWeaponMastery(toggleWeaponItemMastery(weaponMastery, item))
+                    : null
+                }
                 onDelete={handleDeleteItem}
+                weaponMastery={weaponMastery}
               />
 
               {/* Grid of Items */}

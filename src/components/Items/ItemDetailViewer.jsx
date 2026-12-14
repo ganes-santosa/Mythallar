@@ -5,6 +5,7 @@ import ItemForm, { estimateLinesFromText, getLineBucket } from './ItemForm';
 import { getColorConfig, getCategoryConfig } from './itemConfig';
 import { getWeaponIcon } from './WeaponDetailExtras';
 import SmoothSize from '../Common/SmoothSize';
+import useAnimatedWidth from '../../hooks/useAnimatedWidth';
 
 function ItemViewerDeleteButton({ itemName, onDelete }) {
   const { armed, handleClick } = useTwoClickConfirm(onDelete);
@@ -31,7 +32,7 @@ function ItemViewerDeleteButton({ itemName, onDelete }) {
 
 /**
  * Inline item detail card shared by the inventory and the Weapons panel.
- * `extraActions` render before Edit; `children` render above the notes.
+ * `extraActions` render before Edit; `children` render above the notes; `footer` renders below them.
  */
 export default function ItemDetailViewer({
   viewingItem,
@@ -44,17 +45,19 @@ export default function ItemDetailViewer({
   onDelete,
   extraActions = null,
   children = null,
+  footer = null,
 }) {
   if (!viewingItem) return null;
 
   const showForm = Boolean(isEditing && editFormProps);
-  // Any change that resizes the card: another item, view/edit, notes or weapon stats.
+  // Any change that resizes the card: another item, view/edit, notes, weapon stats or the footer.
   const sizeKey = [
     viewingItem.id,
     showForm ? 'edit' : 'view',
     viewingItem.note || viewingItem.description || '',
     viewingItem.quantity,
     viewingItem.weapon ? JSON.stringify(viewingItem.weapon) : '',
+    footer ? 'footer' : '',
   ];
 
   return (
@@ -75,6 +78,7 @@ export default function ItemDetailViewer({
               onToggleAttune={onToggleAttune}
               onDelete={onDelete}
               extraActions={extraActions}
+              footer={footer}
             >
               {children}
             </ItemViewerCard>
@@ -85,12 +89,14 @@ export default function ItemDetailViewer({
   );
 }
 
-function ItemViewerCard({ viewingItem, onClose, onStartEdit, onToggleAttune, onDelete, extraActions, children }) {
+function ItemViewerCard({ viewingItem, onClose, onStartEdit, onToggleAttune, onDelete, extraActions, children, footer }) {
   const viewerColorCfg = getColorConfig(viewingItem.color || viewingItem.rarity);
   const viewerCatCfg = getCategoryConfig(viewingItem.category);
   // A weapon's own icon takes the place of its category icon, so the card shows one icon.
   const ViewerCategoryIcon = viewingItem.weapon ? getWeaponIcon(viewingItem.weapon) : viewerCatCfg.icon;
   const isViewerAttuned = Boolean(viewingItem.attuned && viewingItem.requiresAttunement);
+  // Attune / Attuned differ in width; tween between them
+  const attuneRef = useAnimatedWidth(isViewerAttuned);
 
   const noteText = viewingItem.note || viewingItem.description || '';
   const lineCount = estimateLinesFromText(noteText);
@@ -127,6 +133,7 @@ function ItemViewerCard({ viewingItem, onClose, onStartEdit, onToggleAttune, onD
             <div className="flex items-center space-x-1.5 shrink-0">
               {viewingItem.requiresAttunement && onToggleAttune && (
                 <button
+                  ref={attuneRef}
                   type="button"
                   aria-label={isViewerAttuned ? `Unattune ${viewingItem.name}` : `Attune ${viewingItem.name}`}
                   onClick={() => onToggleAttune(viewingItem.id)}
@@ -201,6 +208,8 @@ function ItemViewerCard({ viewingItem, onClose, onStartEdit, onToggleAttune, onD
               </p>
             )}
           </div>
+
+          {footer}
         </div>
   );
 }

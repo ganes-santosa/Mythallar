@@ -24,12 +24,13 @@ const hasProperty = (weapon, id) => Array.isArray(weapon?.properties) && weapon.
  */
 export function resolveAttackAbility(weapon, effectiveAbilities = {}) {
   if (weapon?.ability && ABILITY_IDS.includes(weapon.ability)) return weapon.ability;
-  if (weapon?.attackType === 'ranged') return 'dex';
+  // Finesse lets any weapon, ranged ones like the Dart included, use the better of STR or DEX.
   if (hasProperty(weapon, 'finesse')) {
     const str = Number(effectiveAbilities.str) || 10;
     const dex = Number(effectiveAbilities.dex) || 10;
     return dex > str ? 'dex' : 'str';
   }
+  if (weapon?.attackType === 'ranged') return 'dex';
   return 'str';
 }
 
@@ -66,8 +67,49 @@ export function formatWeaponRange(weapon) {
   return { primary: hasProperty(weapon, 'reach') ? '10 ft.' : '5 ft.', secondary: 'Reach' };
 }
 
+// Fighting styles are feats in the 2024 rules. Matches "Dueling" or "Fighting Style: Dueling".
+function hasFightingStyle(sheet, style) {
+  const feats = Array.isArray(sheet.feats) ? sheet.feats : [];
+  const wanted = style.toLowerCase();
+  return feats.some((feat) => {
+    const name = String((typeof feat === 'string' ? feat : feat?.name) || '').trim().toLowerCase();
+    return name === wanted || name.endsWith(`: ${wanted}`);
+  });
+}
+
+const STYLE_BONUS = 2;
+const DUELING_NOTE = 'Dueling (no other weapon in hand)';
+
+const signed = (value, isFirst) => {
+  if (isFirst) return value < 0 ? `-${Math.abs(value)}` : `+${value}`;
+  return value < 0 ? ` - ${Math.abs(value)}` : ` + ${value}`;
+};
+
+const shownParts = (parts) => parts.filter((part) => part.always || part.value !== 0);
+
+/**
+ * "1d8 + 3 STR + 2 Dueling": the dice, then every bonus with its source.
+ * The ability modifier always shows, even at +0, so it's clear it was counted.
+ */
+function describeRoll(base, parts) {
+  return shownParts(parts).reduce((text, part) => `${text}${signed(part.value, false)} ${part.label}`, base);
+}
+
+/**
+ * "+1 DEX + 2 Proficiency + 2 Archery": what goes into an attack roll.
+ */
+function describeBonus(parts) {
+  return shownParts(parts)
+    .map((part, i) => `${signed(part.value, i === 0)} ${part.label}`)
+    .join('');
+}
+
+const sumParts = (parts) => parts.reduce((total, part) => total + part.value, 0);
+
 /**
  * Computes the Weapons table values for an inventory item with a weapon block.
+ * Fighting style feats count: Archery (+2 to hit, ranged weapons), Dueling (+2 damage,
+ * one-handed melee) and Thrown Weapon Fighting (+2 damage when thrown).
  */
 export function computeWeaponAttack(item, sheet = {}, totalLevel = 1) {
   const weapon = item?.weapon;
@@ -83,15 +125,52 @@ export function computeWeaponAttack(item, sheet = {}, totalLevel = 1) {
   const saveAbility = weapon.save?.ability && ABILITY_IDS.includes(weapon.save.ability) ? weapon.save.ability : null;
   const ability = saveAbility || resolveAttackAbility(weapon, abilities);
   const mod = getAbilityModifier(abilities[ability]);
+  const abilityLabel = ability.toUpperCase();
+
+  const isRanged = weapon.attackType === 'ranged';
+  const isThrown = hasProperty(weapon, 'thrown');
+  const archery = !saveAbility && isRanged && hasFightingStyle(sheet, 'archery') ? STYLE_BONUS : 0;
+  const dueling = !isRanged && !hasProperty(weapon, 'two-handed') && hasFightingStyle(sheet, 'dueling') ? STYLE_BONUS : 0;
+  const thrownStyle = isThrown && hasFightingStyle(sheet, 'thrown weapon fighting') ? STYLE_BONUS : 0;
 
   // Save-based attacks (Net, Alchemist's Fire) don't add the ability modifier to damage.
-  const damageBonus = (saveAbility ? 0 : mod) + magicBonus + miscDamage;
+  const sharedDamage = [
+    ...(saveAbility ? [] : [{ label: abilityLabel, value: mod, always: true }]),
+    { label: 'Magic', value: magicBonus },
+    { label: 'Misc', value: miscDamage },
+  ];
+  const duelingPart = { label: DUELING_NOTE, value: dueling };
+  const thrownPart = { label: 'Thrown Weapon Fighting', value: thrownStyle };
+
+  // The row's main attack. A ranged weapon with Thrown (Dart) is always thrown.
+  const mainParts = isRanged ? [...sharedDamage, thrownPart] : [...sharedDamage, duelingPart];
+  // Versatile in two hands loses Dueling; throwing a melee weapon loses Dueling but gains the thrown style.
+  const versatileParts = sharedDamage;
+  const thrownParts = [...sharedDamage, thrownPart];
+
+  const damage = formatDamage(weapon.damage, sumParts(mainParts));
+  const thrown = !isRanged && isThrown && weapon.damage ? formatDamage(weapon.damage, sumParts(thrownParts)) : null;
+  // Only when throwing changes the number
+  const showThrown = Boolean(thrown) && thrown !== damage;
+
+  const toHitParts = [
+    { label: abilityLabel, value: mod, always: true },
+    { label: 'Proficiency', value: proficient ? pb : 0 },
+    { label: 'Magic', value: magicBonus },
+    { label: 'Misc', value: miscToHit },
+    { label: 'Archery', value: archery },
+  ];
 
   return {
-    toHit: saveAbility ? null : mod + (proficient ? pb : 0) + magicBonus + miscToHit,
+    toHit: saveAbility ? null : sumParts(toHitParts),
+    toHitNote: saveAbility ? null : describeBonus(toHitParts),
     saveDc: saveAbility ? 8 + mod + pb : null,
-    damage: formatDamage(weapon.damage, damageBonus),
-    versatileDamage: weapon.versatileDamage ? formatDamage(weapon.versatileDamage, damageBonus) : null,
+    damage,
+    damageNote: weapon.damage ? describeRoll(weapon.damage, mainParts) : null,
+    versatileDamage: weapon.versatileDamage ? formatDamage(weapon.versatileDamage, sumParts(versatileParts)) : null,
+    versatileNote: weapon.versatileDamage ? describeRoll(weapon.versatileDamage, versatileParts) : null,
+    thrownDamage: showThrown ? thrown : null,
+    thrownNote: showThrown ? describeRoll(weapon.damage, thrownParts) : null,
     damageType: weapon.damageType || null,
     range: formatWeaponRange(weapon),
     ability,
@@ -100,20 +179,54 @@ export function computeWeaponAttack(item, sheet = {}, totalLevel = 1) {
   };
 }
 
+// Monk Martial Arts die by Monk level: [minimum level, die].
+const MARTIAL_ARTS_DICE = {
+  2024: [[17, '1d12'], [11, '1d10'], [5, '1d8'], [1, '1d6']],
+  2014: [[17, '1d10'], [11, '1d8'], [5, '1d6'], [1, '1d4']],
+};
+
+const monkLevelOf = (classes = []) =>
+  (Array.isArray(classes) ? classes : [])
+    .filter((c) => String(c?.className || '').trim().toLowerCase() === 'monk')
+    .reduce((total, c) => total + (Number(c.level) || 0), 0);
+
 /**
- * Unarmed Strike (2024): STR + PB to hit, 1 + STR modifier bludgeoning damage.
+ * Unarmed Strike: STR + PB to hit, 1 + STR modifier bludgeoning damage.
+ * Monks (Martial Arts) roll their Martial Arts die instead and use the better of STR or DEX.
  */
-export function computeUnarmedStrike(sheet = {}, totalLevel = 1) {
+export function computeUnarmedStrike(sheet = {}, totalLevel = 1, { classes = [], ruleset = sheet.ruleset } = {}) {
   const abilities = getEffectiveAbilities(sheet.abilities || {}, sheet.feats || []);
-  const mod = getAbilityModifier(abilities.str);
+  const pb = getProficiencyBonus(totalLevel);
+  const monkLevel = monkLevelOf(classes);
+  const strMod = getAbilityModifier(abilities.str);
+  const dexMod = getAbilityModifier(abilities.dex);
+  const ability = monkLevel > 0 && dexMod > strMod ? 'dex' : 'str';
+  const mod = ability === 'dex' ? dexMod : strMod;
+  const abilityParts = [{ label: ability.toUpperCase(), value: mod, always: true }];
+
+  let damage;
+  let damageNote;
+  if (monkLevel > 0) {
+    const table = MARTIAL_ARTS_DICE[ruleset === '2014' ? 2014 : 2024];
+    const die = table.find(([minLevel]) => monkLevel >= minLevel)[1];
+    damage = formatDamage(die, mod);
+    damageNote = describeRoll(`${die} Martial Arts`, abilityParts);
+  } else {
+    damage = String(Math.max(0, 1 + mod));
+    damageNote = describeRoll('1', abilityParts);
+  }
+
   return {
-    toHit: mod + getProficiencyBonus(totalLevel),
+    toHit: mod + pb,
+    toHitNote: describeBonus([...abilityParts, { label: 'Proficiency', value: pb }]),
     saveDc: null,
-    damage: String(Math.max(0, 1 + mod)),
+    damage,
+    damageNote,
     versatileDamage: null,
+    thrownDamage: null,
     damageType: 'bludgeoning',
     range: { primary: '5 ft.', secondary: 'Reach' },
-    ability: 'str',
+    ability,
     proficient: true,
   };
 }
@@ -126,9 +239,10 @@ export const getMasteryLabel = (id) => findStandardMastery(id)?.name || titleCas
 
 /**
  * Weapon stats as tag chips: `{ label, title? }`, e.g. `Martial Melee`, `1d8 Piercing`, `Finesse`, `Mastery: Vex`.
- * The mastery tag's title carries the mastery rules text.
+ * The mastery tag's title carries the mastery rules text. `omitMastery` leaves it out
+ * (a mastered weapon shows its rules in a section instead).
  */
-export function getWeaponTags(weapon) {
+export function getWeaponTags(weapon, { omitMastery = false } = {}) {
   if (!weapon || typeof weapon !== 'object') return [];
   const tags = [{ label: `${titleCase(weapon.category || 'simple')} ${weapon.attackType === 'ranged' ? 'Ranged' : 'Melee'}` }];
 
@@ -150,7 +264,7 @@ export function getWeaponTags(weapon) {
   }
 
   if (weapon.save?.ability) tags.push({ label: `${weapon.save.ability.toUpperCase()} Save` });
-  if (weapon.mastery) {
+  if (weapon.mastery && !omitMastery) {
     const rule = findStandardMastery(weapon.mastery);
     tags.push({
       label: `Mastery: ${getMasteryLabel(weapon.mastery)}`,
@@ -228,4 +342,30 @@ export function isKindMastered(kind, sheet = {}) {
   const wanted = kind.trim().toLowerCase();
   const kinds = Array.isArray(sheet.weaponMastery?.kinds) ? sheet.weaponMastery.kinds : [];
   return kinds.some((k) => typeof k === 'string' && k.trim().toLowerCase() === wanted);
+}
+
+/**
+ * The weapon kind an item counts as for mastery: its kind, else its base item, else its name.
+ */
+export const weaponKindOf = (item) => item?.weapon?.kind || item?.weapon?.baseItem || item?.name;
+
+/**
+ * Whether an inventory weapon's kind is in the character's mastered kinds.
+ */
+export function isWeaponItemMastered(item, sheet = {}) {
+  if (!item?.weapon) return false;
+  return isKindMastered(weaponKindOf(item), sheet);
+}
+
+/**
+ * The next `weaponMastery` after mastering or unmastering an inventory weapon's kind.
+ */
+export function toggleWeaponItemMastery(weaponMastery, item) {
+  const kinds = Array.isArray(weaponMastery?.kinds) ? weaponMastery.kinds : [];
+  const kind = weaponKindOf(item);
+  const wanted = String(kind).trim().toLowerCase();
+  const nextKinds = isKindMastered(kind, { weaponMastery })
+    ? kinds.filter((k) => String(k).trim().toLowerCase() !== wanted)
+    : [...kinds, kind];
+  return { kinds: nextKinds, maxOverride: weaponMastery?.maxOverride ?? null };
 }

@@ -13,7 +13,6 @@ import {
   NotebookPen,
   Blend,
   ChevronDown,
-  Waypoints,
   Snowflake,
 } from 'lucide-react';
 import useAccordionMount from '../../hooks/useAccordionMount';
@@ -24,7 +23,7 @@ import AbilitiesCard from './AbilitiesCard';
 import SkillsCard from './SkillsCard';
 import ProficienciesCard from './ProficienciesCard';
 import ResourcesCard from './ResourcesCard';
-import ItemsCard, { MaxAttunementInput } from './ItemsCard';
+import ItemsCard, { AttunePill } from './ItemsCard';
 import NotesCard from './NotesCard';
 import { getProficiencyBonus, getEffectiveAbilities, getFeatAbilityBonuses } from '../../utils/dndCalculations';
 import { createDefaultSheet } from '../../utils/storage';
@@ -234,7 +233,7 @@ function CharacterSheetView({
                 type="button"
                 aria-label="Edit vitals"
                 onClick={() => setIsEditingVitals(true)}
-                className="p-1 rounded-md bg-dnd-card hover:bg-dnd-hover text-slate-400 hover:text-dnd-gold transition-colors cursor-pointer"
+                className="p-1 rounded-md bg-dnd-card btn-hover text-slate-400 cursor-pointer"
                 title="Edit combat vitals"
               >
                 <Settings2 size={13} />
@@ -283,7 +282,7 @@ function CharacterSheetView({
                       type="button"
                       aria-label="Edit simulacrum vitals"
                       onClick={() => setIsEditingSimulacrumVitals(true)}
-                      className="p-1 rounded-md bg-dnd-card hover:bg-dnd-hover text-slate-400 hover:text-dnd-gold transition-colors cursor-pointer"
+                      className="p-1 rounded-md bg-dnd-card btn-hover text-slate-400 cursor-pointer"
                       title="Edit simulacrum combat vitals"
                     >
                       <Settings2 size={13} />
@@ -332,7 +331,7 @@ function CharacterSheetView({
                 type="button"
                 aria-label="Edit features and resources"
                 onClick={() => setIsEditingResources(true)}
-                className="p-1 rounded-md bg-dnd-card hover:bg-dnd-hover text-slate-400 hover:text-dnd-gold transition-colors cursor-pointer"
+                className="p-1 rounded-md bg-dnd-card btn-hover text-slate-400 cursor-pointer"
                 title="Edit features and resources"
               >
                 <Settings2 size={13} />
@@ -380,7 +379,7 @@ function CharacterSheetView({
                 type="button"
                 aria-label="Edit abilities"
                 onClick={() => setIsEditingAbilities(true)}
-                className="p-1 rounded-md bg-dnd-card hover:bg-dnd-hover text-slate-400 hover:text-dnd-gold transition-colors"
+                className="p-1 rounded-md bg-dnd-card btn-hover text-slate-400"
                 title="Edit ability scores and saving throws"
               >
                 <Settings2 size={13} />
@@ -429,7 +428,7 @@ function CharacterSheetView({
                   type="button"
                   aria-label="Edit skills"
                   onClick={() => setIsEditingSkills(true)}
-                  className="p-1 rounded-md bg-dnd-card hover:bg-dnd-hover text-slate-400 hover:text-dnd-gold transition-colors"
+                  className="p-1 rounded-md bg-dnd-card btn-hover text-slate-400"
                   title="Edit skills and senses"
                 >
                   <Settings2 size={13} />
@@ -460,48 +459,20 @@ function CharacterSheetView({
           defaultOpen={true}
           actions={
             <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                aria-label="Manage Attunement"
-                onClick={() => setIsAttuneMode((prev) => !prev)}
-                className={`flex items-center space-x-1.5 px-2 py-0.5 rounded-lg text-xs transition-colors shadow-sm cursor-pointer ${
-                  isAttuneMode
-                    ? 'bg-dnd-gold text-slate-950 font-semibold shadow-sm'
-                    : 'bg-dnd-card hover:bg-dnd-hover hover:ring-1 hover:ring-dnd-gold/40 text-slate-300'
-                }`}
-                title={isAttuneMode ? 'Finish managing attunement' : 'Click to manage attunement slots'}
-              >
-                <Waypoints size={11} className={isAttuneMode ? 'text-slate-950' : 'text-dnd-gold'} />
-                <span className={`text-[11px] ${isAttuneMode ? 'text-slate-900 font-semibold' : 'text-slate-300'}`}>
-                  Attune:
-                </span>
-                <span
-                  className={`text-[11px] font-bold ${
-                    isAttuneMode
-                      ? 'text-slate-950'
-                      : attunedCount > maxAttunement
-                      ? 'text-red-400'
-                      : 'text-dnd-gold'
-                  }`}
-                >
-                  {attunedCount} /{' '}
-                  {isAttuneMode ? (
-                    <MaxAttunementInput
-                      value={maxAttunement}
-                      onChange={(val) => updateSheet({ maxAttunement: val })}
-                    />
-                  ) : (
-                    maxAttunement
-                  )}
-                </span>
-              </button>
+              <AttunePill
+                count={attunedCount}
+                max={maxAttunement}
+                isAttuneMode={isAttuneMode}
+                onToggleAttuneMode={() => setIsAttuneMode((prev) => !prev)}
+                onChangeMax={(val) => updateSheet({ maxAttunement: val })}
+              />
 
               <button
                 type="button"
                 aria-label="Toggle Items Filters"
                 onClick={() => setShowItemFilters((prev) => !prev)}
-                className={`relative flex items-center space-x-1 bg-dnd-card rounded-lg px-2 py-0.5 text-xs transition-colors ${
-                  isItemFiltered ? 'ring-1 ring-dnd-gold/50 text-slate-100' : 'text-slate-400 hover:text-dnd-gold'
+                className={`relative flex items-center space-x-1 bg-dnd-card btn-hover rounded-lg px-2 py-0.5 text-xs ${
+                  isItemFiltered ? 'ring-1 ring-dnd-gold/50 text-slate-100' : 'text-slate-400'
                 }`}
                 title="Filter items in inventory"
               >
@@ -514,7 +485,7 @@ function CharacterSheetView({
                 type="button"
                 aria-label="Add Item"
                 onClick={() => setIsAddingItem((prev) => !prev)}
-                className="flex items-center space-x-1 px-2 py-0.5 rounded-lg bg-dnd-card hover:bg-dnd-hover text-dnd-gold hover:text-dnd-gold-light text-xs transition-colors"
+                className="flex items-center space-x-1 px-2 py-0.5 rounded-lg bg-dnd-card btn-hover text-dnd-gold text-xs"
               >
                 <Plus size={11} />
                 <span className="text-[11px]">Add</span>
@@ -538,6 +509,8 @@ function CharacterSheetView({
             onFilterChange={setItemFilters}
             hideHeaderActions={true}
             canMasterWeapons={canMasterWeapons(sheet, getCharacterClasses(character), getCharacterRuleset(character))}
+            weaponMastery={sheet.weaponMastery}
+            onUpdateWeaponMastery={(weaponMastery) => updateSheet({ weaponMastery })}
             onUpdateItems={(items) => updateSheet({ items })}
           />
         </AccordionSection>
@@ -563,7 +536,7 @@ function CharacterSheetView({
                 type="button"
                 aria-label="Edit proficiencies"
                 onClick={() => setIsEditingProficiencies(true)}
-                className="p-1 rounded-md bg-dnd-card hover:bg-dnd-hover text-slate-400 hover:text-dnd-gold transition-colors"
+                className="p-1 rounded-md bg-dnd-card btn-hover text-slate-400"
                 title="Edit proficiencies and training"
               >
                 <Settings2 size={13} />

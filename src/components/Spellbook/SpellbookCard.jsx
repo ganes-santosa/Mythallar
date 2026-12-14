@@ -4,6 +4,7 @@ import useTwoClickConfirm from '../../hooks/useTwoClickConfirm';
 import useClickOutside from '../../hooks/useClickOutside';
 import useAccordionMount from '../../hooks/useAccordionMount';
 import useAutoScrollOnExpand from '../../hooks/useAutoScrollOnExpand';
+import useAnimatedWidth from '../../hooks/useAnimatedWidth';
 import SpellNoteSection from '../Common/SpellNoteSection';
 import SourceHint from '../Common/SourceHint';
 
@@ -70,6 +71,8 @@ function SpellbookCard({
   const isGreyedOut = isCopying || isUnderlevel;
   const { armed: removeArmed, handleClick: handleRemoveClick } = useTwoClickConfirm(() => onRemove?.(spell.id));
   const { armed: finishArmed, handleClick: handleFinishClick } = useTwoClickConfirm(() => onFinishCopying?.(spell.id));
+  // Prepare / Prepared differ in width; tween between them
+  const prepareButtonRef = useAnimatedWidth(isPrepared);
 
   const toggleExpand = () => {
     if (onToggleExpand) onToggleExpand(spell.id);
@@ -252,6 +255,7 @@ function SpellbookCard({
           {/* Prepare Button: only when ready and not underlevel */}
           {spell.level > 0 && !isCopying && !isUnderlevel && (
             <button
+              ref={prepareButtonRef}
               type="button"
               aria-label={`Toggle Prepared for ${spell.name}`}
               onClick={() => onTogglePrepare(spell.id)}

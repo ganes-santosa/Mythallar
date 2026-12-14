@@ -60,6 +60,15 @@ describe('AuthStatus component', () => {
     expect(handleSignOut).toHaveBeenCalled();
   });
 
+  it('has no outline on the sign in or account buttons', () => {
+    const { rerender } = render(<AuthStatus user={null} onSignIn={vi.fn()} />);
+    expect(screen.getByRole('button', { name: /sign in/i }).className).not.toMatch(/\bborder\b|\bring-/);
+
+    const mockUser = { id: 'u1', email: 'test@example.com', user_metadata: { full_name: 'Hero' } };
+    rerender(<AuthStatus user={mockUser} onSignIn={vi.fn()} onSignOut={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'test@example.com' }).className).not.toMatch(/\bborder\b|\bring-/);
+  });
+
   it('exposes long and short sign-in labels for container-based swapping', () => {
     render(<AuthStatus user={null} syncStatus="idle" onSignIn={vi.fn()} onSignOut={vi.fn()} />);
 

@@ -208,7 +208,7 @@ function SpellSlotTracker({
                   if (isCollapsed) setIsCollapsed(false);
                   setIsEditingMax(true);
                 }}
-                className="p-1 rounded-md bg-dnd-card hover:bg-dnd-hover text-slate-400 hover:text-dnd-gold transition-colors"
+                className="p-1 rounded-md bg-dnd-card btn-hover text-slate-400"
                 title="Edit maximum spell slots"
               >
                 <Settings2 size={13} />
@@ -221,7 +221,7 @@ function SpellSlotTracker({
                 type="button"
                 aria-label="Short Rest"
                 onClick={onShortRest}
-                className="flex items-center px-1.5 sm:px-2 py-1 sm:py-0.5 rounded bg-dnd-card hover:bg-dnd-hover text-amber-200/80 hover:text-amber-100 transition-colors font-medium text-[11px] sm:text-xs cursor-pointer whitespace-nowrap"
+                className="flex items-center px-1.5 sm:px-2 py-1 sm:py-0.5 rounded bg-dnd-card btn-hover text-amber-200/80 font-medium text-[11px] sm:text-xs cursor-pointer whitespace-nowrap"
                 title="Take a Short Rest"
               >
                 <Sun size={12} className="mr-1 text-amber-400 shrink-0" />
@@ -238,7 +238,7 @@ function SpellSlotTracker({
                 className={`flex items-center px-1.5 sm:px-2 py-1 sm:py-0.5 rounded transition-colors font-medium text-[11px] sm:text-xs whitespace-nowrap ${
                   longRestArmed
                     ? 'text-green-400 bg-green-950/70 ring-1 ring-green-400/70'
-                    : 'bg-blue-950/40 hover:bg-blue-900/60 text-blue-300'
+                    : 'bg-blue-950/40 btn-hover hover:bg-blue-900/60 text-blue-300'
                 }`}
                 title={longRestArmed ? 'Click again to confirm Long Rest' : 'Reset all spell slots on Long Rest'}
               >
@@ -377,7 +377,7 @@ function SpellSlotTracker({
                 className={`flex items-center px-2 py-0.5 rounded transition-colors text-xs font-medium ${
                   pactRestArmed
                     ? 'text-green-400 bg-green-950/70 ring-1 ring-green-400/70'
-                    : 'bg-dnd-card hover:bg-dnd-hover text-amber-200/80 hover:text-amber-100'
+                    : 'bg-dnd-card btn-hover text-amber-200/80'
                 }`}
                 title={pactRestArmed ? 'Click again to confirm Short Rest' : 'Reset Pact Magic slots on Short Rest'}
               >

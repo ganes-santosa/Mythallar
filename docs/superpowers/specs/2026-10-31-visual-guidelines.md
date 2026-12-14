@@ -73,4 +73,9 @@ CSS Grid Template Rows for buttery-smooth expand/collapse without JS height meas
 1. **Destructive Actions**: Use `useTwoClickConfirm` hook. Armed state keeps text and icon unchanged; turns red/green with ring indicator.
 2. **Search Inputs**: Compact rounded inputs (`px-2 py-0.5 text-[11px] bg-black/20 border border-white/5 text-slate-300 placeholder-slate-500 focus:outline-none focus:border-dnd-gold/40`).
 3. **Scrollable Panes**: All scroll containers containing highlighted or ringed elements must include padding on all sides (`p-1`) to avoid clipping glow effects.
-4. **Subdivision Lines**: Internal section dividers and expanded detail blocks inside modals, builder sections, and cards must use `border-t border-white/5` (matching the section dividers in `CharacterBuilderModal`: `pt-2 mt-2 border-t border-white/5` inside cards, `pt-6 border-t border-white/5` between major sections).
+4. **Button Hover (`btn-hover`)**: Every toolbar and header button (accordion header pills such as `Filters`, `+ Add`, `Mastery`, `Attuned`, `Hide Unequipped`; Short/Long Rest; `p-1` icon buttons such as edit/settings/view toggles) uses the shared `btn-hover` class from `src/index.css`: on hover the background lightens one step (`bg-dnd-hover`). No ring or outline, per the no-outlines rule.
+   - Don't add per-button hover text or icon colour changes (`hover:text-*`); the label and icon keep their idle colours.
+   - Buttons with their own colour identity (Long Rest's blue) keep it, and override the hover background with a utility (`btn-hover hover:bg-blue-900/60`).
+   - Apply `btn-hover` only to the idle state. Toggled-on (solid `bg-dnd-gold`) and two-click armed states keep their own styles.
+   - Solid accent primary buttons (`Save`) and inline chips or rows aren't toolbar buttons and keep their own hover.
+5. **Subdivision Lines**: Internal section dividers and expanded detail blocks inside modals, builder sections, and cards must use `border-t border-white/5` (matching the section dividers in `CharacterBuilderModal`: `pt-2 mt-2 border-t border-white/5` inside cards, `pt-6 border-t border-white/5` between major sections).

@@ -1,6 +1,9 @@
 import React from 'react';
-import { Sword, BowArrow } from 'lucide-react';
+import { Sword, BowArrow, ShieldCheck, Target } from 'lucide-react';
 import { getWeaponTags, getMasteryLabel } from '../../utils/weaponAttacks';
+import { findStandardMastery } from '../../utils/weaponMasteries';
+import Expandable from '../Common/Expandable';
+import useAnimatedWidth from '../../hooks/useAnimatedWidth';
 
 /**
  * Icon for a weapon: a bow for ranged weapons, a sword for melee ones.
@@ -10,39 +13,89 @@ export function getWeaponIcon(weapon) {
 }
 
 /**
- * Equip toggle for an item's detail card; same shape as the Attune button,
- * borderless on-state per the zero-outlines rule.
+ * An on/off button for a detail card, styled like the spell card's Prepare / Prepared button.
  */
-export function WeaponEquipButton({ item, onToggleEquip }) {
-  const isEquipped = item.equipped !== false;
+function DetailToggleButton({ isOn, icon: Icon, label, ariaLabel, title, onToggle }) {
+  const widthRef = useAnimatedWidth(isOn);
   return (
     <button
+      ref={widthRef}
       type="button"
-      aria-label={isEquipped ? `Unequip ${item.name}` : `Equip ${item.name}`}
-      aria-pressed={isEquipped}
+      aria-label={ariaLabel}
+      aria-pressed={isOn}
+      title={title}
       onClick={(e) => {
         e.stopPropagation();
-        onToggleEquip(item.id);
+        onToggle();
       }}
-      className={`flex items-center space-x-1 px-2 py-0.5 rounded text-[10px] font-semibold transition-colors cursor-pointer ${
-        isEquipped
-          ? 'bg-dnd-gold/15 text-dnd-gold'
-          : 'bg-white/5 text-slate-400 hover:text-slate-200 hover:bg-white/10'
+      className={`flex items-center px-2 py-1 rounded text-xs font-semibold transition-colors cursor-pointer ${
+        isOn
+          ? 'bg-white/10 text-white shadow-[0_0_8px_rgba(255,255,255,0.12)] ring-1 ring-white/20'
+          : 'bg-dnd-panel hover:bg-white/10 text-slate-300 hover:text-white'
       }`}
     >
-      <span className={`w-1.5 h-1.5 rounded-full ${isEquipped ? 'bg-dnd-gold' : 'bg-slate-500'}`} />
-      <span>{isEquipped ? 'Equipped' : 'Equip'}</span>
+      <Icon size={12} className="shrink-0 mr-1" />
+      <span>{label}</span>
     </button>
   );
 }
 
 /**
- * Weapon stats as tag chips under a detail card's header; the mastery chip's tooltip holds its rules.
+ * Equip toggle for an item's detail card. A "check" icon like Prepare's BookCheck,
+ * since the header already shows the weapon's own icon.
+ */
+export function WeaponEquipButton({ item, onToggleEquip }) {
+  const isEquipped = item.equipped !== false;
+  return (
+    <DetailToggleButton
+      isOn={isEquipped}
+      icon={ShieldCheck}
+      label={isEquipped ? 'Equipped' : 'Equip'}
+      ariaLabel={isEquipped ? `Unequip ${item.name}` : `Equip ${item.name}`}
+      title={isEquipped ? 'Click to unequip' : 'Click to equip'}
+      onToggle={() => onToggleEquip(item.id)}
+    />
+  );
+}
+
+/**
+ * Master toggle for a weapon's detail card: masters or unmasters the weapon's kind.
+ */
+export function WeaponMasterButton({ item, isMastered, onToggleMastery }) {
+  return (
+    <DetailToggleButton
+      isOn={isMastered}
+      icon={Target}
+      label={isMastered ? 'Mastered' : 'Master'}
+      ariaLabel={isMastered ? `Unmaster ${item.name}` : `Master ${item.name}`}
+      title={isMastered ? 'Click to unmaster this weapon kind' : 'Click to master this weapon kind'}
+      onToggle={() => onToggleMastery(item)}
+    />
+  );
+}
+
+/**
+ * A weapon detail card's buttons: Equip, then Master when the weapon has a mastery
+ * and the character can master weapons (`onToggleMastery` given).
+ */
+export function WeaponDetailActions({ item, onToggleEquip, isMastered, onToggleMastery }) {
+  const canMaster = Boolean(onToggleMastery && item.weapon?.mastery);
+  return (
+    <div className="flex items-center gap-1.5">
+      <WeaponEquipButton item={item} onToggleEquip={onToggleEquip} />
+      {canMaster && <WeaponMasterButton item={item} isMastered={isMastered} onToggleMastery={onToggleMastery} />}
+    </div>
+  );
+}
+
+/**
+ * Weapon stats as tag chips under a detail card's header. Mastery is never a chip:
+ * `WeaponMasterySection` spells out the rules once the kind is mastered.
  */
 export function WeaponStatsLine({ weapon }) {
   return (
     <div className="flex flex-wrap gap-1">
-      {getWeaponTags(weapon).map((tag) => (
+      {getWeaponTags(weapon, { omitMastery: true }).map((tag) => (
         <span
           key={tag.label}
           data-testid="weapon-tag"
@@ -53,6 +106,38 @@ export function WeaponStatsLine({ weapon }) {
         </span>
       ))}
     </div>
+  );
+}
+
+/**
+ * What a mastered weapon's mastery does, shown under the item's notes.
+ */
+export function WeaponMasterySection({ weapon }) {
+  if (!weapon?.mastery) return null;
+  const rule = findStandardMastery(weapon.mastery);
+  return (
+    <div data-testid="weapon-mastery-section" className="shrink-0 pt-2 mt-2 border-t border-white/5 text-xs">
+      <div className="text-[11px] font-semibold text-dnd-gold">Mastery: {getMasteryLabel(weapon.mastery)}</div>
+      <p className="mt-0.5 leading-relaxed text-slate-300">
+        {rule ? rule.description : <span className="text-slate-500 italic text-[11px]">Custom mastery; no rules text recorded.</span>}
+      </p>
+    </div>
+  );
+}
+
+/**
+ * The mastery section under a weapon's notes: expands in when the weapon is mastered and
+ * folds away when it isn't, with the standard accordion animation.
+ * Keyed by item, so switching to another weapon swaps it in place at full size: the detail
+ * card animates its own height to the new weapon, and a second animation inside it would
+ * make that resize overshoot and snap back.
+ */
+export function MasteryReveal({ itemId, weapon, isMastered }) {
+  if (!weapon?.mastery) return null;
+  return (
+    <Expandable key={itemId} open={isMastered} animateOnMount={false}>
+      <WeaponMasterySection weapon={weapon} />
+    </Expandable>
   );
 }
 

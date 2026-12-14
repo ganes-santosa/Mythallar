@@ -34,6 +34,30 @@ describe('Expandable', () => {
     expect(seen[0]).toHaveClass('animate-accordion-down');
   });
 
+  it('can skip the animation when it mounts already open, and still animates later opens', () => {
+    const { rerender } = render(
+      <Expandable open animateOnMount={false} data-testid="box">
+        <span>Content</span>
+      </Expandable>
+    );
+    // Mounted open: shown at full size straight away, so a parent measuring its height gets the real one
+    expect(screen.getByTestId('box')).not.toHaveClass('animate-accordion-down');
+    expect(screen.getByTestId('box')).not.toHaveClass('animate-accordion-up');
+
+    rerender(
+      <Expandable open={false} animateOnMount={false} data-testid="box">
+        <span>Content</span>
+      </Expandable>
+    );
+    rerender(
+      <Expandable open animateOnMount={false} data-testid="box">
+        <span>Content</span>
+      </Expandable>
+    );
+    // Opening after mount animates as usual
+    expect(screen.getByTestId('box')).toHaveClass('animate-accordion-down');
+  });
+
   it('renders nothing when closed', () => {
     const { rerender } = render(
       <Expandable open={false} data-testid="box">

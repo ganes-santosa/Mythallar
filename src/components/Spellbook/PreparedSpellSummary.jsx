@@ -1,88 +1,54 @@
-import React, { useEffect, useState } from 'react';
-import { BookOpen, Check, HelpCircle, Pencil, RotateCcw, X } from 'lucide-react';
+import React, { useState } from 'react';
+import { BookOpen, HelpCircle } from 'lucide-react';
 import { getEffectiveMaxPreparedInfo, getEffectiveMaxKnownInfo, getMaxCastableSlotLevel } from '../../utils/spellSlots';
 import useClickOutside from '../../hooks/useClickOutside';
+import CountPill from '../Common/CountPill';
 
+const MAX_LIMIT = 50;
+
+/**
+ * `Prepared: x / y` / `Known: x / y` tracker pill, the same `CountPill` as Attune and Mastery:
+ * only the max number is clickable to change it. A `?` beside it shows the per-class breakdown.
+ */
 function SpellLimitBadge({ label, count, info, customKey, character, onUpdateCharacter }) {
   const [showHint, setShowHint] = useState(false);
-  const [editing, setEditing] = useState(false);
   const hintRef = useClickOutside(showHint, () => setShowHint(false));
   const max = Number.isFinite(info.total) ? info.total : null;
-  const [draft, setDraft] = useState(max ?? '');
 
-  useEffect(() => {
-    if (!editing) setDraft(max ?? '');
-  }, [max, editing]);
+  const setMax = (value) => onUpdateCharacter?.({ ...character, [customKey]: value });
 
-  const save = () => {
-    const value = Number(draft);
-    if (onUpdateCharacter && Number.isFinite(value) && value >= 0) {
-      onUpdateCharacter({ ...character, [customKey]: value });
-    }
-    setEditing(false);
-  };
-
-  const reset = () => {
-    if (onUpdateCharacter) {
-      const next = { ...character };
-      delete next[customKey];
-      onUpdateCharacter(next);
-    }
-    setEditing(false);
+  const resetToAuto = () => {
+    if (!onUpdateCharacter) return;
+    const next = { ...character };
+    delete next[customKey];
+    onUpdateCharacter(next);
   };
 
   return (
-    <div ref={hintRef} className="relative flex items-center space-x-1 bg-dnd-card rounded-lg px-2 py-0.5 text-xs">
-      <BookOpen size={11} className="text-dnd-gold" />
-      <span className="text-[11px] text-slate-400">{label}:</span>
-      {editing ? (
-        <>
-          <input
-            type="number"
-            min="0"
-            max="50"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') save();
-              if (e.key === 'Escape') setEditing(false);
-            }}
-            autoFocus
-            className="w-10 bg-dnd-panel rounded px-1 text-[11px] text-slate-100 text-center"
-          />
-          <button type="button" aria-label={`Save Max ${label}`} onClick={save} className="p-0.5 text-emerald-400">
-            <Check size={11} />
-          </button>
-          <button type="button" aria-label={`Reset Max ${label}`} onClick={reset} className="p-0.5 text-slate-400">
-            <RotateCcw size={11} />
-          </button>
-          <button type="button" aria-label={`Cancel Edit Max ${label}`} onClick={() => setEditing(false)} className="p-0.5 text-slate-400">
-            <X size={11} />
-          </button>
-        </>
-      ) : (
-        <span className={`font-semibold text-[11px] ${max !== null && count > max ? 'text-red-500' : 'text-slate-200'}`}>
-          {count} / {max ?? '—'}
-        </span>
-      )}
-      <button
-        type="button"
-        aria-label={`${label} spells limit breakdown`}
-        onClick={() => setShowHint(!showHint)}
-        className="p-0.5 text-slate-400 hover:text-dnd-gold"
+    <div ref={hintRef} className="relative flex items-center gap-1">
+      <CountPill
+        icon={BookOpen}
+        label={label}
+        count={count}
+        max={max}
+        countTestId={`${label.toLowerCase()}-count`}
+        maxLabel={`Max ${label}`}
+        maxRange={[0, MAX_LIMIT]}
+        onChangeMax={onUpdateCharacter ? setMax : undefined}
+        isCustomMax={info.isCustom}
+        onResetMax={resetToAuto}
       >
-        <HelpCircle size={10} />
-      </button>
-      {!editing && (
+        {/* Inside the pill, so the hint clearly belongs to this count */}
         <button
           type="button"
-          aria-label={`Edit Max ${label}`}
-          onClick={() => setEditing(true)}
-          className="p-0.5 text-slate-400 hover:text-dnd-gold"
+          aria-label={`${label} spells limit breakdown`}
+          title={`How the ${label.toLowerCase()} limit is worked out`}
+          onClick={() => setShowHint(!showHint)}
+          className="-mr-0.5 p-0.5 rounded text-slate-500 hover:text-dnd-gold transition-colors cursor-pointer"
         >
-          <Pencil size={10} />
+          <HelpCircle size={10} />
         </button>
-      )}
+      </CountPill>
       {showHint && (
         <div className="absolute right-0 max-sm:left-0 max-sm:right-auto top-6 z-30 w-56 max-w-[calc(100vw-3rem)] p-2 rounded-lg bg-dnd-card shadow-xl text-[11px] text-slate-200 ring-1 ring-white/10">
           <div className="font-semibold text-dnd-gold mb-1">{label} Limit per Class</div>

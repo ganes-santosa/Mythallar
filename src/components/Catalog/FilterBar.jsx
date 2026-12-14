@@ -79,7 +79,7 @@ function FilterBar({ filters, onChange, onOpenHomebrewSpellModal, availableSourc
           <button
             type="button"
             onClick={onOpenHomebrewSpellModal}
-            className="flex items-center px-2.5 py-2 rounded-lg bg-dnd-card hover:bg-dnd-hover text-slate-300 hover:text-dnd-gold font-medium text-xs transition-colors flex-shrink-0"
+            className="flex items-center px-2.5 py-2 rounded-lg bg-dnd-card btn-hover text-slate-300 font-medium text-xs flex-shrink-0"
             title="Create a homebrew spell"
           >
             <Plus size={14} className="mr-1 text-dnd-gold" />

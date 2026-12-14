@@ -129,6 +129,19 @@ describe('App End-to-End Integration', () => {
     expect(sheetScroll.scrollTop).toBe(500);
   });
 
+  it('draws the pane switchers without outlines', async () => {
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Fireball')).toBeInTheDocument();
+    });
+
+    const noOutline = (el) => expect(el.className).not.toMatch(/\bborder(-[lrtb])?\b|\bborder-(white|dnd)|\bring-/);
+    noOutline(screen.getByRole('button', { name: 'Spell Library' }));
+    noOutline(screen.getByRole('button', { name: 'Character Sheet' }));
+    noOutline(screen.getByTestId('mobile-tab-catalog').parentElement);
+  });
+
   it('renders 3-way toggle buttons on mobile and switches active mobile view', async () => {
     render(<App />);
 

@@ -132,6 +132,8 @@ function Harness({ initial, onChange }) {
   );
 }
 
+const masteryPill = () => screen.getByTestId('mastery-count').closest('[data-testid="count-pill"]');
+
 const renderCard = (characterOptions) => {
   const onChange = vi.fn();
   const utils = render(<Harness initial={makeCharacter(characterOptions)} onChange={onChange} />);
@@ -167,25 +169,27 @@ describe('WeaponsCard', () => {
     labelCells.slice(1).forEach((cell) => expect(cell).toHaveClass('border-transparent'));
   });
 
-  it('uses uniform row padding and the app text hierarchy', () => {
+  it('uses uniform row padding and the spell card text sizes', () => {
     renderCard();
     const row = screen.getByTestId('weapon-row-itm_rapier');
-    expect(row).toHaveClass('px-3', 'py-2', 'text-xs');
-    expect(screen.getByTestId('weapon-row-unarmed')).toHaveClass('px-3', 'py-2', 'text-xs');
-    expect(screen.getByTestId('weapons-column-labels')).toHaveClass('px-3');
+    // Left padding leaves room for the bookmark strip; labels share it so columns line up
+    expect(row).toHaveClass('pl-5', 'pr-3', 'py-2');
+    expect(screen.getByTestId('weapon-row-unarmed')).toHaveClass('pl-5', 'pr-3', 'py-2');
+    expect(screen.getByTestId('weapons-column-labels')).toHaveClass('pl-5', 'pr-3');
 
-    // Primary values: 12px semibold; names wrap instead of truncating
+    // Names and primary values: 14px semibold, like spell names; names wrap instead of truncating
     const name = within(row).getByText('Rapier');
-    expect(name).toHaveClass('font-semibold', 'line-clamp-2');
+    expect(name).toHaveClass('text-sm', 'font-semibold', 'text-slate-100', 'line-clamp-2');
     expect(name).not.toHaveClass('truncate');
-    expect(within(row).getByText('1d8+3')).toHaveClass('font-semibold');
-    expect(within(row).getByText('5 ft.')).toHaveClass('font-semibold');
-    // Sub-labels: 10px medium slate, like Spell Attack / Spell DC
+    expect(within(screen.getByTestId('weapon-row-unarmed')).getByText('Unarmed Strike')).toHaveClass('text-sm', 'font-semibold', 'text-slate-100');
+    expect(within(row).getByText('1d8+3')).toHaveClass('text-sm', 'font-semibold');
+    expect(within(row).getByText('5 ft.')).toHaveClass('text-sm', 'font-semibold');
+    // Secondary text: 11px slate, like the spell card's "1 action • 5 feet" line
     ['Melee Weapon', 'Reach', 'Piercing'].forEach((text) => {
-      expect(within(row).getByText(text)).toHaveClass('text-[10px]', 'text-slate-400', 'font-medium');
+      expect(within(row).getByText(text)).toHaveClass('text-[11px]', 'text-slate-400');
     });
-    // Notes read as body text, column labels as sub-labels
     expect(within(row).getByText('Martial, Finesse')).toHaveClass('text-[11px]', 'text-slate-400');
+    // Column labels stay small
     expect(within(screen.getByTestId('weapons-column-labels')).getByText('Attack')).toHaveClass('text-[10px]', 'text-slate-400', 'font-medium');
   });
 
@@ -209,11 +213,61 @@ describe('WeaponsCard', () => {
     expect(within(hit).queryByText('Not Proficient')).not.toBeInTheDocument();
   });
 
+  it('explains the hit and damage numbers on hover', () => {
+    renderCard();
+    const row = screen.getByTestId('weapon-row-itm_rapier');
+    expect(within(row).getByTestId('weapon-col-hit')).toHaveAttribute(
+      'title',
+      '+3 DEX + 2 Proficiency\nProficient (Martial Weapons)'
+    );
+    expect(within(row).getByTestId('weapon-col-damage')).toHaveAttribute('title', '1d8 + 3 DEX');
+    // Versatile weapons list both ways of holding them
+    const sword = within(screen.getByTestId('weapon-row-itm_longsword')).getByTestId('weapon-col-damage');
+    expect(sword).toHaveAttribute('title', '1d8 + 0 STR\nTwo-Handed: 1d10 + 0 STR');
+  });
+
+  it('counts fighting style feats in the table', () => {
+    const handaxe = {
+      ...rapier,
+      id: 'itm_handaxe',
+      name: 'Handaxe',
+      weapon: { ...rapier.weapon, kind: 'Handaxe', baseItem: 'Handaxe', damage: '1d6', damageType: 'slashing', properties: ['light', 'thrown'], range: { normal: 20, long: 60 } },
+    };
+    const { unmount } = renderCard({ items: [rapier, shortbow, handaxe], sheet: { feats: [{ name: 'Dueling' }, { name: 'Archery' }, { name: 'Thrown Weapon Fighting' }] } });
+    const rapierDamage = within(screen.getByTestId('weapon-row-itm_rapier')).getByTestId('weapon-col-damage');
+    expect(within(rapierDamage).getByText('1d8+5')).toBeInTheDocument();
+    expect(rapierDamage).toHaveAttribute('title', expect.stringContaining('2 Dueling'));
+
+    const bowHit = within(screen.getByTestId('weapon-row-itm_shortbow')).getByTestId('weapon-col-hit');
+    expect(within(bowHit).getByText('+7')).toBeInTheDocument();
+    expect(bowHit).toHaveAttribute('title', expect.stringContaining('+ 2 Archery'));
+
+    // Thrown swaps Dueling's +2 for Thrown Weapon Fighting's +2: same number, so no extra line
+    const axe = within(screen.getByTestId('weapon-row-itm_handaxe')).getByTestId('weapon-col-damage');
+    expect(within(axe).getByText('1d6+2')).toBeInTheDocument();
+    expect(within(axe).queryByText(/Thrown$/)).not.toBeInTheDocument();
+    unmount();
+
+    // With only Thrown Weapon Fighting, throwing it hits harder: its own line
+    renderCard({ items: [handaxe], sheet: { feats: [{ name: 'Thrown Weapon Fighting' }] } });
+    const thrownAxe = within(screen.getByTestId('weapon-row-itm_handaxe')).getByTestId('weapon-col-damage');
+    expect(within(thrownAxe).getByText('1d6')).toBeInTheDocument();
+    expect(within(thrownAxe).getByText('1d6+2 Thrown')).toBeInTheDocument();
+    expect(thrownAxe).toHaveAttribute('title', '1d6 + 0 STR\nThrown: 1d6 + 0 STR + 2 Thrown Weapon Fighting');
+  });
+
+  it('gives Monks their Martial Arts die on Unarmed Strike', () => {
+    renderCard({ className: 'Monk' });
+    const damage = within(screen.getByTestId('weapon-row-unarmed')).getByTestId('weapon-col-damage');
+    expect(within(damage).getByText('1d6+3')).toBeInTheDocument();
+    expect(damage).toHaveAttribute('title', '1d6 Martial Arts + 3 DEX');
+  });
+
   it('flags weapons the character is not proficient with', () => {
     renderCard({ sheet: { proficiencies: { weapons: ['Simple Weapons'] } } });
     const hit = within(screen.getByTestId('weapon-row-itm_rapier')).getByTestId('weapon-col-hit');
     expect(within(hit).getByText('+3')).toBeInTheDocument();
-    expect(within(hit).getByText('Not Proficient')).toHaveClass('text-[10px]', 'font-medium');
+    expect(within(hit).getByText('Not Proficient')).toHaveClass('text-[11px]', 'text-slate-400');
     expect(hit).toHaveAttribute('title', expect.stringContaining('Not Proficient'));
   });
 
@@ -264,6 +318,18 @@ describe('WeaponsCard', () => {
     expect(within(unarmed).queryByRole('button')).not.toBeInTheDocument();
   });
 
+  it('draws Unarmed Strike as always equipped, with a fist icon', () => {
+    renderCard();
+    const unarmed = screen.getByTestId('weapon-row-unarmed');
+    // Same look as an equipped weapon row: lit bookmark strip, ring and glow
+    expect(unarmed).toHaveClass('ring-1', 'ring-white/30', 'shadow-[0_0_14px_rgba(255,255,255,0.09)]');
+    expect(within(unarmed).getByTestId('prepared-bookmark-strip')).toHaveClass('bg-[#EFE9E0]');
+    // The fist sits where weapon rows have their equip toggle, in the equipped gold
+    const fist = unarmed.querySelector('.lucide-hand-fist');
+    expect(fist).not.toBeNull();
+    expect(fist.getAttribute('class')).toContain('text-dnd-gold');
+  });
+
   it('uses a bow icon for ranged rows and a sword for melee rows', () => {
     renderCard();
     const bowButton = screen.getByRole('button', { name: 'Unequip Shortbow' });
@@ -276,19 +342,108 @@ describe('WeaponsCard', () => {
     const { lastCharacter } = renderCard();
     fireEvent.click(screen.getByRole('button', { name: 'Unequip Rapier' }));
     expect(lastCharacter().sheet.items.find((i) => i.id === 'itm_rapier').equipped).toBe(false);
-    expect(screen.getByTestId('weapon-row-itm_rapier').className).toContain('opacity-60');
     expect(screen.queryByTestId('item-viewer-card')).not.toBeInTheDocument();
+  });
+
+  it('shows equipped like a prepared spell: glowing bookmark strip and ring; unequipped is plain, not dimmed', () => {
+    renderCard();
+    // Rapier starts equipped, Longsword unequipped
+    const equipped = screen.getByTestId('weapon-row-itm_rapier');
+    const unequipped = screen.getByTestId('weapon-row-itm_longsword');
+
+    expect(within(equipped).getByTestId('prepared-bookmark-strip')).toHaveClass('bg-[#EFE9E0]');
+    expect(equipped).toHaveClass('ring-1', 'ring-white/30');
+
+    expect(within(unequipped).getByTestId('prepared-bookmark-strip')).toHaveClass('bg-white/10');
+    expect(unequipped).not.toHaveClass('ring-1');
+    expect(unequipped.className).not.toContain('opacity-60');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Unequip Rapier' }));
+    const row = screen.getByTestId('weapon-row-itm_rapier');
+    expect(within(row).getByTestId('prepared-bookmark-strip')).toHaveClass('bg-white/10');
+    expect(row).not.toHaveClass('ring-1');
+  });
+
+  it('gives an open row the stronger expanded-card glow', () => {
+    renderCard();
+    fireEvent.click(screen.getByRole('button', { name: 'View Longsword' }));
+    const row = screen.getByTestId('weapon-row-itm_longsword');
+    expect(row).toHaveClass('ring-1', 'ring-white/30', 'shadow-[0_0_18px_rgba(255,255,255,0.12)]');
+  });
+
+  it('styles the detail card Equip button like the spell Prepare button', () => {
+    renderCard();
+    fireEvent.click(screen.getByRole('button', { name: 'View Rapier' }));
+    const card = screen.getByTestId('item-viewer-card');
+    const on = within(card).getByRole('button', { name: 'Unequip Rapier' });
+    expect(on).toHaveTextContent('Equipped');
+    expect(on).toHaveClass('bg-white/10', 'text-white', 'ring-1', 'ring-white/20');
+    // Same size as Prepare and Cast, so it reads as a button rather than a tag chip
+    expect(on).toHaveClass('px-2', 'py-1', 'text-xs', 'font-semibold');
+    expect(on).not.toHaveClass('text-[10px]', 'py-0.5');
+    expect(on.querySelector('svg')).toHaveAttribute('width', '12');
+
+    fireEvent.click(on);
+    const off = within(screen.getByTestId('item-viewer-card')).getByRole('button', { name: 'Equip Rapier' });
+    expect(off).toHaveTextContent('Equip');
+    expect(off).toHaveClass('bg-dnd-panel', 'text-slate-300');
+    expect(off).not.toHaveClass('ring-1');
+  });
+
+  it('gives the header buttons the shared hover; the Mastery pill is a tracker with only its max clickable', () => {
+    renderCard();
+    expect(screen.getByRole('button', { name: 'Add Weapon' })).toHaveClass('btn-hover');
+    expect(screen.getByRole('button', { name: 'Hide Unequipped Weapons' })).toHaveClass('btn-hover');
+    expect(screen.queryByRole('button', { name: 'Manage Weapon Mastery' })).not.toBeInTheDocument();
+    const masteryPill = screen.getByTestId('mastery-count').closest('[data-testid="count-pill"]');
+    expect(masteryPill).not.toHaveClass('btn-hover');
+    expect(within(masteryPill).getByRole('button', { name: 'Change Max Weapon Mastery' })).toHaveTextContent('3');
+  });
+
+  it('animates the width of the Hide/Show and Mastery pills when they change state', () => {
+    // jsdom has no layout: width follows the text unless an inline width is set
+    // ("Show" is drawn a little wider than "Hide", as in the real font)
+    const rectSpy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function rect() {
+      const inline = parseFloat(this.style.width);
+      const text = this.textContent;
+      const width = Number.isFinite(inline) ? inline : text.length * 6 + (text.includes('Show') ? 4 : 0);
+      return { width, height: 20, top: 0, left: 0, right: width, bottom: 20, x: 0, y: 0 };
+    });
+    try {
+      renderCard();
+      fireEvent.click(screen.getByRole('button', { name: 'Hide Unequipped Weapons' }));
+      const show = screen.getByRole('button', { name: 'Show Unequipped Weapons' });
+      expect(show.style.transition).toContain('width');
+      expect(show.style.width).not.toBe('');
+
+      const masteryPill = screen.getByTestId('mastery-count').closest('[data-testid="count-pill"]');
+      fireEvent.click(screen.getByRole('button', { name: 'Change Max Weapon Mastery' }));
+      expect(masteryPill.style.transition).toContain('width');
+    } finally {
+      rectSpy.mockRestore();
+    }
   });
 
   it('hides unequipped weapons and persists the toggle', () => {
     const { lastCharacter } = renderCard();
-    const toggle = screen.getByRole('button', { name: 'Hide Unequipped Weapons' });
-    expect(toggle).toHaveAttribute('aria-pressed', 'false');
-    fireEvent.click(toggle);
+    const hide = screen.getByRole('button', { name: 'Hide Unequipped Weapons' });
+    expect(hide).toHaveTextContent('Hide Unequipped');
+    expect(hide.querySelector('.lucide-eye-off')).not.toBeNull();
+    const idleClass = hide.className;
+    fireEvent.click(hide);
     expect(lastCharacter().sheet.weaponsPanel.hideUnequipped).toBe(true);
-    expect(toggle).toHaveAttribute('aria-pressed', 'true');
     expect(screen.queryByTestId('weapon-row-itm_longsword')).not.toBeInTheDocument();
     expect(screen.getByTestId('weapon-row-itm_rapier')).toBeInTheDocument();
+
+    // The button now offers the opposite action, with the same look (no highlighted state)
+    const show = screen.getByRole('button', { name: 'Show Unequipped Weapons' });
+    expect(show).toHaveTextContent('Show Unequipped');
+    expect(show.querySelector('.lucide-eye')).not.toBeNull();
+    expect(show.querySelector('.lucide-eye-off')).toBeNull();
+    expect(show.className).toBe(idleClass);
+    fireEvent.click(show);
+    expect(lastCharacter().sheet.weaponsPanel.hideUnequipped).toBe(false);
+    expect(screen.getByTestId('weapon-row-itm_longsword')).toBeInTheDocument();
   });
 
   it('offers a Show link when every weapon is hidden', () => {
@@ -304,80 +459,86 @@ describe('WeaponsCard', () => {
     // The ruleset lives on the character, not the sheet
     const character = { ...makeCharacter(), ruleset: '2014' };
     render(<Harness initial={character} />);
-    expect(screen.getByRole('button', { name: 'Manage Weapon Mastery' })).toHaveTextContent('0 / 0');
+    expect(masteryPill()).toHaveTextContent('0 / 0');
   });
 
   it('shows the mastery counter for every 2024 class, at 0 for classes without the feature', () => {
     const { unmount } = renderCard();
-    const counter = screen.getByRole('button', { name: 'Manage Weapon Mastery' });
-    expect(counter).toHaveTextContent('Mastery:');
-    expect(counter).toHaveTextContent('0 / 3');
+    expect(masteryPill()).toHaveTextContent('Mastery: 0 / 3');
     unmount();
 
     renderCard({ className: 'Wizard' });
-    expect(screen.getByRole('button', { name: 'Manage Weapon Mastery' })).toHaveTextContent('0 / 0');
+    expect(masteryPill()).toHaveTextContent('0 / 0');
   });
 
-  it('toggles mastered kinds in mastery mode and flags going over the max', () => {
+  it('masters a weapon from the Master button in its detail card and flags going over the max', () => {
     const { lastCharacter } = renderCard({
       sheet: { weaponMastery: { kinds: ['Dagger', 'Club', 'Spear'], maxOverride: null } },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Manage Weapon Mastery' }));
-    expect(screen.getByText('Click any weapon below to master or unmaster its kind.')).toBeInTheDocument();
-
     const badge = screen.getByTestId('mastery-badge-itm_rapier');
     expect(badge).toHaveAttribute('data-mastered', 'false');
     expect(badge).toHaveAttribute('title', expect.stringContaining('Vex: If you hit'));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Toggle Mastery for Rapier' }));
+    fireEvent.click(screen.getByRole('button', { name: 'View Rapier' }));
+    const card = screen.getByTestId('item-viewer-card');
+    const master = within(card).getByRole('button', { name: 'Master Rapier' });
+    // Styled like Equip and Prepare: same size, the idle look while off
+    expect(master).toHaveTextContent('Master');
+    expect(master).toHaveAttribute('aria-pressed', 'false');
+    expect(master).toHaveClass('px-2', 'py-1', 'text-xs', 'font-semibold', 'bg-dnd-panel', 'text-slate-300');
+    // It sits next to the Equip button
+    expect(master.parentElement).toContainElement(within(card).getByRole('button', { name: 'Unequip Rapier' }));
+
+    fireEvent.click(master);
     expect(lastCharacter().sheet.weaponMastery.kinds).toEqual(['Dagger', 'Club', 'Spear', 'Rapier']);
     expect(screen.getByTestId('mastery-badge-itm_rapier')).toHaveAttribute('data-mastered', 'true');
     expect(screen.getByTestId('mastery-count')).toHaveClass('text-red-400');
-    expect(screen.queryByTestId('item-viewer-card')).not.toBeInTheDocument();
+    const mastered = within(screen.getByTestId('item-viewer-card')).getByRole('button', { name: 'Unmaster Rapier' });
+    expect(mastered).toHaveTextContent('Mastered');
+    expect(mastered).toHaveAttribute('aria-pressed', 'true');
+    expect(mastered).toHaveClass('bg-white/10', 'text-white', 'ring-1', 'ring-white/20');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Toggle Mastery for Rapier' }));
+    fireEvent.click(mastered);
     expect(lastCharacter().sheet.weaponMastery.kinds).toEqual(['Dagger', 'Club', 'Spear']);
+    expect(screen.getByTestId('item-viewer-card')).toHaveTextContent('Rapier');
   });
 
-  it('lists mastered kinds with no weapon in mastery mode so they can be removed', () => {
+  it('offers no Master button for a weapon without a mastery property', () => {
+    renderCard({ items: [rapier, { ...longsword, weapon: { ...longsword.weapon, mastery: null } }] });
+    fireEvent.click(screen.getByRole('button', { name: 'View Longsword' }));
+    expect(screen.getByTestId('item-viewer-card')).toHaveTextContent('Longsword');
+    expect(screen.queryByRole('button', { name: 'Master Longsword' })).not.toBeInTheDocument();
+  });
+
+  it('lists mastered kinds with no weapon so they can be removed', () => {
     const { lastCharacter } = renderCard({
       sheet: { weaponMastery: { kinds: ['Battleaxe', 'Rapier'], maxOverride: null } },
     });
-    expect(screen.queryByRole('button', { name: 'Unmaster Battleaxe' })).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Manage Weapon Mastery' }));
-    // Rapier has a row, so only Battleaxe is listed
+    // Shown without opening anything; Rapier has a row, so only Battleaxe is listed
+    expect(screen.getByText('Also Mastered:')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Unmaster Rapier' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Unmaster Battleaxe' }));
     expect(lastCharacter().sheet.weaponMastery.kinds).toEqual(['Rapier']);
     expect(screen.queryByRole('button', { name: 'Unmaster Battleaxe' })).not.toBeInTheDocument();
   });
 
-  it('overrides the mastery max and resets it to Auto', () => {
+  it('changes the mastery max by clicking the max number, and resets it to Auto', () => {
     const { lastCharacter } = renderCard();
-    fireEvent.click(screen.getByRole('button', { name: 'Manage Weapon Mastery' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Change Max Weapon Mastery' }));
     const input = screen.getByLabelText('Max Weapon Mastery');
+    expect(input.closest('button')).toBeNull();
     fireEvent.change(input, { target: { value: '5' } });
     expect(lastCharacter().sheet.weaponMastery.maxOverride).toBe(5);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Reset Mastery Max to Auto' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reset Max Weapon Mastery to Auto' }));
     expect(lastCharacter().sheet.weaponMastery.maxOverride).toBe(null);
-    expect(screen.queryByRole('button', { name: 'Reset Mastery Max to Auto' })).not.toBeInTheDocument();
-  });
-
-  it('keeps the Max Weapon Mastery input outside the toggle button', () => {
-    renderCard();
-    fireEvent.click(screen.getByRole('button', { name: 'Manage Weapon Mastery' }));
-    const input = screen.getByLabelText('Max Weapon Mastery');
-    expect(input.closest('button')).toBeNull();
-    // The toggle still closes mastery mode
-    fireEvent.click(screen.getByRole('button', { name: 'Manage Weapon Mastery' }));
+    expect(screen.queryByRole('button', { name: 'Reset Max Weapon Mastery to Auto' })).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Max Weapon Mastery')).not.toBeInTheDocument();
   });
 
   it('stores no override when the auto mastery max is typed back in', () => {
     const { lastCharacter } = renderCard();
-    fireEvent.click(screen.getByRole('button', { name: 'Manage Weapon Mastery' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Change Max Weapon Mastery' }));
     const input = screen.getByLabelText('Max Weapon Mastery');
     const auto = input.value;
     fireEvent.change(input, { target: { value: '7' } });
@@ -386,16 +547,74 @@ describe('WeaponsCard', () => {
     expect(lastCharacter().sheet.weaponMastery.maxOverride).toBe(null);
   });
 
-  it('expands a detail card with mastery rules and notes', () => {
+  it('expands a detail card with stats and notes, and no mastery chip, when the kind is not mastered', () => {
     renderCard();
     fireEvent.click(screen.getByRole('button', { name: 'View Rapier' }));
     const card = screen.getByTestId('item-viewer-card');
-    expect(within(card).getByText('Martial Melee')).toBeInTheDocument();
-    expect(within(card).getByText('1d8 Piercing')).toBeInTheDocument();
-    // Mastery rules live in the mastery chip's tooltip
-    expect(within(card).getByText('Mastery: Vex')).toHaveAttribute('title', expect.stringContaining('Advantage'));
+    expect(within(card).getAllByTestId('weapon-tag').map((t) => t.textContent)).toEqual(['Martial Melee', '1d8 Piercing', 'Finesse']);
+    // Unmastered: neither a mastery chip nor a rules section
+    expect(within(card).queryByText(/Mastery:/)).not.toBeInTheDocument();
+    expect(within(card).queryByTestId('weapon-mastery-section')).not.toBeInTheDocument();
     expect(within(card).getByText('A slender blade.')).toBeInTheDocument();
     expect(within(card).getByRole('button', { name: 'Unequip Rapier' })).toBeInTheDocument();
+  });
+
+  it('replaces the mastery chip with a rules section under the notes when the kind is mastered', () => {
+    renderCard({ sheet: { weaponMastery: { kinds: ['Rapier'], maxOverride: null } } });
+    fireEvent.click(screen.getByRole('button', { name: 'View Rapier' }));
+    const card = screen.getByTestId('item-viewer-card');
+    expect(within(card).getAllByTestId('weapon-tag').map((t) => t.textContent)).toEqual(['Martial Melee', '1d8 Piercing', 'Finesse']);
+
+    const section = within(card).getByTestId('weapon-mastery-section');
+    expect(within(section).getByText('Mastery: Vex')).toBeInTheDocument();
+    expect(section).toHaveTextContent(/you have Advantage on your next attack roll/);
+    // Sits below the notes, split by the standard subdivision line
+    expect(within(card).getByTestId('item-viewer-notes').nextElementSibling).toContainElement(section);
+    expect(section).toHaveClass('border-t', 'border-white/5');
+  });
+
+  it('reveals the rules in the open card when the Master button is pressed', () => {
+    renderCard();
+    fireEvent.click(screen.getByRole('button', { name: 'View Rapier' }));
+    expect(screen.queryByTestId('weapon-mastery-section')).not.toBeInTheDocument();
+
+    // Mastering expands the rules into the open card with the plain accordion animation, no text effects
+    fireEvent.click(screen.getByRole('button', { name: 'Master Rapier' }));
+    const section = within(screen.getByTestId('item-viewer-card')).getByTestId('weapon-mastery-section');
+    expect(section.closest('.animate-accordion-down')).not.toBeNull();
+    expect(within(section).getByText('Mastery: Vex')).toBeInTheDocument();
+
+    // Unmastering folds it away (the accordion collapse; jsdom unmounts at once) and the card stays open
+    fireEvent.click(screen.getByRole('button', { name: 'Unmaster Rapier' }));
+    expect(screen.queryByTestId('weapon-mastery-section')).not.toBeInTheDocument();
+    expect(screen.getByTestId('item-viewer-card')).toHaveTextContent('Rapier');
+  });
+
+  it('swaps the mastery section in place when switching weapons, so the card resizes once', () => {
+    // True when anything between the section and the detail card runs its own expand animation
+    const sectionAnimates = () => {
+      const card = screen.getByTestId('item-viewer-card');
+      let el = within(card).getByTestId('weapon-mastery-section');
+      while (el && el !== card) {
+        if (el.classList.contains('animate-accordion-down')) return true;
+        el = el.parentElement;
+      }
+      return false;
+    };
+
+    renderCard({ sheet: { weaponMastery: { kinds: ['Rapier', 'Shortbow'], maxOverride: null } } });
+    fireEvent.click(screen.getByRole('button', { name: 'View Rapier' }));
+    expect(sectionAnimates()).toBe(false);
+
+    // Switching to another mastered weapon: no separate expand animation on the section
+    fireEvent.click(screen.getByRole('button', { name: 'View Shortbow' }));
+    expect(sectionAnimates()).toBe(false);
+
+    // From an unmastered weapon to a mastered one: the section is there at full size at once
+    fireEvent.click(screen.getByRole('button', { name: 'View Longsword' }));
+    expect(screen.queryByTestId('weapon-mastery-section')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'View Rapier' }));
+    expect(sectionAnimates()).toBe(false);
   });
 
   it('edits a weapon in place and saves to the inventory', () => {

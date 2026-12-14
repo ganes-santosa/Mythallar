@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import React from 'react';
 import SpellbookView from './SpellbookView';
 
@@ -33,6 +33,8 @@ const mockCharacter = {
     { id: 'acid-splash', prepared: false },
   ],
 };
+
+const limitPill = (kind) => screen.getByTestId(`${kind}-count`).closest('[data-testid="count-pill"]');
 
 describe('SpellbookView', () => {
   it('ignores saved spell ids missing from the catalog (e.g. removed upstream)', () => {
@@ -207,11 +209,28 @@ describe('SpellbookView', () => {
   it('allows editing and resetting max prepared spells in Spellbook', () => {
     const handleUpdate = vi.fn();
     render(<SpellbookView character={{ ...mockCharacter, customMaxPrepared: 15 }} catalog={mockCatalog} onUpdateCharacter={handleUpdate} />);
-    fireEvent.click(screen.getByLabelText(/Edit Max Prepared/i));
-    const input = screen.getByRole('spinbutton');
+    fireEvent.click(screen.getByRole('button', { name: 'Change Max Prepared' }));
+    const input = screen.getByLabelText('Max Prepared');
     fireEvent.change(input, { target: { value: '12' } });
-    fireEvent.click(screen.getByLabelText(/Save Max Prepared/i));
     expect(handleUpdate).toHaveBeenCalledWith(expect.objectContaining({ customMaxPrepared: 12 }));
+
+    // A custom max can be reset to the class-table value
+    fireEvent.click(screen.getByRole('button', { name: 'Reset Max Prepared to Auto' }));
+    expect(handleUpdate.mock.calls.at(-1)[0]).not.toHaveProperty('customMaxPrepared');
+  });
+
+  it('shows Prepared / Known as a tracker pill where only the max number is clickable', () => {
+    render(<SpellbookView character={{ ...mockCharacter, customMaxPrepared: 15 }} catalog={mockCatalog} onUpdateCharacter={vi.fn()} />);
+    const pill = limitPill('prepared');
+    expect(pill).toHaveClass('bg-dnd-card', 'shadow-sm', 'rounded-lg');
+    // Clicking the pill no longer reads as "edit prepared spells": it has no toggle or hover
+    expect(pill).not.toHaveClass('btn-hover');
+    expect(screen.queryByRole('button', { name: 'Manage Max Prepared' })).not.toBeInTheDocument();
+    expect(within(pill).getByText('Prepared:')).toHaveClass('text-slate-300');
+    expect(screen.getByTestId('prepared-count')).toHaveClass('font-bold', 'text-dnd-gold');
+    expect(within(pill).getByRole('button', { name: 'Change Max Prepared' })).toHaveTextContent('15');
+    // The ? breakdown hint sits inside its own pill
+    expect(pill).toContainElement(screen.getByRole('button', { name: 'Prepared spells limit breakdown' }));
   });
 
   it('does not count cantrips or copying spells toward the prepared spell limit', () => {
@@ -231,7 +250,7 @@ describe('SpellbookView', () => {
       />
     );
 
-    expect(screen.getByText('0 / 8')).toBeInTheDocument();
+    expect(limitPill('prepared')).toHaveTextContent('Prepared: 0 / 8');
   });
 
   it('displays Copying badge, copying requirements hint popover, and Finish Copying two-click confirm for Wizard copying spells', () => {
@@ -453,14 +472,14 @@ describe('SpellbookView', () => {
     );
     expect(screen.queryByText('Prepared:')).not.toBeInTheDocument();
     expect(screen.getByText('Known:')).toBeInTheDocument();
-    expect(screen.getByText('1 / 8')).toBeInTheDocument();
+    expect(limitPill('known')).toHaveTextContent('Known: 1 / 8');
 
     // Allows editing Max Known
-    fireEvent.click(screen.getByLabelText(/Edit Max Known/i));
-    const input = screen.getByRole('spinbutton');
+    fireEvent.click(screen.getByRole('button', { name: 'Change Max Known' }));
+    const input = screen.getByLabelText('Max Known');
     fireEvent.change(input, { target: { value: '10' } });
-    fireEvent.click(screen.getByLabelText(/Save Max Known/i));
     expect(handleUpdate).toHaveBeenCalledWith(expect.objectContaining({ customMaxKnown: 10 }));
+    fireEvent.keyDown(input, { key: 'Enter' });
 
     // Multiclass Wizard 4 + Bard 2: shows both Prepared and Known
     rerender(
@@ -479,7 +498,7 @@ describe('SpellbookView', () => {
     expect(screen.getByText('Prepared:')).toBeInTheDocument();
     expect(screen.getByText('Known:')).toBeInTheDocument();
 
-    // Turns red (text-red-500) when Prepared or Known count exceeds max limit
+    // Turns red (text-red-400, like Attune and Mastery) when Prepared or Known count exceeds max limit
     rerender(
       <SpellbookView
         character={{
@@ -490,7 +509,9 @@ describe('SpellbookView', () => {
         onUpdateCharacter={handleUpdate}
       />
     );
-    expect(screen.getByText('1 / 0')).toHaveClass('text-red-500');
+    expect(limitPill('prepared')).toHaveTextContent('1 / 0');
+    expect(screen.getByTestId('prepared-count')).toHaveClass('text-red-400');
+    expect(screen.getByRole('button', { name: 'Change Max Prepared' })).toHaveClass('text-red-400');
   });
 
   it('does not count spells absent from catalog as prepared or known', () => {
@@ -515,7 +536,7 @@ describe('SpellbookView', () => {
 
     expect(screen.getByText('Prepared:')).toBeInTheDocument();
     // Should be 0 / 8 (level 5 + INT mod 3 = 8), NOT 1 / 8
-    expect(screen.getByText('0 / 8')).toBeInTheDocument();
+    expect(limitPill('prepared')).toHaveTextContent('Prepared: 0 / 8');
   });
 
   it('displays cantrips count as x / max cantrips and turns red when exceeding limit', () => {
@@ -611,8 +632,11 @@ describe('SpellbookView', () => {
 
     render(<SpellbookView character={charWithSpells} catalog={richCatalog} />);
 
-    // Filter button is collapsed initially
+    // Filter button is collapsed initially, and uses the shared hover
     const filterToggle = screen.getByRole('button', { name: /Toggle Spellbook Filters/i });
+    expect(filterToggle).toHaveClass('btn-hover');
+    expect(screen.getByRole('button', { name: /Switch to (compact|list) spellbook view/i })).toHaveClass('btn-hover');
+    expect(screen.getByRole('button', { name: 'Finish copying all spells' })).toHaveClass('btn-hover');
     expect(screen.queryByLabelText('Filter Spellbook by Level')).not.toBeInTheDocument();
 
     // Open filter accordion

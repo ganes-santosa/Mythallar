@@ -93,6 +93,27 @@ describe('SpellSlotTracker', () => {
     expect(handleSetSlotsUsed).toHaveBeenCalledWith(1, 2);
   });
 
+  it('gives the rest and settings buttons the shared hover, but not while armed', () => {
+    render(
+      <SpellSlotTracker
+        character={mockCharacter}
+        onUseSlot={vi.fn()}
+        onRestoreSlot={vi.fn()}
+        onUpdateMaxSlot={vi.fn()}
+        onLongRest={vi.fn()}
+        onShortRest={vi.fn()}
+      />
+    );
+
+    expect(screen.getByRole('button', { name: 'Short Rest' })).toHaveClass('btn-hover');
+    expect(screen.getByRole('button', { name: 'Edit maximum spell slots' })).toHaveClass('btn-hover');
+    const longRest = screen.getByRole('button', { name: 'Long Rest' });
+    // Keeps its blue identity; only the hover is shared
+    expect(longRest).toHaveClass('btn-hover', 'bg-blue-950/40');
+    fireEvent.click(longRest);
+    expect(screen.getByRole('button', { name: /Click again to confirm Long Rest/i })).not.toHaveClass('btn-hover');
+  });
+
   it('calls onLongRest with two-click confirmation when Long Rest button is clicked', () => {
     const handleLongRest = vi.fn();
     render(
@@ -163,7 +184,7 @@ describe('SpellSlotTracker', () => {
 
   it('renders spell slots without prepared controls', () => {
     render(<SpellSlotTracker character={mockCharacter} onLongRest={vi.fn()} onShortRest={vi.fn()} />);
-    expect(screen.queryByLabelText(/Edit Max Prepared/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Max Prepared/i)).not.toBeInTheDocument();
   });
 
   it('toggles hints for spell slot breakdown', () => {

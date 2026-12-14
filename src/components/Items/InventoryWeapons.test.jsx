@@ -60,13 +60,71 @@ describe('Inventory weapon display', () => {
       '+2',
       '1d6 / 1d8 Bludgeoning',
       'Versatile',
-      'Mastery: Topple',
     ]);
+    // No mastery chip; the rules only show, as a section, once the kind is mastered
+    expect(within(card).queryByText(/Mastery:/)).not.toBeInTheDocument();
 
     fireEvent.click(within(card).getByRole('button', { name: 'Equip Staff of Power' }));
     const updated = handleUpdate.mock.calls[0][0];
     expect(updated.find((i) => i.id === 'w2').equipped).toBe(true);
     expect(updated.find((i) => i.id === 'w1').equipped).toBe(true);
+  });
+
+  it('shows the mastery rules under the notes instead of a chip for a mastered weapon', () => {
+    render(
+      <ItemsCard
+        items={ITEMS}
+        weaponMastery={{ kinds: ['Quarterstaff'], maxOverride: null }}
+        onUpdateItems={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByTestId('item-chip-w2'));
+    const card = screen.getByTestId('item-viewer-card');
+    expect(within(card).getAllByTestId('weapon-tag').map((t) => t.textContent)).not.toContain('Mastery: Topple');
+    const section = within(card).getByTestId('weapon-mastery-section');
+    expect(within(section).getByText('Mastery: Topple')).toBeInTheDocument();
+    expect(section).toHaveTextContent(/Prone condition/);
+  });
+
+  it('masters a weapon from the Master button in the Items detail card', () => {
+    const onUpdateWeaponMastery = vi.fn();
+    const { rerender } = render(
+      <ItemsCard
+        items={ITEMS}
+        weaponMastery={{ kinds: ['Dagger'], maxOverride: 2 }}
+        onUpdateItems={vi.fn()}
+        onUpdateWeaponMastery={onUpdateWeaponMastery}
+      />
+    );
+    fireEvent.click(screen.getByTestId('item-chip-w2'));
+    const card = screen.getByTestId('item-viewer-card');
+    fireEvent.click(within(card).getByRole('button', { name: 'Master Staff of Power' }));
+    expect(onUpdateWeaponMastery).toHaveBeenLastCalledWith({ kinds: ['Dagger', 'Quarterstaff'], maxOverride: 2 });
+
+    rerender(
+      <ItemsCard
+        items={ITEMS}
+        weaponMastery={{ kinds: ['Dagger', 'Quarterstaff'], maxOverride: 2 }}
+        onUpdateItems={vi.fn()}
+        onUpdateWeaponMastery={onUpdateWeaponMastery}
+      />
+    );
+    const mastered = within(screen.getByTestId('item-viewer-card')).getByRole('button', { name: 'Unmaster Staff of Power' });
+    expect(mastered).toHaveTextContent('Mastered');
+    fireEvent.click(mastered);
+    expect(onUpdateWeaponMastery).toHaveBeenLastCalledWith({ kinds: ['Dagger'], maxOverride: 2 });
+  });
+
+  it('offers no Master button without a mastery updater or when mastery is off', () => {
+    const { unmount } = render(<ItemsCard items={ITEMS} onUpdateItems={vi.fn()} />);
+    fireEvent.click(screen.getByTestId('item-chip-w2'));
+    expect(screen.queryByRole('button', { name: 'Master Staff of Power' })).not.toBeInTheDocument();
+    unmount();
+
+    render(<ItemsCard items={ITEMS} canMasterWeapons={false} onUpdateItems={vi.fn()} onUpdateWeaponMastery={vi.fn()} />);
+    fireEvent.click(screen.getByTestId('item-chip-w2'));
+    expect(screen.queryByRole('button', { name: 'Master Staff of Power' })).not.toBeInTheDocument();
   });
 
   it('uses a bow icon for ranged weapons and a sword for melee weapons', () => {

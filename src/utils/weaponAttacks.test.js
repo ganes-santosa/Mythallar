@@ -11,6 +11,8 @@ import {
   getMasteryMax,
   canMasterWeapons,
   isKindMastered,
+  isWeaponItemMastered,
+  toggleWeaponItemMastery,
   getWeaponTags,
 } from './weaponAttacks';
 
@@ -146,6 +148,69 @@ describe('computeWeaponAttack', () => {
   it('returns null for items without weapon data', () => {
     expect(computeWeaponAttack({ name: 'Rope' }, makeSheet(), 1)).toBeNull();
   });
+
+  it('explains damage with a breakdown of every bonus', () => {
+    const item = { name: 'Longsword, +1', weapon: { ...LONGSWORD, magicBonus: 1 } };
+    expect(computeWeaponAttack(item, makeSheet(), 1).damageNote).toBe('1d8 + 3 STR + 1 Magic');
+    // A +0 modifier still shows, so it's clear it was counted
+    const weak = makeSheet({ abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10, scoreBonuses: {} } });
+    expect(computeWeaponAttack({ name: 'Longsword', weapon: LONGSWORD }, weak, 1).damageNote).toBe('1d8 + 0 STR');
+  });
+});
+
+describe('fighting style feats', () => {
+  const withStyle = (name) => makeSheet({ feats: [{ name }] });
+
+  it('Dueling adds +2 damage to one-handed melee weapons, but not two-handed or versatile two-handed use', () => {
+    const sheet = withStyle('Dueling');
+    const longsword = computeWeaponAttack({ name: 'Longsword', weapon: LONGSWORD }, sheet, 1);
+    expect(longsword.damage).toBe('1d8+5');
+    expect(longsword.versatileDamage).toBe('1d10+3');
+    expect(longsword.damageNote).toBe('1d8 + 3 STR + 2 Dueling (no other weapon in hand)');
+    expect(longsword.toHit).toBe(3 + 2);
+
+    const glaive = computeWeaponAttack({ name: 'Glaive', weapon: GLAIVE }, sheet, 1);
+    expect(glaive.damage).toBe('1d10+3');
+    expect(computeWeaponAttack({ name: 'Shortbow', weapon: SHORTBOW }, sheet, 1).damage).toBe('1d6+1');
+  });
+
+  it('matches the style however the feat is named', () => {
+    expect(computeWeaponAttack({ name: 'Rapier', weapon: RAPIER }, withStyle('Fighting Style: Dueling'), 1).damage).toBe('1d8+5');
+    expect(computeWeaponAttack({ name: 'Rapier', weapon: RAPIER }, withStyle(' dueling '), 1).damage).toBe('1d8+5');
+  });
+
+  it('Archery adds +2 to hit with ranged weapons only', () => {
+    const sheet = withStyle('Archery');
+    const bow = computeWeaponAttack({ name: 'Shortbow', weapon: SHORTBOW }, sheet, 1);
+    expect(bow.toHit).toBe(1 + 2 + 2);
+    expect(bow.toHitNote).toBe('+1 DEX + 2 Proficiency + 2 Archery');
+    expect(bow.damage).toBe('1d6+1');
+    expect(computeWeaponAttack({ name: 'Longsword', weapon: LONGSWORD }, sheet, 1).toHit).toBe(3 + 2);
+  });
+
+  it('Thrown Weapon Fighting adds +2 damage when a thrown weapon is thrown', () => {
+    const sheet = withStyle('Thrown Weapon Fighting');
+    const handaxe = computeWeaponAttack({ name: 'Handaxe', weapon: HANDAXE }, sheet, 1);
+    // A melee weapon you can throw: the melee hit stays, the thrown hit gets its own line
+    expect(handaxe.damage).toBe('1d6+3');
+    expect(handaxe.thrownDamage).toBe('1d6+5');
+    expect(handaxe.thrownNote).toBe('1d6 + 3 STR + 2 Thrown Weapon Fighting');
+    // A ranged weapon with Thrown (Dart) is always thrown
+    const dart = { ...SHORTBOW, kind: 'Dart', damage: '1d4', properties: ['finesse', 'thrown'] };
+    const dartAttack = computeWeaponAttack({ name: 'Dart', weapon: dart }, sheet, 1);
+    expect(dartAttack.damage).toBe('1d4+5');
+    expect(dartAttack.thrownDamage).toBeNull();
+  });
+
+  it('shows a thrown line when Dueling stops applying to the throw', () => {
+    const handaxe = computeWeaponAttack({ name: 'Handaxe', weapon: HANDAXE }, withStyle('Dueling'), 1);
+    expect(handaxe.damage).toBe('1d6+5');
+    expect(handaxe.thrownDamage).toBe('1d6+3');
+  });
+
+  it('has no thrown line when throwing changes nothing', () => {
+    expect(computeWeaponAttack({ name: 'Handaxe', weapon: HANDAXE }, makeSheet(), 1).thrownDamage).toBeNull();
+  });
 });
 
 describe('computeUnarmedStrike', () => {
@@ -159,6 +224,41 @@ describe('computeUnarmedStrike', () => {
   it('never shows negative damage', () => {
     const sheet = makeSheet({ abilities: { str: 6, dex: 10, con: 10, int: 10, wis: 10, cha: 10, scoreBonuses: {} } });
     expect(computeUnarmedStrike(sheet, 1).damage).toBe('0');
+  });
+
+  it('explains the damage', () => {
+    expect(computeUnarmedStrike(makeSheet(), 1).damageNote).toBe('1 + 3 STR');
+  });
+
+  describe('Monk Martial Arts', () => {
+    const dexMonk = makeSheet({ abilities: { str: 10, dex: 16, con: 10, int: 10, wis: 10, cha: 10, scoreBonuses: {} } });
+    const monk = (level, ruleset = '2024', extra = []) => ({ classes: [{ className: 'Monk', level }, ...extra], ruleset });
+
+    it('uses the Martial Arts die and the better of STR or DEX (2024)', () => {
+      const result = computeUnarmedStrike(dexMonk, 1, monk(1));
+      expect(result.damage).toBe('1d6+3');
+      expect(result.toHit).toBe(3 + 2);
+      expect(result.ability).toBe('dex');
+      expect(result.damageNote).toBe('1d6 Martial Arts + 3 DEX');
+      // A stronger monk keeps STR
+      expect(computeUnarmedStrike(makeSheet(), 1, monk(1)).ability).toBe('str');
+    });
+
+    it('grows the die with Monk level, counting only Monk levels', () => {
+      expect(computeUnarmedStrike(dexMonk, 5, monk(5)).damage).toBe('1d8+3');
+      expect(computeUnarmedStrike(dexMonk, 11, monk(11)).damage).toBe('1d10+3');
+      expect(computeUnarmedStrike(dexMonk, 17, monk(17)).damage).toBe('1d12+3');
+      expect(computeUnarmedStrike(dexMonk, 6, monk(4, '2024', [{ className: 'Fighter', level: 2 }])).damage).toBe('1d6+3');
+    });
+
+    it('uses the 2014 dice for 2014 characters', () => {
+      expect(computeUnarmedStrike(dexMonk, 1, monk(1, '2014')).damage).toBe('1d4+3');
+      expect(computeUnarmedStrike(dexMonk, 17, monk(17, '2014')).damage).toBe('1d10+3');
+    });
+
+    it('leaves non-Monks with 1 + STR', () => {
+      expect(computeUnarmedStrike(dexMonk, 1, { classes: [{ className: 'Fighter', level: 1 }] }).damage).toBe('1');
+    });
   });
 });
 
@@ -179,6 +279,33 @@ describe('getWeaponTags', () => {
   });
   it('returns no tags without a weapon', () => {
     expect(getWeaponTags(null)).toEqual([]);
+  });
+  it('leaves out the mastery tag when asked', () => {
+    expect(getWeaponTags(RAPIER, { omitMastery: true }).map((t) => t.label)).toEqual(['Martial Melee', '1d8 Piercing', 'Finesse']);
+  });
+});
+
+describe('isWeaponItemMastered', () => {
+  const sheet = makeSheet({ weaponMastery: { kinds: ['Quarterstaff'], maxOverride: null } });
+  it('matches the weapon kind, then base item, then name', () => {
+    expect(isWeaponItemMastered({ name: 'Staff of Power', weapon: { ...RAPIER, kind: 'Quarterstaff' } }, sheet)).toBe(true);
+    expect(isWeaponItemMastered({ name: 'Staff', weapon: { ...RAPIER, kind: '', baseItem: 'Quarterstaff' } }, sheet)).toBe(true);
+    expect(isWeaponItemMastered({ name: 'Quarterstaff', weapon: { ...RAPIER, kind: '' } }, sheet)).toBe(true);
+    expect(isWeaponItemMastered({ name: 'Rapier', weapon: RAPIER }, sheet)).toBe(false);
+  });
+  it('is false for items without a weapon block', () => {
+    expect(isWeaponItemMastered({ name: 'Quarterstaff' }, sheet)).toBe(false);
+  });
+});
+
+describe('toggleWeaponItemMastery', () => {
+  const staff = { name: 'Staff of Power', weapon: { ...RAPIER, kind: 'Quarterstaff' } };
+  it('adds the item kind, keeping the max override', () => {
+    expect(toggleWeaponItemMastery({ kinds: ['Dagger'], maxOverride: 2 }, staff)).toEqual({ kinds: ['Dagger', 'Quarterstaff'], maxOverride: 2 });
+    expect(toggleWeaponItemMastery(undefined, staff)).toEqual({ kinds: ['Quarterstaff'], maxOverride: null });
+  });
+  it('removes the kind case-insensitively when already mastered', () => {
+    expect(toggleWeaponItemMastery({ kinds: ['quarterstaff ', 'Dagger'], maxOverride: null }, staff)).toEqual({ kinds: ['Dagger'], maxOverride: null });
   });
 });
 
