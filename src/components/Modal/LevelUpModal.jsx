@@ -187,10 +187,12 @@ export default function LevelUpModal({
   const currentLevel = targetClassIdx >= 0 ? classes[targetClassIdx].level : 0;
   const nextLevel = targetClassIdx >= 0 ? currentLevel + 1 : 1;
   const reqSubclassLevel = getSubclassLevel(targetClassName, ruleset);
-  const isSubclassEligible = nextLevel >= reqSubclassLevel;
   const currentClassSubclass = (targetClassIdx >= 0 ? classes[targetClassIdx]?.subclass : '')
     || (targetClassIdx === 0 ? character?.sheet?.identity?.subclass : '')
     || '';
+  // A subclass is chosen once, at the subclass level (or later if it was skipped), then kept.
+  // Changing it afterwards is a manual edit on the sheet, not part of leveling up.
+  const isSubclassEligible = nextLevel >= reqSubclassLevel && !currentClassSubclass;
 
   // Class data and subclasses for target class
   const classRecord = allClasses.find((c) => c.name === targetClassName && (!ruleset || c.edition === ruleset))
@@ -518,9 +520,9 @@ export default function LevelUpModal({
                 </div>
 
                 <p className="text-[11px] text-slate-300 leading-snug">
-                  {currentClassSubclass
-                    ? `Current: ${currentClassSubclass}. Select below to change your archetype.`
-                    : `You've unlocked your subclass! Select your ${getSubclassLabel(targetClassName)}:`}
+                  {nextLevel === reqSubclassLevel
+                    ? `You've unlocked your subclass! Select your ${getSubclassLabel(targetClassName)}:`
+                    : `You haven't chosen your ${getSubclassLabel(targetClassName)} yet. Select it now to get its features so far:`}
                 </p>
 
                 <select

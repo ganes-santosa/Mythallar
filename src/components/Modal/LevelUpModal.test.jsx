@@ -742,4 +742,33 @@ describe('LevelUpModal', () => {
       expect(confirmed.sheet.trackedResources.some((r) => r.name === 'Scholar')).toBe(false);
     });
   });
+
+  describe('subclass picker', () => {
+    const renderFighter = (cls) =>
+      render(
+        <LevelUpModal
+          isOpen={true}
+          onClose={vi.fn()}
+          character={{ id: 'f', name: 'F', ruleset: '2024', className: 'Fighter', level: cls.level, classes: [cls] }}
+          initialMode="levelup"
+          onConfirmLevelUp={vi.fn()}
+          onUpdateCharacter={vi.fn()}
+        />
+      );
+
+    it('is hidden once the class has a subclass', () => {
+      renderFighter({ className: 'Fighter', level: 3, subclass: 'Champion' });
+      expect(screen.queryByLabelText(/Select Martial Archetype/i)).not.toBeInTheDocument();
+    });
+
+    it('is offered past the subclass level when none was chosen', () => {
+      renderFighter({ className: 'Fighter', level: 4 });
+      expect(screen.getByLabelText(/Select Martial Archetype/i)).toBeInTheDocument();
+    });
+
+    it('is hidden before the subclass level', () => {
+      renderFighter({ className: 'Fighter', level: 1 });
+      expect(screen.queryByLabelText(/Select Martial Archetype/i)).not.toBeInTheDocument();
+    });
+  });
 });
