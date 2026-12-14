@@ -12,7 +12,7 @@ import {
   normalizeHitDice,
   recoverHitDiceOnLongRest,
 } from './utils/storage';
-import { getEffectiveMaxSlots, isWizardCharacter } from './utils/spellSlots';
+import { getEffectiveMaxSlots, isWizardCharacter, pickSlotForCast } from './utils/spellSlots';
 import { recoverResourcesOnRest } from './utils/dndCalculations';
 import { exportCharacterJSON, validateAndImportCharacterJSON } from './utils/fileExport';
 import { useSpellFilter } from './hooks/useSpellFilter';
@@ -1430,7 +1430,8 @@ export default function App() {
 
       const classes = activeCharacter.classes || [{ className: activeCharacter.className, level: activeCharacter.level }];
       const hasWarlock = classes.some((c) => c.className === 'Warlock');
-      const isPureWarlock = activeCharacter.className === 'Warlock';
+      // Only Pact slots return on a Short Rest; a Warlock multiclass keeps its other slots spent
+      const isPureWarlock = classes.every((c) => c.className === 'Warlock');
 
       let nextPactUsed = activeCharacter.pactSlotsUsed || 0;
       if (hasWarlock || isPureWarlock) {
@@ -1486,15 +1487,10 @@ export default function App() {
         }
       }
 
-      // Also restore pact slots if pure/multiclass Warlock on Short Rest
-      const classes = activeCharacter.classes || [{ className: activeCharacter.className, level: activeCharacter.level }];
-      const hasWarlock = classes.some((c) => c.className === 'Warlock');
-      const nextPactUsed = hasWarlock || activeCharacter.className === 'Warlock' ? 0 : activeCharacter.pactSlotsUsed || 0;
-
+      // Arcane Recovery only returns the chosen slots; Pact slots come back with the Short Rest itself
       updateActiveCharacter({
         ...activeCharacter,
         slotsUsed: nextUsed,
-        pactSlotsUsed: nextPactUsed,
         arcaneRecoveryUsed: true,
       });
       showToast('Arcane Recovery: Spell slots restored!', 'success');
@@ -1520,38 +1516,23 @@ export default function App() {
         return;
       }
 
-      // Check available slots
-      const maxSlots = getEffectiveMaxSlots(
-        char.className,
-        char.level,
-        char.customSlots,
-        char
-      );
+      // Lowest free slot that fits: shared slots or Pact Magic
+      const slot = pickSlotForCast(char, spell.level);
 
-      // Find lowest available slot level >= spell.level
-      let slotToUse = null;
-      for (let lvl = spell.level; lvl <= 9; lvl++) {
-        const max = maxSlots[lvl] || 0;
-        const used = char.slotsUsed?.[lvl] || 0;
-        if (used < max) {
-          slotToUse = lvl;
-          break;
-        }
-      }
-
-      if (slotToUse === null) {
+      if (!slot) {
         showToast(`No available spell slots to cast ${spell.name} (Level ${spell.level}+)`, 'error');
         return;
       }
 
-      handleUseSlot(slotToUse);
-      const isUpcast = slotToUse > spell.level;
+      if (slot.type === 'pact') handleUsePactSlot();
+      else handleUseSlot(slot.level);
+      const isUpcast = slot.level > spell.level;
       showToast(
-        `Cast ${spell.name} using Level ${slotToUse} slot${isUpcast ? ' (Upcast)' : ''}`,
+        `Cast ${spell.name} using Level ${slot.level} ${slot.type === 'pact' ? 'Pact ' : ''}slot${isUpcast ? ' (Upcast)' : ''}`,
         'success'
       );
     },
-    [handleUseSlot, showToast]
+    [handleUseSlot, handleUsePactSlot, showToast]
   );
 
   const rightPaneScrollRef = useRef(null);

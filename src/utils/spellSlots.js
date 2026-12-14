@@ -1,3 +1,5 @@
+import { CLASS_SPELLCASTING_ABILITY, getAbilityModifier, getEffectiveAbilities } from './dndCalculations';
+
 // Standard 5e Full Caster Spell Slots Table (Level 1 - 20)
 export const FULL_CASTER_TABLE = {
   1: { 1: 2 },
@@ -73,6 +75,57 @@ export const WARLOCK_TABLE = {
 export const FULL_CASTERS = new Set(['Wizard', 'Cleric', 'Druid', 'Sorcerer', 'Bard']);
 export const HALF_CASTERS = new Set(['Paladin', 'Ranger']);
 
+const is2024 = (ruleset) => ruleset === '2024';
+
+/** Eldritch Knight (Fighter) and Arcane Trickster (Rogue) cast as third casters. */
+function thirdCasterSubclass(className, subclass = '') {
+  if (className === 'Fighter' && /eldritch/i.test(subclass)) return 'Eldritch Knight';
+  if (className === 'Rogue' && /trickster/i.test(subclass)) return 'Arcane Trickster';
+  return null;
+}
+
+/** How a class casts: 'full', 'half', 'artificer', 'third', 'pact' (Warlock) or null. */
+function casterKind(className, subclass = '') {
+  if (FULL_CASTERS.has(className)) return 'full';
+  if (HALF_CASTERS.has(className)) return 'half';
+  if (className === 'Artificer') return 'artificer';
+  if (className === 'Warlock') return 'pact';
+  return thirdCasterSubclass(className, subclass) ? 'third' : null;
+}
+
+/** Whether the class has the Spellcasting feature yet (2014 half casters start at 2, third casters at 3). */
+function hasSpellcastingFeature(kind, level, ruleset) {
+  if (kind === 'full' || kind === 'artificer') return true;
+  if (kind === 'half') return is2024(ruleset) || level >= 2;
+  if (kind === 'third') return level >= 3;
+  return false;
+}
+
+/** Slots from the class's own table (used when it is the character's only Spellcasting class). */
+function ownClassSlots(kind, level, ruleset) {
+  const lvl = Math.min(20, Math.max(1, Number(level) || 1));
+  if (kind === 'full') return { ...FULL_CASTER_TABLE[lvl] };
+  if (kind === 'half') {
+    // 2024 Paladins and Rangers cast from level 1; from level 2 both editions share one table
+    return is2024(ruleset) && lvl === 1 ? { 1: 2 } : { ...HALF_CASTER_TABLE[lvl] };
+  }
+  if (kind === 'artificer') return { ...FULL_CASTER_TABLE[Math.ceil(lvl / 2)] };
+  if (kind === 'third') return lvl >= 3 ? { ...FULL_CASTER_TABLE[Math.ceil(lvl / 3)] } : {};
+  return {};
+}
+
+/** Levels a class adds to the multiclass spellcaster level. */
+function multiclassCasterLevels(kind, level, ruleset) {
+  if (kind === 'full') return level;
+  // 2014 rounds half-caster levels down, 2024 rounds them up
+  if (kind === 'half') return is2024(ruleset) ? Math.ceil(level / 2) : Math.floor(level / 2);
+  if (kind === 'artificer') return Math.ceil(level / 2);
+  if (kind === 'third') return Math.floor(level / 3);
+  return 0;
+}
+
+const KIND_LABELS = { full: 'Full Caster', half: 'Half Caster', artificer: 'Artificer', third: '1/3 Caster' };
+
 /**
  * Normalizes character classes array from character object or fallback.
  */
@@ -131,10 +184,13 @@ export function getTotalCharacterLevel(character) {
 }
 
 /**
- * Calculates multiclass spellcasting slots breakdown and effective caster level.
+ * Calculates spell slots and effective caster level.
+ * One Spellcasting class uses its own table, even next to non-caster classes.
+ * Two or more add up their caster levels on the multiclass table. Pact Magic is always separate.
  */
 export function calculateMulticlassSpellSlots(character) {
   const classes = getCharacterClasses(character);
+  const ruleset = character?.ruleset;
 
   // Check if pure single-class non-multiclass
   if (classes.length === 1) {
@@ -148,10 +204,10 @@ export function calculateMulticlassSpellSlots(character) {
         pactSource: { className: 'Warlock', level: single.level, slots: { ...WARLOCK_TABLE[single.level] } },
       };
     }
-    const shared = calculateDefaultSlots(single.className, single.level);
+    const kind = casterKind(single.className, single.subclass);
     return {
-      sharedSlots: shared,
-      casterLevel: FULL_CASTERS.has(single.className) ? single.level : HALF_CASTERS.has(single.className) ? Math.floor(single.level / 2) : 0,
+      sharedSlots: ownClassSlots(kind, single.level, ruleset),
+      casterLevel: multiclassCasterLevels(kind, single.level, ruleset),
       sources: [
         {
           className: single.className,
@@ -164,46 +220,41 @@ export function calculateMulticlassSpellSlots(character) {
     };
   }
 
-  // Multiclass 5e rules:
-  // Full Casters: 1 per level
-  // Paladin, Ranger: Math.floor(level / 2)
-  // Artificer: Math.ceil(level / 2)
-  // Warlock: tracked separately as Pact Magic
   let totalCasterLevel = 0;
   const sources = [];
+  const spellcasters = [];
   let pactSlots = {};
   let pactSource = null;
 
   for (const c of classes) {
     const { className, level } = c;
-    if (FULL_CASTERS.has(className)) {
-      totalCasterLevel += level;
-      sources.push({ className, level, contribution: level, type: 'Full Caster' });
-    } else if (HALF_CASTERS.has(className)) {
-      const contrib = Math.floor(level / 2);
-      totalCasterLevel += contrib;
-      sources.push({ className, level, contribution: contrib, type: 'Half Caster' });
-    } else if (className === 'Artificer') {
-      const contrib = Math.ceil(level / 2);
-      totalCasterLevel += contrib;
-      sources.push({ className, level, contribution: contrib, type: 'Artificer' });
-    } else if (className === 'Warlock') {
+    const kind = casterKind(className, c.subclass);
+    if (kind === 'pact') {
       pactSlots = { ...WARLOCK_TABLE[level] };
       pactSource = { className: 'Warlock', level, slots: pactSlots };
-    } else if (
-      (className === 'Fighter' && /eldritch/i.test(c.subclass || '')) ||
-      (className === 'Rogue' && /trickster/i.test(c.subclass || ''))
-    ) {
-      const contrib = Math.floor(level / 3);
+    } else if (kind) {
+      const contrib = multiclassCasterLevels(kind, level, ruleset);
       totalCasterLevel += contrib;
-      sources.push({ className: `${className} (${c.subclass})`, level, contribution: contrib, type: '1/3 Caster' });
+      if (hasSpellcastingFeature(kind, level, ruleset)) spellcasters.push({ kind, level });
+      sources.push({
+        className: kind === 'third' ? `${className} (${c.subclass})` : className,
+        level,
+        contribution: contrib,
+        type: KIND_LABELS[kind],
+      });
     } else {
       sources.push({ className, level, contribution: 0, type: 'Non-Caster' });
     }
   }
 
   totalCasterLevel = Math.min(20, totalCasterLevel);
-  const sharedSlots = totalCasterLevel > 0 ? { ...(FULL_CASTER_TABLE[totalCasterLevel] || {}) } : {};
+  let sharedSlots = {};
+  if (spellcasters.length === 1) {
+    // The multiclass table only applies with two or more Spellcasting classes
+    sharedSlots = ownClassSlots(spellcasters[0].kind, spellcasters[0].level, ruleset);
+  } else if (spellcasters.length > 1 && totalCasterLevel > 0) {
+    sharedSlots = { ...(FULL_CASTER_TABLE[totalCasterLevel] || {}) };
+  }
 
   return {
     sharedSlots,
@@ -215,40 +266,42 @@ export function calculateMulticlassSpellSlots(character) {
 }
 
 /**
- * Calculates default max spell slots per level for a given class and character level (1-20).
+ * Calculates default max spell slots per level for a single class (1-20).
+ * Pass `ruleset` and `subclass` for edition differences and third casters.
  */
-export function calculateDefaultSlots(className, level) {
+export function calculateDefaultSlots(className, level, { ruleset, subclass } = {}) {
   const lvl = Math.min(20, Math.max(1, Number(level) || 1));
   const normClass = className ? className.trim() : '';
-
-  if (FULL_CASTERS.has(normClass)) {
-    return { ...FULL_CASTER_TABLE[lvl] };
-  }
-
-  if (HALF_CASTERS.has(normClass)) {
-    return { ...HALF_CASTER_TABLE[lvl] };
-  }
-
-  if (normClass === 'Warlock') {
-    return { ...WARLOCK_TABLE[lvl] };
-  }
-
-  if (normClass === 'Artificer') {
-    const effLvl = Math.max(1, Math.ceil(lvl / 2));
-    return { ...HALF_CASTER_TABLE[effLvl * 2] || HALF_CASTER_TABLE[2] };
-  }
-
-  return {};
+  if (normClass === 'Warlock') return { ...WARLOCK_TABLE[lvl] };
+  return ownClassSlots(casterKind(normClass, subclass), lvl, ruleset);
 }
 
 const PREPARED_CASTERS = new Set(['Cleric', 'Druid', 'Wizard', 'Paladin', 'Artificer']);
 
+// 2014: spells known
 const KNOWN_SPELLS_TABLE = {
   Bard: [4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 15, 16, 18, 19, 19, 20, 22, 22, 22],
   Sorcerer: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 12, 13, 13, 14, 14, 15, 15, 15, 15],
   Warlock: [2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15],
   Ranger: [0, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11],
 };
+
+// 2024: every caster prepares a fixed number from its class table (PHB 2024 "Prepared Spells")
+const FULL_PREPARED_2024 = [4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 17, 18, 18, 19, 20, 21, 22];
+const HALF_PREPARED_2024 = [2, 3, 4, 5, 6, 6, 7, 7, 9, 9, 10, 10, 11, 11, 12, 12, 14, 14, 15, 15];
+const PREPARED_SPELLS_2024 = {
+  Bard: FULL_PREPARED_2024,
+  Cleric: FULL_PREPARED_2024,
+  Druid: FULL_PREPARED_2024,
+  Sorcerer: [2, 4, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 17, 18, 18, 19, 20, 21, 22],
+  Wizard: [4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 18, 19, 21, 22, 23, 24, 25],
+  Warlock: [2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15],
+  Paladin: HALF_PREPARED_2024,
+  Ranger: HALF_PREPARED_2024,
+};
+
+// Eldritch Knight / Arcane Trickster: spells known (2014) or prepared (2024), from level 3
+const THIRD_CASTER_SPELLS = [0, 0, 3, 4, 4, 4, 5, 6, 6, 7, 8, 8, 9, 10, 10, 11, 11, 11, 12, 13];
 
 const CANTRIPS_KNOWN_TABLE = {
   Wizard: [3, 3, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5],
@@ -260,22 +313,41 @@ const CANTRIPS_KNOWN_TABLE = {
   Artificer: [2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4],
 };
 
+const PREPARED_ABILITY = { Wizard: 'int', Artificer: 'int', Cleric: 'wis', Druid: 'wis', Paladin: 'cha' };
+
 /**
- * Calculates standard 5e max prepared spells for prepared casters.
+ * Spellcasting ability per casting class, in class order: [{ className, ability }].
+ * Multiclass casters have one spell save DC and attack bonus per class.
  */
-export function calculateDefaultMaxPrepared(className, level, abilityMod = 3) {
+export function getSpellcastingAbilities(character) {
+  const out = [];
+  for (const c of getCharacterClasses(character)) {
+    const kind = casterKind(c.className, c.subclass);
+    if (!kind || out.some((o) => o.className === c.className)) continue;
+    out.push({ className: c.className, ability: kind === 'third' ? 'int' : CLASS_SPELLCASTING_ABILITY[c.className] || 'int' });
+  }
+  return out;
+}
+
+/**
+ * Max prepared spells for one class.
+ * 2014: level (half for Paladin and Artificer) + ability modifier, minimum 1; null for known casters.
+ * 2024 (`opts.ruleset`): the class table; every caster prepares.
+ */
+export function calculateDefaultMaxPrepared(className, level, abilityMod = 3, { ruleset, subclass } = {}) {
   const lvl = Math.min(20, Math.max(1, Number(level) || 1));
   const normClass = className ? className.trim() : '';
+
+  if (is2024(ruleset)) {
+    if (PREPARED_SPELLS_2024[normClass]) return PREPARED_SPELLS_2024[normClass][lvl - 1];
+    if (thirdCasterSubclass(normClass, subclass)) return lvl >= 3 ? THIRD_CASTER_SPELLS[lvl - 1] : null;
+  }
 
   if (normClass === 'Cleric' || normClass === 'Druid' || normClass === 'Wizard') {
     return Math.max(1, lvl + abilityMod);
   }
 
-  if (normClass === 'Paladin') {
-    return Math.max(1, Math.floor(lvl / 2) + abilityMod);
-  }
-
-  if (normClass === 'Artificer') {
+  if (normClass === 'Paladin' || normClass === 'Artificer') {
     return Math.max(1, Math.floor(lvl / 2) + abilityMod);
   }
 
@@ -283,21 +355,30 @@ export function calculateDefaultMaxPrepared(className, level, abilityMod = 3) {
 }
 
 /**
- * Calculates standard 5e max known spells for known casters (Bard, Sorcerer, Ranger, Warlock).
+ * Max known spells for 2014 known casters (Bard, Sorcerer, Ranger, Warlock, Eldritch Knight,
+ * Arcane Trickster). 2024 has no known casters.
  */
-export function calculateDefaultMaxKnown(className, level) {
+export function calculateDefaultMaxKnown(className, level, { ruleset, subclass } = {}) {
+  if (is2024(ruleset)) return null;
   const lvl = Math.min(20, Math.max(1, Number(level) || 1));
   const normClass = className ? className.trim() : '';
+  if (thirdCasterSubclass(normClass, subclass)) return lvl >= 3 ? THIRD_CASTER_SPELLS[lvl - 1] : null;
   const table = KNOWN_SPELLS_TABLE[normClass];
   return Array.isArray(table) ? table[lvl - 1] : null;
 }
 
 /**
- * Calculates standard 5e max cantrips known for cantrip casters.
+ * Max cantrips known for one class (same in both editions).
  */
-export function calculateDefaultMaxCantrips(className, level) {
+export function calculateDefaultMaxCantrips(className, level, { subclass } = {}) {
   const lvl = Math.min(20, Math.max(1, Number(level) || 1));
   const normClass = className ? className.trim() : '';
+  const third = thirdCasterSubclass(normClass, subclass);
+  if (third) {
+    if (lvl < 3) return null;
+    // Arcane Tricksters also know Mage Hand
+    return (third === 'Arcane Trickster' ? 3 : 2) + (lvl >= 10 ? 1 : 0);
+  }
   const table = CANTRIPS_KNOWN_TABLE[normClass];
   return Array.isArray(table) ? table[lvl - 1] : null;
 }
@@ -309,7 +390,17 @@ export function getEffectiveMaxPreparedInfo(character) {
   if (!character) return { total: null, breakdown: [], isCustom: false, hasPreparedCaster: false };
 
   const classes = getCharacterClasses(character);
-  const hasPreparedCaster = classes.some((c) => PREPARED_CASTERS.has(c.className));
+  const ruleset = character.ruleset;
+  // Characters without a sheet (legacy) fall back to a +3 modifier
+  const abilities = character.sheet?.abilities
+    ? getEffectiveAbilities(character.sheet.abilities, character.sheet.feats || [])
+    : null;
+  const limits = classes.map((c) => {
+    const ability = PREPARED_ABILITY[c.className] || 'cha';
+    const mod = abilities ? getAbilityModifier(abilities[ability]) : 3;
+    return { c, ability, mod, limit: calculateDefaultMaxPrepared(c.className, c.level, mod, { ruleset, subclass: c.subclass }) };
+  });
+  const hasPreparedCaster = limits.some((l) => l.limit !== null);
 
   if (typeof character.customMaxPrepared === 'number') {
     return {
@@ -323,25 +414,20 @@ export function getEffectiveMaxPreparedInfo(character) {
   const breakdown = [];
   let total = 0;
 
-  for (const c of classes) {
-    const defaultMod = 3;
-    const abilityName =
-      c.className === 'Wizard' || c.className === 'Artificer'
-        ? 'INT'
-        : c.className === 'Cleric' || c.className === 'Druid'
-        ? 'WIS'
-        : 'CHA';
-
-    const preparedLimit = calculateDefaultMaxPrepared(c.className, c.level, defaultMod);
-    if (preparedLimit !== null) {
-      total += preparedLimit;
-      breakdown.push({
-        className: c.className,
-        level: c.level,
-        amount: preparedLimit,
-        formula: `${c.className}: Level ${c.level} + ${defaultMod} ${abilityName}`,
-      });
-    }
+  for (const { c, ability, mod, limit } of limits) {
+    if (limit === null) continue;
+    total += limit;
+    const fromTable = is2024(ruleset) && c.className !== 'Artificer';
+    const halfLevel = c.className === 'Paladin' || c.className === 'Artificer';
+    const modText = mod < 0 ? `- ${Math.abs(mod)}` : `+ ${mod}`;
+    breakdown.push({
+      className: c.className,
+      level: c.level,
+      amount: limit,
+      formula: fromTable
+        ? `${c.className}: Level ${c.level} (class table)`
+        : `${c.className}: ${halfLevel ? 'Half ' : ''}Level ${halfLevel ? Math.floor(c.level / 2) : c.level} ${modText} ${ability.toUpperCase()}`,
+    });
   }
 
   return {
@@ -359,7 +445,9 @@ export function getEffectiveMaxKnownInfo(character) {
   if (!character) return { total: null, breakdown: [], isCustom: false, hasKnownCaster: false };
 
   const classes = getCharacterClasses(character);
-  const hasKnownCaster = classes.some((c) => Object.prototype.hasOwnProperty.call(KNOWN_SPELLS_TABLE, c.className));
+  const ruleset = character.ruleset;
+  const limits = classes.map((c) => ({ c, limit: calculateDefaultMaxKnown(c.className, c.level, { ruleset, subclass: c.subclass }) }));
+  const hasKnownCaster = limits.some((l) => l.limit !== null);
 
   if (typeof character.customMaxKnown === 'number') {
     return {
@@ -373,17 +461,15 @@ export function getEffectiveMaxKnownInfo(character) {
   const breakdown = [];
   let total = 0;
 
-  for (const c of classes) {
-    const knownLimit = calculateDefaultMaxKnown(c.className, c.level);
-    if (knownLimit !== null) {
-      total += knownLimit;
-      breakdown.push({
-        className: c.className,
-        level: c.level,
-        amount: knownLimit,
-        formula: `${c.className}: Level ${c.level}`,
-      });
-    }
+  for (const { c, limit } of limits) {
+    if (limit === null) continue;
+    total += limit;
+    breakdown.push({
+      className: c.className,
+      level: c.level,
+      amount: limit,
+      formula: `${c.className}: Level ${c.level}`,
+    });
   }
 
   return {
@@ -401,7 +487,8 @@ export function getEffectiveMaxCantripsInfo(character) {
   if (!character) return { total: null, breakdown: [], isCustom: false, hasCantripCaster: false };
 
   const classes = getCharacterClasses(character);
-  const hasCantripCaster = classes.some((c) => Object.prototype.hasOwnProperty.call(CANTRIPS_KNOWN_TABLE, c.className));
+  const limits = classes.map((c) => ({ c, limit: calculateDefaultMaxCantrips(c.className, c.level, { subclass: c.subclass }) }));
+  const hasCantripCaster = limits.some((l) => l.limit !== null);
 
   if (typeof character.customMaxCantrips === 'number') {
     return {
@@ -415,17 +502,15 @@ export function getEffectiveMaxCantripsInfo(character) {
   const breakdown = [];
   let total = 0;
 
-  for (const c of classes) {
-    const cantripLimit = calculateDefaultMaxCantrips(c.className, c.level);
-    if (cantripLimit !== null) {
-      total += cantripLimit;
-      breakdown.push({
-        className: c.className,
-        level: c.level,
-        amount: cantripLimit,
-        formula: `${c.className}: Level ${c.level}`,
-      });
-    }
+  for (const { c, limit } of limits) {
+    if (limit === null) continue;
+    total += limit;
+    breakdown.push({
+      className: c.className,
+      level: c.level,
+      amount: limit,
+      formula: `${c.className}: Level ${c.level}`,
+    });
   }
 
   return {
@@ -492,4 +577,24 @@ export function getMaxCastableSlotLevel(character) {
     if (Number(max) > 0) maxLevel = Math.max(maxLevel, Number(lvl));
   }
   return maxLevel;
+}
+
+/**
+ * Picks the slot a Cast should spend: the lowest free slot level that fits the spell, from
+ * shared slots or Pact Magic. On a tie the Pact slot goes first (it returns on a Short Rest).
+ * Returns { type: 'shared' | 'pact', level } or null when nothing is free.
+ */
+export function pickSlotForCast(character, spellLevel) {
+  if (!character) return null;
+  const minLevel = Math.max(1, Number(spellLevel) || 1);
+  const shared = getEffectiveMaxSlots(character.className, character.level, character.customSlots, character);
+  const pact = calculateMulticlassSpellSlots(character).pactSlots || {};
+  const pactLevel = Number(Object.keys(pact)[0]) || 0;
+  const pactFree = pactLevel > 0 && (Number(character.pactSlotsUsed) || 0) < (Number(pact[pactLevel]) || 0);
+
+  for (let lvl = minLevel; lvl <= 9; lvl += 1) {
+    if (pactFree && pactLevel === lvl) return { type: 'pact', level: lvl };
+    if ((Number(character.slotsUsed?.[lvl]) || 0) < (Number(shared[lvl]) || 0)) return { type: 'shared', level: lvl };
+  }
+  return null;
 }

@@ -1201,4 +1201,36 @@ describe('VitalsCard', () => {
       expect(screen.getByText('150')).toHaveClass('min-w-[2ch]');
     });
   });
+
+  describe('spellcasting per class', () => {
+    const abilities = { str: 10, dex: 10, con: 10, int: 16, wis: 14, cha: 8 };
+
+    it('defaults to the first casting class, not the first class', () => {
+      render(
+        <VitalsCard
+          vitals={mockVitals}
+          abilities={abilities}
+          classes={[{ className: 'Fighter', level: 1 }, { className: 'Cleric', level: 5 }]}
+          onUpdateVitals={() => {}}
+        />
+      );
+      // level 6: PB 3, WIS +2 -> DC 13
+      expect(screen.getByText('WIS')).toBeInTheDocument();
+      expect(screen.getByText('13')).toBeInTheDocument();
+      expect(screen.queryByTestId('other-spellcasting')).not.toBeInTheDocument();
+    });
+
+    it('shows the other casting class with a different ability', () => {
+      render(
+        <VitalsCard
+          vitals={mockVitals}
+          abilities={abilities}
+          classes={[{ className: 'Cleric', level: 1 }, { className: 'Wizard', level: 5 }]}
+          onUpdateVitals={() => {}}
+        />
+      );
+      // Wizard (INT +3, PB 3): attack +6, DC 14
+      expect(screen.getByTestId('other-spellcasting')).toHaveTextContent('Wizard (INT): +6 / DC 14');
+    });
+  });
 });

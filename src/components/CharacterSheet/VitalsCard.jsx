@@ -34,6 +34,7 @@ import {
   calculateSpellDC,
   calculateSpellAttack,
 } from '../../utils/dndCalculations';
+import { getSpellcastingAbilities } from '../../utils/spellSlots';
 import { normalizeHitDice } from '../../utils/storage';
 import useTwoClickConfirm from '../../hooks/useTwoClickConfirm';
 
@@ -107,10 +108,19 @@ export default function VitalsCard({
   const totalLevel = Array.isArray(classes) && classes.length > 0
     ? classes.reduce((sum, c) => sum + (Number(c.level) || 0), 0)
     : 1;
+  // One spell attack and save DC per casting class; the card shows the first, the rest below it
+  const castingClasses = getSpellcastingAbilities({ classes: Array.isArray(classes) && classes.length > 0 ? classes : undefined });
   const primaryClass = classes?.[0]?.className || 'Wizard';
-  const defaultAbility = getDefaultSpellcastingAbility(primaryClass);
+  const defaultAbility = castingClasses[0]?.ability || getDefaultSpellcastingAbility(primaryClass);
   const effectiveAbility = currentVitals.spellcastingAbility || defaultAbility;
   const abilityScore = abilities?.[effectiveAbility] ?? 10;
+  const otherCasting = [];
+  for (const entry of castingClasses) {
+    if (entry.ability === effectiveAbility) continue;
+    const existing = otherCasting.find((o) => o.ability === entry.ability);
+    if (existing) existing.classNames.push(entry.className);
+    else otherCasting.push({ ability: entry.ability, classNames: [entry.className] });
+  }
 
   const effectiveAc = (Number.isFinite(currentVitals.ac) ? currentVitals.ac : 10) + (Number(currentVitals.acBonus) || 0);
 
@@ -1044,6 +1054,20 @@ export default function VitalsCard({
                 )}
               </div>
             </div>
+            {!isEditing && otherCasting.length > 0 && (
+              <div data-testid="other-spellcasting" className="pt-1 mt-1 border-t border-white/5 text-[10px] text-slate-400 text-center space-y-0.5">
+                {otherCasting.map((o) => (
+                  <div key={o.ability}>
+                    {o.classNames.join(', ')} ({o.ability.toUpperCase()}):{' '}
+                    <span className="text-slate-200 font-semibold">
+                      {formatModifier(calculateSpellAttack(abilities?.[o.ability] ?? 10, totalLevel, currentVitals.spellAttackBonus || 0))}
+                      {' / DC '}
+                      {calculateSpellDC(abilities?.[o.ability] ?? 10, totalLevel, currentVitals.spellDcBonus || 0)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Initiative Card */}
