@@ -206,13 +206,14 @@ describe('weapon mastery counts', () => {
     expect(getMasteryMax(makeSheet({ weaponMastery: { kinds: [], maxOverride: 1 } }), classes)).toBe(1);
     expect(getMasteryMax(makeSheet({ weaponMastery: { kinds: [], maxOverride: 0 } }), classes)).toBe(0);
   });
-  it('applies mastery UI to every 2024 character, and to 2014 ones only with mastered kinds', () => {
+  it('applies mastery UI to every character, 2014 ones included as a house rule', () => {
     const wizard = [{ className: 'Wizard', level: 5 }];
     expect(canMasterWeapons(makeSheet(), [{ className: 'Fighter', level: 1 }])).toBe(true);
     expect(canMasterWeapons(makeSheet(), wizard)).toBe(true);
-    expect(canMasterWeapons(makeSheet(), wizard, '2014')).toBe(false);
-    expect(canMasterWeapons(makeSheet(), [{ className: 'Fighter', level: 5 }], '2014')).toBe(false);
-    expect(canMasterWeapons(makeSheet({ weaponMastery: { kinds: ['Dagger'], maxOverride: null } }), wizard, '2014')).toBe(true);
+    expect(canMasterWeapons(makeSheet(), wizard, '2014')).toBe(true);
+    // 2014 characters start at 0 and set their max by hand
+    expect(getMasteryMax(makeSheet(), [{ className: 'Fighter', level: 5 }], '2014')).toBe(0);
+    expect(getMasteryMax(makeSheet({ weaponMastery: { kinds: [], maxOverride: 2 } }), wizard, '2014')).toBe(2);
   });
   it('adds one mastery for the 2024 Weapon Master feat', () => {
     const wizard = [{ className: 'Wizard', level: 5 }];

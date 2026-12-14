@@ -206,13 +206,13 @@ export function getAutoMasteryMaxForSheet(sheet = {}, classes = [], ruleset = sh
 }
 
 /**
- * Whether mastery UI applies: every 2024 character (feats can grant it, and the max
- * can be set by hand), and 2014 characters only if they already have mastered kinds.
+ * Whether mastery UI applies. Always: 2024 characters can gain it from feats, and
+ * 2014 characters may use it as a house rule, setting their max by hand (auto max is 0).
+ * Kept as a function so callers have one place to change if this gets a setting.
  */
+// eslint-disable-next-line no-unused-vars
 export function canMasterWeapons(sheet = {}, classes = [], ruleset = sheet.ruleset) {
-  const kinds = sheet.weaponMastery?.kinds;
-  if (Array.isArray(kinds) && kinds.length > 0) return true;
-  return ruleset !== '2014';
+  return true;
 }
 
 /**

@@ -300,11 +300,11 @@ describe('WeaponsCard', () => {
     expect(screen.getByTestId('weapon-row-itm_rapier')).toBeInTheDocument();
   });
 
-  it('hides Weapon Mastery for 2014 characters, whose ruleset lives on the character', () => {
+  it('offers Weapon Mastery to 2014 characters as a house rule, starting at 0 / 0', () => {
+    // The ruleset lives on the character, not the sheet
     const character = { ...makeCharacter(), ruleset: '2014' };
     render(<Harness initial={character} />);
-    expect(screen.queryByRole('button', { name: 'Manage Weapon Mastery' })).not.toBeInTheDocument();
-    expect(screen.queryByTestId('mastery-badge-itm_rapier')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Manage Weapon Mastery' })).toHaveTextContent('0 / 0');
   });
 
   it('shows the mastery counter for every 2024 class, at 0 for classes without the feature', () => {
@@ -439,12 +439,11 @@ describe('WeaponsCard', () => {
     expect(screen.getByRole('checkbox', { name: 'Weapon' })).toBeChecked();
   });
 
-  it('hides the Mastery field in the form for 2014 characters', () => {
+  it('shows the Mastery field in the form for 2014 characters too', () => {
     const character = makeCharacter({ items: [] });
     render(<Harness initial={{ ...character, ruleset: '2014' }} />);
     fireEvent.click(screen.getByRole('button', { name: 'Add Weapon' }));
-    expect(screen.getByLabelText('Damage')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Mastery')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Mastery')).toBeInTheDocument();
   });
 
   it('adds a weapon from the header Add button', () => {
