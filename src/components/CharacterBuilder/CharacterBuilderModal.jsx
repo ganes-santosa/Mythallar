@@ -42,9 +42,10 @@ import {
 } from '../../utils/abilityScoreGenerator';
 import { buildLevel1Character } from '../../utils/characterGenerator';
 import { loadItemsCatalogue } from '../../utils/itemsCatalogue';
-import { formatModifier, SKILLS_DEFINITION } from '../../utils/dndCalculations';
+import { formatModifier } from '../../utils/dndCalculations';
 import SmoothSize from '../Common/SmoothSize';
 import FeatCombobox from '../Common/FeatCombobox';
+import SkillPickChips from '../Common/SkillPickChips';
 import SlotNumber from '../Common/SlotNumber';
 import {
   getWealthDice2014,
@@ -72,10 +73,6 @@ import {
   resolveFinalLanguages,
 } from '../../utils/languageRules';
 
-const SKILL_LABELS = Object.fromEntries(
-  SKILLS_DEFINITION.map((s) => [s.key, s.label])
-);
-const getSkillLabel = (k) => SKILL_LABELS[k] || k;
 
 export default function CharacterBuilderModal({
   isOpen,
@@ -1129,43 +1126,16 @@ export default function CharacterBuilderModal({
                         <div className="text-[11px] font-medium text-slate-300">
                           Choose {displayedClass.skillChoices.count} Skill Proficiencies ({chosenSkills.length}/{displayedClass.skillChoices.count}):
                         </div>
-                        <div className="flex flex-wrap gap-1.5">
-                          {(displayedClass.skillChoices.from === 'all'
-                            ? ['acrobatics', 'animalHandling', 'arcana', 'athletics', 'deception', 'history', 'insight', 'intimidation', 'investigation', 'medicine', 'nature', 'perception', 'performance', 'persuasion', 'religion', 'sleightOfHand', 'stealth', 'survival']
-                            : displayedClass.skillChoices.from
-                          ).map((sk) => {
-                            const isPicked = chosenSkills.includes(sk);
-                            return (
-                              <button
-                                key={sk}
-                                type="button"
-                                onClick={() => {
-                                  if (isPicked) {
-                                    setChosenSkills(chosenSkills.filter((s) => s !== sk));
-                                  } else if (chosenSkills.length < displayedClass.skillChoices.count) {
-                                    setChosenSkills([...chosenSkills, sk]);
-                                  }
-                                }}
-                                className={`flex items-center space-x-2 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer shadow-sm ${
-                                  isPicked
-                                    ? 'bg-dnd-card ring-1 ring-white/30 shadow-[0_0_14px_rgba(255,255,255,0.09)] text-slate-100 font-bold'
-                                    : 'bg-dnd-card/70 text-slate-300 hover:bg-dnd-card'
-                                }`}
-                              >
-                                <span
-                                  className={`w-3.5 h-3.5 rounded flex items-center justify-center shrink-0 transition-colors ${
-                                    isPicked
-                                      ? 'bg-dnd-gold text-slate-950'
-                                      : 'bg-white/5 border border-white/20'
-                                  }`}
-                                >
-                                  {isPicked && <Check size={11} strokeWidth={3} />}
-                                </span>
-                                <span>{getSkillLabel(sk)}</span>
-                              </button>
-                            );
-                          })}
-                        </div>
+                        <SkillPickChips
+                          skills={
+                            displayedClass.skillChoices.from === 'all'
+                              ? ['acrobatics', 'animalHandling', 'arcana', 'athletics', 'deception', 'history', 'insight', 'intimidation', 'investigation', 'medicine', 'nature', 'perception', 'performance', 'persuasion', 'religion', 'sleightOfHand', 'stealth', 'survival']
+                              : displayedClass.skillChoices.from
+                          }
+                          picked={chosenSkills}
+                          max={displayedClass.skillChoices.count}
+                          onChange={setChosenSkills}
+                        />
                       </div>
                     )}
 

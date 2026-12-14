@@ -700,4 +700,46 @@ describe('LevelUpModal', () => {
       expect(screen.queryByRole('button', { name: /Undo Level Up/ })).not.toBeInTheDocument();
     });
   });
+
+  describe('skill choices', () => {
+    it('picks Scholar expertise in the review and skips the feature entry', async () => {
+      const wizard = {
+        id: 'w1',
+        name: 'Gale',
+        ruleset: '2024',
+        className: 'Wizard',
+        level: 1,
+        classes: [{ className: 'Wizard', level: 1 }],
+        levelUpChecklist: {},
+        sheet: {
+          abilities: { int: 16, con: 12 },
+          skills: { arcana: 'proficient', history: 'proficient', stealth: 'proficient' },
+          vitals: { hpMax: 7, hpCurrent: 7 },
+          trackedResources: [],
+          feats: [],
+        },
+      };
+      const handleConfirm = vi.fn();
+      render(
+        <LevelUpModal
+          isOpen={true}
+          onClose={vi.fn()}
+          character={wizard}
+          initialMode="levelup"
+          onConfirmLevelUp={handleConfirm}
+          onUpdateCharacter={vi.fn()}
+        />
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+      expect(await screen.findByText(/Choose 1 Skill for Expertise/, {}, { timeout: 3000 })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Stealth' })).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Arcana' }));
+      expect(screen.getByText(/\(1\/1\)/)).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Level Up' }));
+      const confirmed = handleConfirm.mock.calls[0][0];
+      expect(confirmed.sheet.skills.arcana).toBe('expertise');
+      expect(confirmed.sheet.trackedResources.some((r) => r.name === 'Scholar')).toBe(false);
+    });
+  });
 });

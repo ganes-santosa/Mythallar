@@ -292,6 +292,74 @@ describe('planLevelUp with a feat', () => {
   });
 });
 
+describe('planLevelUp skill choices', () => {
+  const WIZARD_2024 = {
+    name: 'Wizard',
+    edition: '2024',
+    hitDie: 6,
+    features: [{ name: 'Scholar', level: 2, description: 'Expertise in one study skill.' }],
+  };
+  const makeWizard = () => ({
+    id: 'w1',
+    ruleset: '2024',
+    className: 'Wizard',
+    level: 1,
+    classes: [{ className: 'Wizard', level: 1 }],
+    levelUpChecklist: {},
+    sheet: {
+      abilities: { int: 16, con: 12 },
+      skills: { arcana: 'proficient', history: 'proficient', stealth: 'proficient' },
+      vitals: { hpMax: 7, hpCurrent: 7 },
+      trackedResources: [],
+      feats: [],
+    },
+  });
+
+  it('offers the pick and sets expertise instead of adding a feature entry', () => {
+    const { next, summary } = planLevelUp({
+      character: makeWizard(),
+      classRecord: WIZARD_2024,
+      className: 'Wizard',
+      hpGain: 4,
+      skillPicks: { Scholar: ['arcana'] },
+    });
+    expect(summary.skillChoices).toEqual([
+      expect.objectContaining({ name: 'Scholar', kind: 'expertise', count: 1, eligible: ['arcana', 'history'] }),
+    ]);
+    expect(next.sheet.skills.arcana).toBe('expertise');
+    expect(next.sheet.trackedResources).toEqual([]);
+    expect(summary.newFeatures).toEqual([]);
+    expect(undoLevelUp(next).sheet.skills.arcana).toBe('proficient');
+  });
+
+  it('ignores ineligible picks and keeps the feature entry when nothing is picked', () => {
+    const { next } = planLevelUp({
+      character: makeWizard(),
+      classRecord: WIZARD_2024,
+      className: 'Wizard',
+      hpGain: 4,
+      skillPicks: { Scholar: ['stealth'] },
+    });
+    expect(next.sheet.skills.stealth).toBe('proficient');
+    expect(next.sheet.trackedResources.map((r) => r.name)).toEqual(['Scholar']);
+  });
+
+  it('marks the matching checklist task done once picked', () => {
+    const wizard2014 = { ...makeWizard(), ruleset: '2014' };
+    const record = { name: 'Rogue', edition: '2014', hitDie: 8, features: [{ name: 'Expertise', level: 1, description: 'Two skills.' }] };
+    const { next, summary } = planLevelUp({
+      character: wizard2014,
+      classRecord: record,
+      className: 'Rogue',
+      hpGain: 5,
+      skillPicks: { Expertise: ['arcana', 'stealth'] },
+    });
+    expect(next.sheet.skills).toEqual(expect.objectContaining({ arcana: 'expertise', stealth: 'expertise', history: 'proficient' }));
+    expect(next.levelUpChecklist['rogue-expertise-1']).toBe(true);
+    expect(summary.choices.some((c) => c.id === 'rogue-expertise-1')).toBe(false);
+  });
+});
+
 describe('undoLevelUp', () => {
   it('restores the character as it was before the level up', () => {
     const before = makeFighter();

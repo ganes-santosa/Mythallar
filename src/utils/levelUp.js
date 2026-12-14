@@ -11,6 +11,7 @@ import { baseFeatureName, getFeatureResource } from './featureResources';
 import { getLevelUpChecklist, getSubclassLevel } from './levelUpRules';
 import { calculateMulticlassSpellSlots, getCharacterClasses } from './spellSlots';
 import { normalizeHitDice } from './storage';
+import { applySkillPicks, getEligibleSkills, getSkillChoiceRule } from './skillChoices';
 
 const ABILITIES = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 
@@ -102,6 +103,7 @@ function takeUndoSnapshot(character, label) {
       trackedResources: sheet.trackedResources,
       identity: sheet.identity,
       notes: sheet.notes,
+      skills: sheet.skills,
     },
   };
 }
@@ -116,9 +118,10 @@ function takeUndoSnapshot(character, label) {
  * @param {string} [input.subclass]  subclass chosen in the modal, if any
  * @param {number} [input.hpGain]    hit points gained (defaults to the fixed average)
  * @param {object} [input.feat]      ASI or feat taken this level: { name, entry (catalogue), statModifiers }
+ * @param {object} [input.skillPicks] skill keys picked per skill-choice feature: { Expertise: ['stealth', ...] }
  * @returns {{ next: object, summary: object }}
  */
-export function planLevelUp({ character, classRecord = null, className, subclass = '', hpGain, feat = null }) {
+export function planLevelUp({ character, classRecord = null, className, subclass = '', hpGain, feat = null, skillPicks = {} }) {
   const ruleset = character?.ruleset || '2024';
   const sheet = character?.sheet || {};
   const classes = getCharacterClasses(character);
@@ -228,9 +231,26 @@ export function planLevelUp({ character, classRecord = null, className, subclass
 
   const newFeatures = [];
   const upgradedFeatures = [];
+  const skillChoices = [];
+  const appliedPicks = [];
+  const pickedTitles = new Set();
   for (const f of gained) {
     const name = String(f.name || '').trim();
     const description = String(f.description || '').trim();
+
+    // One-time skill choices (Expertise, Scholar, ...) go to the sheet's skills
+    const skillRule = getSkillChoiceRule(name, { className, ruleset });
+    if (skillRule) {
+      const eligible = getEligibleSkills(skillRule, sheet.skills || {});
+      skillChoices.push({ name, description, ...skillRule, eligible });
+      const picks = (skillPicks?.[name] || []).filter((k) => eligible.includes(k)).slice(0, skillRule.count);
+      if (picks.length > 0) {
+        appliedPicks.push({ kind: skillRule.kind, skills: picks });
+        pickedTitles.add(name.toLowerCase());
+        if (!skillRule.keepEntry) continue;
+      }
+    }
+
     const key = featureKey(name);
     const existingIdx = resources.findIndex((r) => featureKey(r?.name) === key);
     if (existingIdx >= 0) {
@@ -276,6 +296,9 @@ export function planLevelUp({ character, classRecord = null, className, subclass
       if (t.type === 'action' && t.category === 'Resources') checklist[t.id] = true;
     }
   }
+  for (const t of levelTasks) {
+    if (t.type === 'action' && pickedTitles.has(String(t.title).toLowerCase())) checklist[t.id] = true;
+  }
   const choices = levelTasks.filter((t) => t.type === 'action' && !checklist[t.id]);
 
   // 4. Vitals
@@ -320,6 +343,7 @@ export function planLevelUp({ character, classRecord = null, className, subclass
         hitDice,
       },
       trackedResources: featResource ? [...resources, featResource] : resources,
+      ...(appliedPicks.length > 0 ? { skills: applySkillPicks(sheet.skills || {}, appliedPicks) } : {}),
       feats: nextFeats,
     },
   };
@@ -334,6 +358,7 @@ export function planLevelUp({ character, classRecord = null, className, subclass
     feat: newFeat ? { name: newFeat.name, statModifiers: newFeat.statModifiers } : null,
     newFeatures,
     upgradedFeatures,
+    skillChoices,
     resourceChanges,
     choices,
     slots: { before: slotSummary(character), after: slotSummary(next) },

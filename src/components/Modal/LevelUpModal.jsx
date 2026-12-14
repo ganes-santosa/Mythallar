@@ -30,6 +30,8 @@ import {
 } from '../../utils/featsCatalogue';
 import FeatCombobox from '../Common/FeatCombobox';
 import SlotNumber from '../Common/SlotNumber';
+import SkillPickChips from '../Common/SkillPickChips';
+import { AirplaneHelix45degIcon } from '../CharacterSheet/ResourcesCard';
 import useTwoClickConfirm from '../../hooks/useTwoClickConfirm';
 
 function CompassRoseIcon({ size = 13, className = '', ...props }) {
@@ -136,6 +138,7 @@ export default function LevelUpModal({
   const [asiFirst, setAsiFirst] = useState('');
   const [asiSecond, setAsiSecond] = useState('');
   const [featStatChoice, setFeatStatChoice] = useState('none');
+  const [skillPicks, setSkillPicks] = useState({});
 
   useEffect(() => {
     let active = true;
@@ -268,6 +271,7 @@ export default function LevelUpModal({
       subclass: pickedSubclass,
       hpGain,
       feat: featInput,
+      skillPicks,
     });
 
   const handleNext = () => {
@@ -280,6 +284,7 @@ export default function LevelUpModal({
     setAsiFirst('');
     setAsiSecond('');
     setFeatStatChoice('none');
+    setSkillPicks({});
     setStep('review');
   };
 
@@ -797,8 +802,38 @@ export default function LevelUpModal({
                 </ReviewSection>
               )}
 
+              {summary.skillChoices.map((choice) => {
+                const picked = skillPicks[choice.name] || [];
+                const what = choice.kind === 'expertise' ? 'Expertise' : 'Proficiency';
+                return (
+                  <ReviewSection key={choice.name} icon={Sparkles} title={choice.name}>
+                    <li className="text-[11px] leading-relaxed text-slate-400 whitespace-pre-line">{choice.description}</li>
+                    <li className="text-[11px] font-medium text-slate-300">
+                      Choose {choice.count} Skill{choice.count > 1 ? 's' : ''} for {what} ({picked.length}/{choice.count}):
+                    </li>
+                    <li>
+                      {choice.eligible.length > 0 ? (
+                        <SkillPickChips
+                          skills={choice.eligible}
+                          picked={picked}
+                          max={choice.count}
+                          onChange={(next) => setSkillPicks((prev) => ({ ...prev, [choice.name]: next }))}
+                        />
+                      ) : (
+                        <span className="text-[11px] text-slate-500">
+                          No eligible skills yet. Set your skill proficiencies in the sheet, then pick it from the feature.
+                        </span>
+                      )}
+                    </li>
+                    {choice.keepEntry && (
+                      <li className="text-[11px] text-slate-500">The rest of {choice.name} is added to Features.</li>
+                    )}
+                  </ReviewSection>
+                );
+              })}
+
               {summary.newFeatures.length > 0 && (
-                <ReviewSection icon={Sparkles} title="New Features">
+                <ReviewSection icon={AirplaneHelix45degIcon} title="New Features">
                   {summary.newFeatures.map((f) => (
                     <li key={f.name} className="flex items-center justify-between gap-2">
                       <span className="text-slate-100">{f.name}</span>
