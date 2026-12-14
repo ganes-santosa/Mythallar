@@ -1,0 +1,236 @@
+import { describe, it, expect } from 'vitest';
+import { averageHpGain, isPlaceholderFeature, planLevelUp, undoLevelUp } from './levelUp';
+
+const FIGHTER_2024 = {
+  name: 'Fighter',
+  edition: '2024',
+  hitDie: 10,
+  table: {
+    columns: ['Second Wind', 'Weapon Mastery'],
+    rows: [['2', '3'], ['2', '3'], ['2', '3'], ['3', '4'], ['3', '4']],
+  },
+  features: [
+    { name: 'Fighting Style', level: 1, description: 'Pick a style.' },
+    { name: 'Second Wind', level: 1, description: 'Regain HP.' },
+    { name: 'Weapon Mastery', level: 1, description: 'Masteries.' },
+    { name: 'Action Surge', level: 2, description: 'One extra action.' },
+    { name: 'Tactical Mind', level: 2, description: 'Add a d10 to a failed check.' },
+    { name: 'Fighter Subclass', level: 3, description: 'Choose a subclass.' },
+    { name: 'Ability Score Improvement', level: 4, description: 'ASI.' },
+    { name: 'Extra Attack', level: 5, description: 'Attack twice.' },
+  ],
+  subclasses: [
+    {
+      name: 'Champion',
+      features: [
+        { name: 'Champion', level: 3, description: 'Intro text.' },
+        { name: 'Improved Critical', level: 3, description: 'Crit on 19.' },
+        { name: 'Remarkable Athlete', level: 3, description: 'Advantage on initiative.' },
+        { name: 'Additional Fighting Style', level: 7, description: 'Another style.' },
+      ],
+    },
+  ],
+};
+
+function makeFighter({ level = 1, resources, hpMax = 12, hpCurrent = 12, con = 14 } = {}) {
+  return {
+    id: 'c1',
+    name: 'Laezel',
+    ruleset: '2024',
+    className: 'Fighter',
+    level,
+    classes: [{ className: 'Fighter', level }],
+    levelUpChecklist: {},
+    sheet: {
+      identity: { subclass: '' },
+      abilities: { str: 16, dex: 12, con, int: 10, wis: 10, cha: 8 },
+      feats: [],
+      notes: [],
+      vitals: {
+        hpMax,
+        hpCurrent,
+        hitDice: { current: level, max: level, die: 'd10', pools: { d10: { current: level, max: level, classNames: ['Fighter'] } } },
+      },
+      trackedResources: resources ?? [
+        { id: 'r1', name: 'Second Wind', tracked: true, max: 2, current: 1, resetOn: 'LR', note: 'Regain HP.', color: 'none' },
+        { id: 'r2', name: 'Fighting Style', tracked: false, note: '', color: 'none' },
+      ],
+    },
+  };
+}
+
+describe('averageHpGain', () => {
+  it('is half the die plus one plus CON, minimum 1', () => {
+    expect(averageHpGain(10, 2)).toBe(8);
+    expect(averageHpGain(6, -5)).toBe(1);
+    expect(averageHpGain('d12', 0)).toBe(7);
+  });
+});
+
+describe('isPlaceholderFeature', () => {
+  it('filters choice placeholders and generic subclass entries', () => {
+    for (const name of [
+      'Ability Score Improvement',
+      'Epic Boon',
+      'Fighter Subclass',
+      'Subclass Feature',
+      'Martial Archetype',
+      'Martial Archetype feature',
+      'Path feature',
+      'Trip (Cost: 1d6)',
+      'Optional Rule: Firearm Proficiency',
+      'Spellcasting',
+      'Pact Magic',
+    ]) {
+      expect(isPlaceholderFeature(name)).toBe(true);
+    }
+    expect(isPlaceholderFeature('Action Surge')).toBe(false);
+    expect(isPlaceholderFeature('Extra Attack')).toBe(false);
+  });
+});
+
+describe('planLevelUp', () => {
+  it('adds HP to max and current and levels the class', () => {
+    const { next, summary } = planLevelUp({
+      character: makeFighter(),
+      classRecord: FIGHTER_2024,
+      className: 'Fighter',
+      hpGain: 8,
+    });
+    expect(next.classes).toEqual([{ className: 'Fighter', level: 2 }]);
+    expect(next.level).toBe(2);
+    expect(next.sheet.vitals.hpMax).toBe(20);
+    expect(next.sheet.vitals.hpCurrent).toBe(20);
+    expect(next.sheet.vitals.hitDice.pools.d10).toEqual(expect.objectContaining({ current: 2, max: 2 }));
+    expect(summary.hp).toEqual({ gain: 8, from: 12, to: 20 });
+    expect(next.levelUpChecklist['hp-Fighter-2']).toBe(true);
+  });
+
+  it('adds the new class features, tracked from the resource table', () => {
+    const { next, summary } = planLevelUp({
+      character: makeFighter(),
+      classRecord: FIGHTER_2024,
+      className: 'Fighter',
+      hpGain: 6,
+    });
+    const names = next.sheet.trackedResources.map((r) => r.name);
+    expect(names).toEqual(['Second Wind', 'Fighting Style', 'Action Surge', 'Tactical Mind']);
+    expect(next.sheet.trackedResources[2]).toEqual(
+      expect.objectContaining({ tracked: true, max: 1, current: 1, resetOn: 'SR', note: 'One extra action.', autoMax: true })
+    );
+    expect(next.sheet.trackedResources[3]).toEqual(expect.objectContaining({ tracked: false, note: 'Add a d10 to a failed check.' }));
+    expect(summary.newFeatures.map((f) => f.name)).toEqual(['Action Surge', 'Tactical Mind']);
+  });
+
+  it('raises resource max from the class table and keeps spent uses', () => {
+    const { next, summary } = planLevelUp({
+      character: makeFighter({ level: 3 }),
+      classRecord: FIGHTER_2024,
+      className: 'Fighter',
+      hpGain: 6,
+    });
+    const sw = next.sheet.trackedResources.find((r) => r.name === 'Second Wind');
+    expect(sw).toEqual(expect.objectContaining({ max: 3, current: 2 }));
+    expect(summary.resourceChanges).toEqual([{ name: 'Second Wind', from: 2, to: 3 }]);
+  });
+
+  it('leaves a hand-set max alone', () => {
+    const character = makeFighter({
+      level: 3,
+      resources: [{ id: 'r1', name: 'Second Wind', tracked: true, max: 5, current: 5, resetOn: 'LR', note: '', color: 'none' }],
+    });
+    const { next, summary } = planLevelUp({ character, classRecord: FIGHTER_2024, className: 'Fighter', hpGain: 6 });
+    expect(next.sheet.trackedResources[0]).toEqual(expect.objectContaining({ max: 5, current: 5 }));
+    expect(summary.resourceChanges).toEqual([]);
+  });
+
+  it('skips placeholders and lists choices instead', () => {
+    const { next, summary } = planLevelUp({
+      character: makeFighter({ level: 3 }),
+      classRecord: FIGHTER_2024,
+      className: 'Fighter',
+      hpGain: 6,
+    });
+    expect(next.sheet.trackedResources.some((r) => r.name === 'Ability Score Improvement')).toBe(false);
+    expect(summary.choices.map((t) => t.id)).toContain('asi-Fighter-4');
+    expect(summary.choices.some((t) => t.id.startsWith('hp-'))).toBe(false);
+  });
+
+  it('adds all subclass features up to the new level when the subclass is chosen', () => {
+    const { next, summary } = planLevelUp({
+      character: makeFighter({ level: 2 }),
+      classRecord: FIGHTER_2024,
+      className: 'Fighter',
+      subclass: 'Champion',
+      hpGain: 6,
+    });
+    expect(next.classes[0]).toEqual({ className: 'Fighter', level: 3, subclass: 'Champion' });
+    expect(next.sheet.identity.subclass).toBe('Champion');
+    expect(summary.newFeatures.map((f) => f.name)).toEqual(['Improved Critical', 'Remarkable Athlete']);
+    expect(next.levelUpChecklist['subclass-Fighter-3']).toBe(true);
+  });
+
+  it('appends a repeated feature to the existing entry instead of duplicating it', () => {
+    const record = {
+      ...FIGHTER_2024,
+      features: [...FIGHTER_2024.features, { name: 'Action Surge', level: 6, description: 'Use it twice.' }],
+    };
+    const character = makeFighter({
+      level: 5,
+      resources: [{ id: 'r9', name: 'Action Surge', tracked: true, max: 1, current: 1, resetOn: 'SR', note: 'One extra action.', color: 'none' }],
+    });
+    const { next, summary } = planLevelUp({ character, classRecord: record, className: 'Fighter', hpGain: 6 });
+    expect(next.sheet.trackedResources).toHaveLength(1);
+    expect(next.sheet.trackedResources[0].note).toBe('One extra action.\n\nLevel 6: Use it twice.');
+    expect(summary.newFeatures).toEqual([]);
+    expect(summary.upgradedFeatures.map((f) => f.name)).toEqual(['Action Surge']);
+  });
+
+  it('starts a new multiclass at level 1 with its level 1 features', () => {
+    const wizard = {
+      name: 'Wizard',
+      edition: '2024',
+      hitDie: 6,
+      features: [
+        { name: 'Spellcasting', level: 1, description: 'Cast.' },
+        { name: 'Arcane Recovery', level: 1, description: 'Recover slots.' },
+      ],
+    };
+    const { next, summary } = planLevelUp({ character: makeFighter({ level: 2 }), classRecord: wizard, className: 'Wizard', hpGain: 3 });
+    expect(next.classes).toEqual([{ className: 'Fighter', level: 2 }, { className: 'Wizard', level: 1 }]);
+    expect(next.level).toBe(3);
+    expect(summary.newFeatures.map((f) => f.name)).toEqual(['Arcane Recovery']);
+    expect(summary.slots.after.shared).not.toEqual(summary.slots.before.shared);
+  });
+
+  it('works without class data (HP and level only)', () => {
+    const { next, summary } = planLevelUp({ character: makeFighter(), classRecord: null, className: 'Fighter', hpGain: 6 });
+    expect(next.classes[0].level).toBe(2);
+    expect(summary.newFeatures).toEqual([]);
+  });
+});
+
+describe('undoLevelUp', () => {
+  it('restores the character as it was before the level up', () => {
+    const before = makeFighter();
+    const { next } = planLevelUp({ character: before, classRecord: FIGHTER_2024, className: 'Fighter', hpGain: 8 });
+    expect(next.levelUpUndo).toEqual(expect.objectContaining({ label: 'Fighter 2' }));
+    const restored = undoLevelUp(next);
+    expect(restored.classes).toEqual(before.classes);
+    expect(restored.level).toBe(1);
+    expect(restored.sheet.vitals.hpMax).toBe(12);
+    expect(restored.sheet.trackedResources).toEqual(before.sheet.trackedResources);
+    expect(restored.levelUpUndo).toBeUndefined();
+  });
+
+  it('keeps unrelated edits made after the level up', () => {
+    const { next } = planLevelUp({ character: makeFighter(), classRecord: FIGHTER_2024, className: 'Fighter', hpGain: 8 });
+    const edited = { ...next, sheet: { ...next.sheet, feats: [{ id: 'f1', name: 'Alert' }] } };
+    expect(undoLevelUp(edited).sheet.feats).toEqual([{ id: 'f1', name: 'Alert' }]);
+  });
+
+  it('returns the character unchanged when there is nothing to undo', () => {
+    const c = makeFighter();
+    expect(undoLevelUp(c)).toBe(c);
+  });
+});

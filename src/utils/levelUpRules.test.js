@@ -220,6 +220,20 @@ describe('levelUpRules', () => {
   });
 
   describe('getPendingLevelUpTasks', () => {
+    it('uses the sheet CON and the character ruleset', () => {
+      const char = {
+        ruleset: '2024',
+        className: 'Cleric',
+        level: 3,
+        classes: [{ className: 'Cleric', level: 3 }],
+        sheet: { abilities: { con: 16 } },
+        levelUpChecklist: {},
+      };
+      const pending = getPendingLevelUpTasks(char);
+      expect(pending.find((t) => t.id === 'hp-Cleric-3').description).toContain('Add 8 HP');
+      expect(pending.some((t) => t.id === 'subclass-Cleric-3')).toBe(true);
+    });
+
     it('returns all tasks when character has no checked items', () => {
       const char = {
         className: 'Wizard',

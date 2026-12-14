@@ -791,6 +791,29 @@ describe('characterGenerator', () => {
       ]);
     });
 
+    it('reads class feature uses from the class table when present', () => {
+      const barb = buildLevel1Character({
+        name: 'Grog',
+        ruleset: '2024',
+        selectedClass: {
+          name: 'Barbarian',
+          hitDie: 12,
+          table: { columns: ['Rages'], rows: [['3']] },
+          level1Features: [{ name: 'Rage', description: 'Enter a rage.' }],
+        },
+        selectedSpecies: {
+          name: 'Odd Folk',
+          speed: 30,
+          traits: [{ name: 'Rage', description: 'A species trait that happens to share the name.' }],
+        },
+      });
+
+      expect(barb.sheet.trackedResources).toEqual([
+        expect.objectContaining({ name: 'Rage', tracked: false }),
+        expect.objectContaining({ name: 'Rage', tracked: true, max: 3, resetOn: 'LR' }),
+      ]);
+    });
+
     it('keeps real 2024 and legacy level-gated traits untracked (and no Level-1 fly speed)', () => {
       const char = buildLevel1Character({
         name: 'Level 1 Tester',

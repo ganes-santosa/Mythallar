@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { clean5eText, parseEntries } from '../src/utils/textCleaner.js';
+import { buildClassTable, buildClassFeatures } from './classTable.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -182,6 +183,10 @@ async function run() {
           spellcastingAbility: cls.spellcastingAbility?.toLowerCase() || null,
           hasSpellcasting: Boolean(cls.spellcastingAbility),
           level1Features: lvl1Features.length > 0 ? lvl1Features : [{ name: `${className} Training`, description: `Core Level 1 ${className} traits.` }],
+          // Every class feature, all levels, for the level-up flow
+          features: buildClassFeatures(rawFeatures, { className, source: cls.source }, parseEntries),
+          // Class table columns per level (Rages, Martial Arts, Second Wind...), row index = level - 1
+          table: buildClassTable(cls.classTableGroups),
           subclasses: classSubs,
           equipmentText: cleanEquipmentText || 'Standard class starting equipment or starting wealth.',
           description: CLASS_DESCRIPTIONS[className] || `${className} class for D&D 5e.`,

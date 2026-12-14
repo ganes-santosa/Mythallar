@@ -4,6 +4,7 @@
  */
 
 import { getAbilityModifier, getProficiencyBonus } from './dndCalculations';
+import { getFeatureResource } from './featureResources';
 import { calculateFinalAbilities } from './abilityScoreGenerator';
 import { createDefaultSheet, normalizeWeaponBlock } from './storage';
 import { findBaseWeapon } from './weaponCatalogue';
@@ -237,7 +238,7 @@ export function buildLevel1Character({
       }
     }
 
-    const tracking = classifyFeatureTracking(t, { className, ruleset, modifiers });
+    const tracking = classifyFeatureTracking(t, { ruleset, modifiers });
     trackedResources.push({
       id: `res_${Date.now()}_${Math.random().toString(36).slice(2, 6)}_${trackedResources.length}`,
       name: String(t.name).trim(),
@@ -259,7 +260,7 @@ export function buildLevel1Character({
       const featureName = String(f?.name || '').trim();
       if (!featureName || /^(?:spellcasting|pact magic)$/i.test(featureName)) continue;
 
-      const tracking = classifyFeatureTracking(f, { className, ruleset, modifiers });
+      const tracking = classifyFeatureTracking(f, { className, ruleset, modifiers, classTable: selectedClass?.table });
       trackedResources.push({
         id: `res_${Date.now()}_${Math.random().toString(36).slice(2, 6)}_${trackedResources.length}`,
         name: featureName,
@@ -496,35 +497,18 @@ function isRedundantSpeciesTrait(trait, darkvision = 0) {
   return false;
 }
 
-function classifyFeatureTracking(feature, { ruleset, modifiers } = {}) {
-  const name = String(feature?.name || '').trim().toLowerCase();
+function classifyFeatureTracking(feature, { className, ruleset, modifiers, classTable } = {}) {
   const desc = String(feature?.description || '').trim();
 
-  switch (name) {
-    case 'rage':
-    case 'innate sorcery':
-      return { tracked: true, max: 2, resetOn: 'LR' };
-    case 'second wind':
-      return ruleset === '2014'
-        ? { tracked: true, max: 1, resetOn: 'SR' }
-        : { tracked: true, max: 2, resetOn: 'LR' };
-    case 'bardic inspiration':
-      return { tracked: true, max: Math.max(1, modifiers?.cha ?? 0), resetOn: 'LR' };
-    case 'lay on hands':
-      return { tracked: true, max: 5, resetOn: 'LR' };
-    case 'arcane recovery':
-      return { tracked: true, max: 1, resetOn: 'LR' };
-    case 'favored enemy':
-      return ruleset === '2024'
-        ? { tracked: true, max: 2, resetOn: 'LR' }
-        : { tracked: false };
-    case 'divine sense':
-      return ruleset === '2014'
-        ? { tracked: true, max: Math.max(1, 1 + (modifiers?.cha ?? 0)), resetOn: 'LR' }
-        : { tracked: false };
-    default:
-      break;
-  }
+  // Known limited-use class features: uses and reset from the shared table
+  const known = getFeatureResource(feature?.name, {
+    className,
+    classLevel: 1,
+    ruleset,
+    abilityMods: modifiers,
+    classTable,
+  });
+  if (known) return { tracked: true, max: known.max, resetOn: known.resetOn };
 
   if (desc && !LEVEL_2_PLUS_LEADING_GATE_RE.test(desc)) {
     const paragraphs = desc.split(/\n{2,}/);

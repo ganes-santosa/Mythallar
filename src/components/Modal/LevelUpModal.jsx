@@ -5,12 +5,22 @@ import {
   Check,
   ListChecks,
   Info,
+  ChevronLeft,
+  ChevronRight,
+  Dices,
+  Heart,
+  Sparkles,
+  TrendingUp,
+  Undo2,
 } from 'lucide-react';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import { getCharacterClasses, getTotalCharacterLevel } from '../../utils/spellSlots';
 import { getLevelUpChecklist, getSubclassLevel, getSubclassLabel } from '../../utils/levelUpRules';
 import { loadBuilderData } from '../../utils/builderData';
 import { autoAddSubclassNote } from '../../utils/subclassNotes';
+import { averageHpGain, planLevelUp, undoLevelUp } from '../../utils/levelUp';
+import { getAbilityModifier, getClassHitDie, getEffectiveAbilities, rollHitDie } from '../../utils/dndCalculations';
+import useTwoClickConfirm from '../../hooks/useTwoClickConfirm';
 
 function CompassRoseIcon({ size = 13, className = '', ...props }) {
   return (
@@ -44,6 +54,35 @@ const ALL_CLASSES = [
   'Wizard',
 ];
 
+const ORDINALS = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'];
+
+/** Spell slot rows that change with this level: shared slots and Pact Magic. */
+function slotChanges(slots) {
+  const rows = [];
+  const add = (before = {}, after = {}, prefix) => {
+    for (let lvl = 1; lvl <= 9; lvl += 1) {
+      const from = Number(before[lvl]) || 0;
+      const to = Number(after[lvl]) || 0;
+      if (from !== to) rows.push({ label: `${prefix}${ORDINALS[lvl - 1]} Level Slots`, from, to });
+    }
+  };
+  add(slots?.before?.shared, slots?.after?.shared, '');
+  add(slots?.before?.pact, slots?.after?.pact, 'Pact ');
+  return rows;
+}
+
+function ReviewSection({ icon: Icon, title, children }) {
+  return (
+    <div className="pt-2 border-t border-white/5 space-y-1.5">
+      <span className="flex items-center gap-1.5 text-xs font-bold text-dnd-gold">
+        <Icon size={13} />
+        {title}
+      </span>
+      <ul className="space-y-1 text-xs">{children}</ul>
+    </div>
+  );
+}
+
 export default function LevelUpModal({
   isOpen,
   onClose,
@@ -65,6 +104,7 @@ export default function LevelUpModal({
   );
 
   const [mode, setMode] = useState(initialMode);
+  const [step, setStep] = useState('class');
   const [levelUpTarget, setLevelUpTarget] = useState(classes[0]?.className || 'Wizard');
   const [newMulticlassChoice, setNewMulticlassChoice] = useState(unselectedClasses[0] || 'Fighter');
   const [guideClass, setGuideClass] = useState(classes[0]?.className || 'Wizard');
@@ -74,6 +114,8 @@ export default function LevelUpModal({
   const [chosenSubclass, setChosenSubclass] = useState('');
   const [isCustomSubclass, setIsCustomSubclass] = useState(false);
   const [customSubclassText, setCustomSubclassText] = useState('');
+  const [hpDraft, setHpDraft] = useState('');
+  const [hpRoll, setHpRoll] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -120,9 +162,18 @@ export default function LevelUpModal({
     || allClasses.find((c) => c.name === targetClassName);
   const availableSubclasses = classRecord?.subclasses || [];
 
+  const undoLevelUpAction = () => {
+    if (!character?.levelUpUndo) return;
+    onUpdateCharacter?.(undoLevelUp(character));
+    onShowToast?.(`Undid level up (${character.levelUpUndo.label})`, 'success');
+    onClose();
+  };
+  const { armed: undoArmed, handleClick: handleUndoClick } = useTwoClickConfirm(undoLevelUpAction);
+
   useEffect(() => {
     if (isOpen) {
       setMode(initialMode);
+      setStep('class');
       const defaultTarget = classes[0]?.className || 'Wizard';
       setLevelUpTarget(defaultTarget);
       setGuideClass(defaultTarget);
@@ -144,8 +195,40 @@ export default function LevelUpModal({
 
   if (!isOpen || !character) return null;
 
-  const conScore = character.abilities?.con ?? 10;
-  const conMod = Math.floor((conScore - 10) / 2);
+  const effectiveAbilities = getEffectiveAbilities(character.sheet?.abilities || character.abilities || {}, character.sheet?.feats || []);
+  const conMod = getAbilityModifier(effectiveAbilities.con);
+  const hitDie = classRecord?.hitDie || parseInt(getClassHitDie(targetClassName).replace(/\D/g, ''), 10) || 8;
+  const averageGain = averageHpGain(hitDie, conMod);
+  const pickedSubclass = (isCustomSubclass ? customSubclassText : chosenSubclass).trim();
+  const parsedHp = parseInt(hpDraft, 10);
+  const hpGain = Number.isFinite(parsedHp) && parsedHp > 0 ? parsedHp : averageGain;
+
+  const buildPlan = () =>
+    planLevelUp({
+      character,
+      classRecord,
+      className: targetClassName,
+      subclass: pickedSubclass,
+      hpGain,
+    });
+
+  const handleNext = () => {
+    if (totalLevel >= 20) return;
+    setHpDraft(String(averageGain));
+    setHpRoll(null);
+    setStep('review');
+  };
+
+  const handleTakeAverage = () => {
+    setHpDraft(String(averageGain));
+    setHpRoll(null);
+  };
+
+  const handleRoll = () => {
+    const result = rollHitDie(hitDie, effectiveAbilities.con);
+    setHpRoll(result);
+    setHpDraft(String(result.total));
+  };
 
   const handlePerformLevelUp = () => {
     if (totalLevel >= 20) {
@@ -153,88 +236,25 @@ export default function LevelUpModal({
       return;
     }
 
-    let updatedClasses = [];
-    let leveledClassName = '';
-    let leveledClassLevel = 1;
+    const { next } = buildPlan();
 
-    const userPickedSubclass = Boolean(
-      isCustomSubclass ? customSubclassText.trim() : chosenSubclass.trim()
-    );
-
-    const finalSubclass = isCustomSubclass
-      ? customSubclassText.trim()
-      : (chosenSubclass || currentClassSubclass || '');
-
-    if (levelUpTarget === '__new_class__') {
-      if (!newMulticlassChoice) return;
-      leveledClassName = newMulticlassChoice;
-      leveledClassLevel = 1;
-      const newCls = { className: newMulticlassChoice, level: 1 };
-      if (finalSubclass) newCls.subclass = finalSubclass;
-      updatedClasses = [...classes, newCls];
-    } else {
-      leveledClassName = levelUpTarget;
-      updatedClasses = classes.map((c) => {
-        if (c.className === levelUpTarget) {
-          leveledClassLevel = c.level + 1;
-          const updated = { ...c, level: c.level + 1 };
-          if (finalSubclass) {
-            updated.subclass = finalSubclass;
-          }
-          return updated;
-        }
-        return c;
-      });
+    if (isSubclassEligible && !pickedSubclass) {
+      const subclassTaskId = `subclass-${targetClassName}-${reqSubclassLevel}`;
+      const checklist = { ...(next.levelUpChecklist || {}) };
+      delete checklist[subclassTaskId];
+      next.levelUpChecklist = checklist;
     }
 
-    const nextTotalLevel = updatedClasses.reduce((sum, c) => sum + c.level, 0);
-
-    const updatedChecklist = {
-      ...(character.levelUpChecklist || {}),
-    };
-
-    if (isSubclassEligible) {
-      const targetReqSubclassLevel = getSubclassLevel(leveledClassName, ruleset);
-      const subclassTaskId = `subclass-${leveledClassName}-${targetReqSubclassLevel}`;
-      if (userPickedSubclass) {
-        updatedChecklist[subclassTaskId] = true;
-      } else {
-        delete updatedChecklist[subclassTaskId];
-      }
-    }
-
-    const updatedChar = {
-      ...character,
-      className: updatedClasses[0].className,
-      level: nextTotalLevel,
-      classes: updatedClasses,
-      levelUpChecklist: updatedChecklist,
-    };
-
-    if (character.sheet) {
-      const updatedSheet = {
-        ...character.sheet,
-        identity: {
-          ...(character.sheet.identity || {}),
-        },
-      };
-      if (targetClassIdx === 0 || classes.length === 1) {
-        if (finalSubclass) {
-          updatedSheet.identity.subclass = finalSubclass;
-        }
-      }
-      updatedChar.sheet = updatedSheet;
-    }
-
-    let finalChar = updatedChar;
+    let finalChar = next;
+    const finalSubclass = pickedSubclass || currentClassSubclass;
     if (finalSubclass) {
       const subObj = availableSubclasses.find(
         (s) => s.name === finalSubclass || s.shortName === finalSubclass
       );
-      const prevNotesCount = Array.isArray(updatedChar.sheet?.notes) ? updatedChar.sheet.notes.length : 0;
+      const prevNotesCount = Array.isArray(next.sheet?.notes) ? next.sheet.notes.length : 0;
       finalChar = autoAddSubclassNote({
-        character: updatedChar,
-        className: leveledClassName,
+        character: next,
+        className: targetClassName,
         subclassName: finalSubclass,
         subclassObj: subObj,
       });
@@ -288,6 +308,8 @@ export default function LevelUpModal({
     onClose();
   };
 
+  const summary = mode === 'levelup' && step === 'review' ? buildPlan().summary : null;
+
   return (
     <div className="fixed inset-0 bg-slate-950/75 backdrop-blur-md z-50 flex items-center justify-center p-4 animate-in fade-in overscroll-contain">
       <div className="bg-dnd-card rounded-2xl p-4 sm:p-5 max-w-md w-full shadow-2xl space-y-4">
@@ -302,6 +324,11 @@ export default function LevelUpModal({
             <h3 className="text-sm sm:text-base font-bold text-dnd-ivory font-display">
               {mode === 'levelup' ? 'Level Up!' : 'Level-Up Checklist'}
             </h3>
+            {mode === 'levelup' && step === 'review' && (
+              <span className="text-xs text-slate-400 ml-1 font-normal">
+                {targetClassName} Lvl {nextLevel}
+              </span>
+            )}
             {mode === 'guide' && (
               <span className="text-xs text-slate-400 ml-1 font-normal">
                 {guideClass} Lvl {guideClassLevel}
@@ -319,8 +346,8 @@ export default function LevelUpModal({
           </button>
         </div>
 
-        {/* Mode 1: Class Selection */}
-        {mode === 'levelup' && (
+        {/* Mode 1, Step 1: Class Selection */}
+        {mode === 'levelup' && step === 'class' && (
           <div className="space-y-3">
             <p className="text-xs text-slate-300 font-medium">
               Choose Class for Level {totalLevel + 1}:
@@ -452,13 +479,179 @@ export default function LevelUpModal({
               </div>
             )}
 
-            <div className="flex items-center justify-end space-x-2 pt-2">
+            <div className="flex items-center justify-between gap-2 pt-2">
+              {character.levelUpUndo ? (
+                <button
+                  type="button"
+                  onClick={handleUndoClick}
+                  aria-label={undoArmed ? `Click again to undo level up (${character.levelUpUndo.label})` : `Undo Level Up (${character.levelUpUndo.label})`}
+                  title={undoArmed ? `Click again to undo level up (${character.levelUpUndo.label})` : `Restore the character as it was before ${character.levelUpUndo.label}`}
+                  className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs transition-colors ${
+                    undoArmed
+                      ? 'text-red-500 bg-red-950/70 ring-1 ring-red-500/60'
+                      : 'text-slate-400 bg-dnd-panel/40 hover:bg-dnd-panel'
+                  }`}
+                >
+                  <Undo2 size={13} />
+                  Undo Level Up
+                </button>
+              ) : (
+                <span />
+              )}
+              <div className="flex items-center space-x-2">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="px-3 py-1.5 rounded-lg bg-dnd-panel/60 hover:bg-dnd-panel text-slate-300 text-xs transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleNext}
+                  disabled={totalLevel >= 20}
+                  className="flex items-center px-3.5 py-1.5 rounded-lg bg-dnd-gold hover:bg-dnd-gold-light text-slate-950 font-semibold text-xs transition-colors shadow disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Next
+                  <ChevronRight size={13} className="ml-0.5" />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Mode 1, Step 2: Review */}
+        {mode === 'levelup' && step === 'review' && summary && (
+          <div className="space-y-3">
+            <div className="space-y-3 max-h-[55vh] overflow-y-auto p-1">
+              {/* Hit Points */}
+              <div className="p-3 rounded-xl bg-dnd-panel/60 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-1.5 text-xs font-bold text-dnd-gold">
+                    <Heart size={13} />
+                    Hit Points
+                  </span>
+                  <span className="text-[11px] text-slate-400">
+                    +1 Hit Die (d{hitDie})
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleTakeAverage}
+                    className={`px-2.5 py-1 rounded-lg text-xs transition-colors ${
+                      !hpRoll && hpGain === averageGain
+                        ? 'bg-dnd-gold text-slate-950 font-semibold shadow-sm'
+                        : 'bg-dnd-card text-slate-300 hover:bg-dnd-card/70'
+                    }`}
+                  >
+                    Take Average ({averageGain})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleRoll}
+                    className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs transition-colors ${
+                      hpRoll
+                        ? 'bg-dnd-gold text-slate-950 font-semibold shadow-sm'
+                        : 'bg-dnd-card text-slate-300 hover:bg-dnd-card/70'
+                    }`}
+                  >
+                    <Dices size={13} />
+                    Roll d{hitDie}
+                  </button>
+                  <input
+                    type="number"
+                    min={1}
+                    inputMode="numeric"
+                    value={hpDraft}
+                    onChange={(e) => {
+                      setHpDraft(e.target.value);
+                      setHpRoll(null);
+                    }}
+                    aria-label="Hit Points Gained"
+                    title="Type your own roll if you rolled a physical die"
+                    className="ml-auto w-14 bg-dnd-card rounded-lg px-2 py-1 text-xs text-center text-slate-100 focus:outline-none focus:ring-1 focus:ring-dnd-gold/40"
+                  />
+                </div>
+                <p className="text-[11px] text-slate-400">
+                  {hpRoll && (
+                    <>
+                      Rolled {hpRoll.roll} {hpRoll.conMod >= 0 ? '+' : '−'} {Math.abs(hpRoll.conMod)} CON.{' '}
+                    </>
+                  )}
+                  Max HP {summary.hp.from} → <span className="text-dnd-gold font-semibold">{summary.hp.to}</span>
+                </p>
+              </div>
+
+              {summary.newFeatures.length > 0 && (
+                <ReviewSection icon={Sparkles} title="New Features">
+                  {summary.newFeatures.map((f) => (
+                    <li key={f.name} className="flex items-center justify-between gap-2">
+                      <span className="text-slate-100">{f.name}</span>
+                      {f.tracked && (
+                        <span className="text-[10px] text-dnd-gold bg-dnd-card px-1.5 py-0.5 rounded shadow-sm whitespace-nowrap">
+                          {f.max} / {f.resetOn === 'SR' ? 'Short Rest' : 'Long Rest'}
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ReviewSection>
+              )}
+
+              {summary.upgradedFeatures.length > 0 && (
+                <ReviewSection icon={TrendingUp} title="Improved Features">
+                  {summary.upgradedFeatures.map((f) => (
+                    <li key={f.name} className="text-slate-100">
+                      {f.name}
+                      <span className="text-slate-400"> (Level {f.level} text added)</span>
+                    </li>
+                  ))}
+                </ReviewSection>
+              )}
+
+              {(summary.resourceChanges.length > 0 || slotChanges(summary.slots).length > 0) && (
+                <ReviewSection icon={TrendingUp} title="More Uses">
+                  {summary.resourceChanges.map((r) => (
+                    <li key={r.name} className="flex items-center justify-between gap-2">
+                      <span className="text-slate-100">{r.name}</span>
+                      <span className="text-slate-400">
+                        {r.from} → <span className="text-dnd-gold font-semibold">{r.to}</span>
+                      </span>
+                    </li>
+                  ))}
+                  {slotChanges(summary.slots).map((s) => (
+                    <li key={s.label} className="flex items-center justify-between gap-2">
+                      <span className="text-slate-100">{s.label}</span>
+                      <span className="text-slate-400">
+                        {s.from} → <span className="text-dnd-gold font-semibold">{s.to}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ReviewSection>
+              )}
+
+              {summary.choices.length > 0 && (
+                <ReviewSection icon={ListChecks} title="Still To Choose">
+                  {summary.choices.map((t) => (
+                    <li key={t.id} className="text-slate-300">
+                      {t.title}
+                    </li>
+                  ))}
+                  <li className="text-[11px] text-slate-500 pt-0.5">
+                    These stay in the Level-Up Checklist.
+                  </li>
+                </ReviewSection>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/5">
               <button
                 type="button"
-                onClick={onClose}
-                className="px-3 py-1.5 rounded-lg bg-dnd-panel/60 hover:bg-dnd-panel text-slate-300 text-xs transition-colors"
+                onClick={() => setStep('class')}
+                className="flex items-center px-3 py-1.5 rounded-lg bg-dnd-panel/60 hover:bg-dnd-panel text-slate-300 text-xs transition-colors"
               >
-                Cancel
+                <ChevronLeft size={13} className="mr-0.5" />
+                Back
               </button>
               <button
                 type="button"

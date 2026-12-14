@@ -1,0 +1,79 @@
+import { describe, it, expect } from 'vitest';
+import { getFeatureResource, baseFeatureName } from './featureResources';
+
+const fighterTable = {
+  columns: ['Second Wind', 'Weapon Mastery'],
+  rows: Array.from({ length: 20 }, (_, i) => [String(i + 1 >= 10 ? 4 : i + 1 >= 4 ? 3 : 2), '3']),
+};
+
+describe('baseFeatureName', () => {
+  it('drops the upgrade note in brackets', () => {
+    expect(baseFeatureName('Indomitable (two uses)')).toBe('Indomitable');
+    expect(baseFeatureName('Bardic Inspiration (d8)')).toBe('Bardic Inspiration');
+    expect(baseFeatureName(' Action Surge ')).toBe('Action Surge');
+  });
+});
+
+describe('getFeatureResource', () => {
+  const at = (name, className, classLevel, extra = {}) =>
+    getFeatureResource(name, { className, classLevel, ruleset: '2024', ...extra });
+
+  it('reads the class table column when it has one', () => {
+    expect(at('Second Wind', 'Fighter', 1, { classTable: fighterTable })).toEqual({ max: 2, resetOn: 'LR' });
+    expect(at('Second Wind', 'Fighter', 10, { classTable: fighterTable })).toEqual({ max: 4, resetOn: 'LR' });
+  });
+
+  it('falls back to level steps without a class table', () => {
+    expect(at('Second Wind', 'Fighter', 4)).toEqual({ max: 3, resetOn: 'LR' });
+    expect(at('Rage', 'Barbarian', 1)).toEqual({ max: 2, resetOn: 'LR' });
+    expect(at('Rage', 'Barbarian', 12)).toEqual({ max: 5, resetOn: 'LR' });
+  });
+
+  it('follows class level steps for upgrades like Action Surge and Indomitable', () => {
+    expect(at('Action Surge', 'Fighter', 2)).toEqual({ max: 1, resetOn: 'SR' });
+    expect(at('Action Surge (two uses)', 'Fighter', 17, { ruleset: '2014' })).toEqual({ max: 2, resetOn: 'SR' });
+    expect(at('Indomitable', 'Fighter', 13)).toEqual({ max: 2, resetOn: 'LR' });
+  });
+
+  it('uses ability modifiers with a minimum of 1', () => {
+    expect(at('Bardic Inspiration', 'Bard', 1, { abilityMods: { cha: 3 } })).toEqual({ max: 3, resetOn: 'LR' });
+    expect(at('Bardic Inspiration', 'Bard', 1, { abilityMods: { cha: -1 } })).toEqual({ max: 1, resetOn: 'LR' });
+  });
+
+  it('changes the reset when a later feature says so (Font of Inspiration)', () => {
+    expect(at('Bardic Inspiration', 'Bard', 5, { abilityMods: { cha: 3 } })).toEqual({ max: 3, resetOn: 'SR' });
+  });
+
+  it('scales per level (Lay on Hands) and with class level (Focus Points)', () => {
+    expect(at('Lay on Hands', 'Paladin', 3)).toEqual({ max: 15, resetOn: 'LR' });
+    expect(at("Monk's Focus", 'Monk', 6)).toEqual({ max: 6, resetOn: 'SR' });
+    expect(at('Ki', 'Monk', 6, { ruleset: '2014' })).toEqual({ max: 6, resetOn: 'SR' });
+  });
+
+  it('keeps the 2014 rules apart from 2024', () => {
+    expect(at('Second Wind', 'Fighter', 1, { ruleset: '2014' })).toEqual({ max: 1, resetOn: 'SR' });
+    expect(at('Wild Shape', 'Druid', 2, { ruleset: '2014' })).toEqual({ max: 2, resetOn: 'SR' });
+    expect(at('Divine Sense', 'Paladin', 1, { ruleset: '2014', abilityMods: { cha: 2 } })).toEqual({ max: 3, resetOn: 'LR' });
+    // 2024 Divine Sense spends Channel Divinity, so it isn't counted on its own
+    expect(at('Divine Sense', 'Paladin', 3)).toBeNull();
+  });
+
+  it('only matches the class the feature belongs to', () => {
+    expect(at('Channel Divinity', 'Cleric', 2)).toEqual({ max: 2, resetOn: 'LR' });
+    expect(at('Channel Divinity', 'Paladin', 3)).toEqual({ max: 2, resetOn: 'LR' });
+    expect(at('Channel Divinity', 'Paladin', 3, { ruleset: '2014' })).toEqual({ max: 1, resetOn: 'SR' });
+    expect(at('Rage', 'Fighter', 1)).toBeNull();
+  });
+
+  it('returns null for features without limited uses', () => {
+    expect(at('Extra Attack', 'Fighter', 5)).toBeNull();
+    expect(at('Unarmored Defense', 'Barbarian', 1)).toBeNull();
+  });
+
+  it('matches the builder level-1 values', () => {
+    expect(at('Innate Sorcery', 'Sorcerer', 1)).toEqual({ max: 2, resetOn: 'LR' });
+    expect(at('Arcane Recovery', 'Wizard', 1)).toEqual({ max: 1, resetOn: 'LR' });
+    expect(at('Favored Enemy', 'Ranger', 1)).toEqual({ max: 2, resetOn: 'LR' });
+    expect(at('Lay on Hands', 'Paladin', 1)).toEqual({ max: 5, resetOn: 'LR' });
+  });
+});

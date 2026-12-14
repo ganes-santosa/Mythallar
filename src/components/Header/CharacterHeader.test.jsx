@@ -111,6 +111,7 @@ describe('CharacterHeader', () => {
     expect(screen.getByText(/Choose class for Level 6:/i)).toBeInTheDocument();
 
     // Submit Level Up button inside modal
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     const modalLevelUpBtn = screen.getAllByRole('button', { name: /^Level Up$/i })[1];
     fireEvent.click(modalLevelUpBtn);
 
@@ -167,6 +168,7 @@ describe('CharacterHeader', () => {
     fireEvent.change(multiclassSelect, { target: { value: 'Paladin' } });
 
     // Submit Level Up
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     const modalLevelUpBtn = screen.getAllByRole('button', { name: /^Level Up$/i })[1];
     fireEvent.click(modalLevelUpBtn);
 

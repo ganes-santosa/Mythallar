@@ -14,6 +14,12 @@ const mockCharacter = {
   levelUpChecklist: {},
 };
 
+// Class step -> Review step -> confirm
+function confirmLevelUp() {
+  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Level Up' }));
+}
+
 describe('LevelUpModal', () => {
   it('renders class selection in levelup mode', () => {
     render(
@@ -47,8 +53,7 @@ describe('LevelUpModal', () => {
       />
     );
 
-    const levelUpBtn = screen.getByRole('button', { name: 'Level Up' });
-    fireEvent.click(levelUpBtn);
+    confirmLevelUp();
 
     expect(handleConfirmLevelUp).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -200,7 +205,7 @@ describe('LevelUpModal', () => {
     );
 
     expect(screen.getByText(/Choose Class for Level 2/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Level Up' }));
+    confirmLevelUp();
 
     expect(handleConfirm).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -241,7 +246,7 @@ describe('LevelUpModal', () => {
     expect(subclassSelect).toBeInTheDocument();
 
     fireEvent.change(subclassSelect, { target: { value: 'Battle Master' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Level Up' }));
+    confirmLevelUp();
 
     expect(handleConfirm).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -289,7 +294,7 @@ describe('LevelUpModal', () => {
     expect(subclassSelect).toBeInTheDocument();
     fireEvent.change(subclassSelect, { target: { value: 'Eldritch Knight' } });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Level Up' }));
+    confirmLevelUp();
 
     expect(handleConfirm).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -332,7 +337,7 @@ describe('LevelUpModal', () => {
     const customInput = screen.getByLabelText(/Custom Subclass Name/i);
     fireEvent.change(customInput, { target: { value: 'Path of the Stormherald Homebrew' } });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Level Up' }));
+    confirmLevelUp();
 
     expect(handleConfirm).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -375,7 +380,7 @@ describe('LevelUpModal', () => {
     const subclassSelect = screen.getByLabelText(/Select Arcane Tradition/i);
     fireEvent.change(subclassSelect, { target: { value: 'School of Evocation' } });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Level Up' }));
+    confirmLevelUp();
 
     expect(handleConfirm).toHaveBeenCalledTimes(1);
     const confirmedChar = handleConfirm.mock.calls[0][0];
@@ -422,7 +427,7 @@ describe('LevelUpModal', () => {
     await screen.findAllByRole('option', { name: /School of Evocation/i });
 
     // User does not change subclass dropdown and clicks Level Up
-    fireEvent.click(screen.getByRole('button', { name: 'Level Up' }));
+    confirmLevelUp();
 
     expect(handleConfirm).toHaveBeenCalledTimes(1);
     const confirmedChar = handleConfirm.mock.calls[0][0];
@@ -484,5 +489,153 @@ describe('LevelUpModal', () => {
     expect(subclassCheckbox).toBeChecked();
     const subclassLabel = screen.getByText(/Choose Subclass/i);
     expect(subclassLabel).toHaveClass('line-through');
+  });
+
+  describe('review step', () => {
+    const makeBuilderFighter = () =>
+      buildLevel1Character({
+        name: 'Bruenor',
+        ruleset: '2024',
+        selectedClass: {
+          name: 'Fighter',
+          hitDie: 10,
+          hitDieString: 'd10',
+          level1Features: [{ name: 'Second Wind', description: 'Regain HP.' }],
+        },
+        selectedSpecies: { name: 'Dwarf' },
+        selectedBackground: { name: 'Soldier', eligibleAbilities: ['str', 'con'] },
+        baseScores: { str: 15, dex: 13, con: 14, int: 10, wis: 12, cha: 8 },
+      });
+
+    it('shows HP, new features and choices, then applies them', async () => {
+      const character = makeBuilderFighter();
+      const hpBefore = character.sheet.vitals.hpMax;
+      const handleConfirm = vi.fn();
+      render(
+        <LevelUpModal
+          isOpen={true}
+          onClose={vi.fn()}
+          character={character}
+          initialMode="levelup"
+          onConfirmLevelUp={handleConfirm}
+          onUpdateCharacter={vi.fn()}
+        />
+      );
+      // class data loads async; the subclass options are not shown at level 2, so wait on the record via review
+      fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+      expect(await screen.findByText('Action Surge', {}, { timeout: 3000 })).toBeInTheDocument();
+      expect(screen.getByText('Tactical Mind')).toBeInTheDocument();
+      expect(screen.getByLabelText('Hit Points Gained')).toHaveValue(8);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Level Up' }));
+      const confirmed = handleConfirm.mock.calls[0][0];
+      expect(confirmed.sheet.vitals.hpMax).toBe(hpBefore + 8);
+      expect(confirmed.sheet.trackedResources).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ name: 'Action Surge', tracked: true, max: 1, resetOn: 'SR' }),
+          expect.objectContaining({ name: 'Tactical Mind', tracked: false }),
+        ])
+      );
+      expect(confirmed.levelUpUndo).toEqual(expect.objectContaining({ label: 'Fighter 2' }));
+    });
+
+    it('rolls the hit die or takes a typed roll', () => {
+      const character = makeBuilderFighter();
+      const hpBefore = character.sheet.vitals.hpMax;
+      const handleConfirm = vi.fn();
+      const random = vi.spyOn(Math, 'random').mockReturnValue(0.95);
+      render(
+        <LevelUpModal
+          isOpen={true}
+          onClose={vi.fn()}
+          character={character}
+          initialMode="levelup"
+          onConfirmLevelUp={handleConfirm}
+          onUpdateCharacter={vi.fn()}
+        />
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+      fireEvent.click(screen.getByRole('button', { name: /Roll d10/ }));
+      random.mockRestore();
+      expect(screen.getByText(/Rolled 10 \+ 2 CON/)).toBeInTheDocument();
+      expect(screen.getByLabelText('Hit Points Gained')).toHaveValue(12);
+
+      fireEvent.change(screen.getByLabelText('Hit Points Gained'), { target: { value: '5' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Level Up' }));
+      expect(handleConfirm.mock.calls[0][0].sheet.vitals.hpMax).toBe(hpBefore + 5);
+    });
+
+    it('goes back to the class step', () => {
+      render(
+        <LevelUpModal
+          isOpen={true}
+          onClose={vi.fn()}
+          character={mockCharacter}
+          initialMode="levelup"
+          onConfirmLevelUp={vi.fn()}
+          onUpdateCharacter={vi.fn()}
+        />
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+      expect(screen.getByText(/Choose Class for Level 5/i)).toBeInTheDocument();
+    });
+  });
+
+  describe('undo level up', () => {
+    it('restores the previous level after two clicks', () => {
+      const before = { ...mockCharacter, sheet: { vitals: { hpMax: 20, hpCurrent: 20 }, trackedResources: [] } };
+      const leveled = {
+        ...before,
+        level: 5,
+        classes: [{ className: 'Wizard', level: 5 }],
+        sheet: { vitals: { hpMax: 25, hpCurrent: 25 }, trackedResources: [] },
+        levelUpUndo: {
+          label: 'Wizard 5',
+          className: 'Wizard',
+          level: 4,
+          classes: [{ className: 'Wizard', level: 4 }],
+          levelUpChecklist: {},
+          sheet: { vitals: { hpMax: 20, hpCurrent: 20 }, trackedResources: [] },
+        },
+      };
+      const handleUpdate = vi.fn();
+      const handleClose = vi.fn();
+      render(
+        <LevelUpModal
+          isOpen={true}
+          onClose={handleClose}
+          character={leveled}
+          initialMode="levelup"
+          onConfirmLevelUp={vi.fn()}
+          onUpdateCharacter={handleUpdate}
+        />
+      );
+      const undo = screen.getByRole('button', { name: 'Undo Level Up (Wizard 5)' });
+      fireEvent.click(undo);
+      expect(handleUpdate).not.toHaveBeenCalled();
+      expect(undo).toHaveTextContent('Undo Level Up');
+      expect(undo).toHaveAttribute('aria-label', 'Click again to undo level up (Wizard 5)');
+      fireEvent.click(undo);
+      const restored = handleUpdate.mock.calls[0][0];
+      expect(restored.level).toBe(4);
+      expect(restored.sheet.vitals.hpMax).toBe(20);
+      expect(restored.levelUpUndo).toBeUndefined();
+      expect(handleClose).toHaveBeenCalled();
+    });
+
+    it('hides Undo when there is nothing to undo', () => {
+      render(
+        <LevelUpModal
+          isOpen={true}
+          onClose={vi.fn()}
+          character={mockCharacter}
+          initialMode="levelup"
+          onConfirmLevelUp={vi.fn()}
+          onUpdateCharacter={vi.fn()}
+        />
+      );
+      expect(screen.queryByRole('button', { name: /Undo Level Up/ })).not.toBeInTheDocument();
+    });
   });
 });

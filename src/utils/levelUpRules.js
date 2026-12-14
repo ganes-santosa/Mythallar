@@ -616,8 +616,9 @@ export function getPendingLevelUpTasks(character) {
   if (!character) return [];
   const classes = getCharacterClasses(character);
   const totalLevel = getTotalCharacterLevel(character);
-  const conScore = character.abilities?.con ?? 10;
+  const conScore = character.sheet?.abilities?.con ?? character.abilities?.con ?? 10;
   const conMod = Math.floor((conScore - 10) / 2);
+  const ruleset = character.ruleset || '2014';
   const checklistState = character.levelUpChecklist || {};
 
   const pending = [];
@@ -627,6 +628,7 @@ export function getPendingLevelUpTasks(character) {
       classLevel: c.level,
       totalLevel,
       conMod,
+      ruleset,
     });
     for (const task of tasks) {
       if (task.type === 'action' && !checklistState[task.id]) {

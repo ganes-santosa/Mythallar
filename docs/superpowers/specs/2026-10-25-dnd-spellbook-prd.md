@@ -166,3 +166,13 @@ The **D&D 5e Spellbook App** is a fast, responsive, client-side web application 
 - **Phase 5**: Spell Slot Tracker & Progression (Automatic 5e slot rules, manual override mode, long/short rest, quick-cast).
 - **Phase 6**: Persistence & Backup (LocalStorage sync, multi-profile manager, JSON import/export).
 - **Phase 7**: Polish, verification, and end-to-end testing.
+
+---
+
+## 8. Addendum (2026-12-14): Companion App Principle
+Mythallar has grown from a spellbook into a full character companion. Product rule: **the app suggests, you confirm.**
+- Automate what the rules determine (modifiers, slots, attacks, hit dice, level-up features and resources).
+- Every automatic value stays editable; manual values and overrides always win.
+- Choices (subclass, ASI or feat, spells) stay with the player: the app offers them, never picks.
+
+See `docs/superpowers/specs/2026-12-14-level-up-flow-design.md`.
