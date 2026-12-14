@@ -539,6 +539,7 @@ describe('LevelUpModal', () => {
         ])
       );
       expect(confirmed.levelUpUndo).toEqual(expect.objectContaining({ label: 'Fighter 2' }));
+      expect(screen.queryByText('These stay in the Level-Up Checklist.')).not.toBeInTheDocument();
     });
 
     it('rolls the hit die, takes Max, or a typed roll', () => {
@@ -557,13 +558,15 @@ describe('LevelUpModal', () => {
         />
       );
       fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-      expect(screen.getByText('d10 Hit Die')).toBeInTheDocument();
+      expect(screen.getByText('d10 Roll')).toBeInTheDocument();
+      expect(screen.getByText('HP Increase')).toBeInTheDocument();
       expect(screen.getByTestId('hp-con-mod')).toHaveTextContent('+2');
 
       fireEvent.click(screen.getByRole('button', { name: 'Roll' }));
       random.mockRestore();
       expect(screen.getByRole('button', { name: 'Edit Hit Die Roll' })).toHaveTextContent('10');
       expect(screen.getByTestId('hp-next-level')).toHaveTextContent(String(hpBefore + 12));
+      expect(screen.getByTestId('hp-increase')).toHaveTextContent('+12');
 
       fireEvent.click(screen.getByRole('button', { name: 'Avg' }));
       expect(screen.getByRole('button', { name: 'Edit Hit Die Roll' })).toHaveTextContent('6');

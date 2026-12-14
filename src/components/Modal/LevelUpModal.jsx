@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   ArrowUpCircle,
+  ArrowRight,
   X,
   Check,
   ListChecks,
@@ -604,95 +605,114 @@ export default function LevelUpModal({
                   Hit Points
                 </span>
 
-                <div className="grid grid-cols-2 text-center">
-                  <div className="space-y-0.5">
-                    <div className="text-[11px] font-semibold text-slate-400">Current</div>
-                    <div className="text-2xl font-bold text-slate-200 tabular-nums">{summary.hp.from}</div>
+                {/* Current -> Next Level */}
+                <div className="flex items-center justify-center gap-4 text-center">
+                  <div className="w-20 space-y-0.5">
+                    <div className="text-2xl font-bold text-slate-300 tabular-nums">{summary.hp.from}</div>
+                    <div className="text-[11px] text-slate-400">Current Max</div>
                   </div>
-                  <div className="space-y-0.5">
-                    <div className="text-[11px] font-semibold text-slate-400">Next Level</div>
+                  <div className="flex flex-col items-center text-dnd-gold -mt-4">
+                    <span data-testid="hp-increase" className="text-xs font-bold tabular-nums">
+                      +<SlotNumber value={summary.hp.to - summary.hp.from} spinToken={spinToken} />
+                    </span>
+                    <ArrowRight size={22} />
+                  </div>
+                  <div className="w-20 space-y-0.5">
                     <div data-testid="hp-next-level" className="text-2xl font-bold text-dnd-gold tabular-nums">
                       <SlotNumber value={summary.hp.to} spinToken={spinToken} />
                     </div>
+                    <div className="text-[11px] text-slate-400">Next Level Max</div>
                   </div>
                 </div>
 
-                <div className="flex flex-col items-center gap-1">
-                  {isEditingDie ? (
-                    <input
-                      type="number"
-                      min={1}
-                      max={hitDie}
-                      inputMode="numeric"
-                      autoFocus
-                      value={dieDraft}
-                      onChange={(e) => setDieDraft(e.target.value)}
-                      onFocus={(e) => e.target.select()}
-                      onBlur={() => {
-                        setIsEditingDie(false);
-                        setHpMethod('custom');
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur();
-                      }}
-                      aria-label="Hit Die Roll"
-                      className="w-16 bg-dnd-card rounded-lg py-1 text-2xl font-bold text-center text-dnd-ivory tabular-nums focus:outline-none focus:ring-1 focus:ring-dnd-gold/40 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
-                    />
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setIsEditingDie(true)}
-                      aria-label="Edit Hit Die Roll"
-                      title="Rolled a real die? Click to type it in"
-                      className="w-16 bg-dnd-card rounded-lg py-1 text-2xl font-bold text-center text-dnd-ivory tabular-nums shadow-sm hover:bg-dnd-card/70 transition-colors"
-                    >
-                      <SlotNumber value={dieValue} spinToken={spinToken} />
-                    </button>
-                  )}
-                  <span className="text-[11px] text-slate-400">d{hitDie} Hit Die</span>
-                </div>
-
-                <div className="flex items-center justify-center gap-1.5">
-                  {[
-                    { key: 'max', label: 'Max', title: `Take the max (${hitDie})` },
-                    { key: 'avg', label: 'Avg', title: `Take the average (${averageDie})` },
-                    { key: 'roll', label: 'Roll', title: `Roll 1d${hitDie}` },
-                  ].map((m) => (
-                    <button
-                      key={m.key}
-                      type="button"
-                      onClick={() => handleHpMethod(m.key)}
-                      title={m.title}
-                      className={`min-w-[3.5rem] px-2.5 py-1 rounded-lg text-xs transition-colors ${
-                        hpMethod === m.key
-                          ? 'bg-dnd-gold text-slate-950 font-semibold shadow-sm'
-                          : 'bg-dnd-card text-slate-300 hover:bg-dnd-card/70'
-                      }`}
-                    >
-                      {m.label}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="grid grid-cols-2 text-center">
-                  <div className="space-y-0.5">
-                    <div data-testid="hp-con-mod" className="text-base font-semibold text-slate-400 tabular-nums">
-                      {formatModifier(conMod)}
+                {/* HP Increase = die + CON + misc */}
+                <div className="pt-2 border-t border-white/5 space-y-2">
+                  <div className="text-[11px] font-semibold text-slate-300 text-center">HP Increase</div>
+                  <div className="flex items-start justify-center gap-1.5 text-center">
+                    <div className="flex flex-col items-center gap-0.5">
+                      {isEditingDie ? (
+                        <input
+                          type="number"
+                          min={1}
+                          max={hitDie}
+                          inputMode="numeric"
+                          autoFocus
+                          value={dieDraft}
+                          onChange={(e) => setDieDraft(e.target.value)}
+                          onFocus={(e) => e.target.select()}
+                          onBlur={() => {
+                            setIsEditingDie(false);
+                            setHpMethod('custom');
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur();
+                          }}
+                          aria-label="Hit Die Roll"
+                          className="w-12 h-9 bg-dnd-card rounded-lg text-lg font-bold text-center text-dnd-ivory tabular-nums focus:outline-none focus:ring-1 focus:ring-dnd-gold/40 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+                        />
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setIsEditingDie(true)}
+                          aria-label="Edit Hit Die Roll"
+                          title="Rolled a real die? Click to type it in"
+                          className="w-12 h-9 bg-dnd-card rounded-lg text-lg font-bold text-center text-dnd-ivory tabular-nums shadow-sm hover:bg-dnd-card/70 transition-colors"
+                        >
+                          <SlotNumber value={dieValue} spinToken={spinToken} />
+                        </button>
+                      )}
+                      <span className="text-[10px] text-slate-400">d{hitDie} Roll</span>
                     </div>
-                    <div className="text-[11px] text-slate-400">CON Mod</div>
+                    <span className="h-9 flex items-center text-slate-500">+</span>
+                    <div className="flex flex-col items-center gap-0.5">
+                      <div data-testid="hp-con-mod" className="w-12 h-9 flex items-center justify-center text-lg font-semibold text-slate-300 tabular-nums">
+                        {formatModifier(conMod)}
+                      </div>
+                      <span className="text-[10px] text-slate-400">CON Mod</span>
+                    </div>
+                    <span className="h-9 flex items-center text-slate-500">+</span>
+                    <div className="flex flex-col items-center gap-0.5">
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        value={miscDraft}
+                        onChange={(e) => setMiscDraft(e.target.value)}
+                        onFocus={(e) => e.target.select()}
+                        aria-label="Misc Bonus"
+                        title="Extra HP per level (Tough +2, Dwarven Toughness +1)"
+                        className="w-12 h-9 bg-dnd-card rounded-lg text-lg font-semibold text-center text-slate-100 tabular-nums focus:outline-none focus:ring-1 focus:ring-dnd-gold/40 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+                      />
+                      <span className="text-[10px] text-slate-400">Misc Bonus</span>
+                    </div>
+                    <span className="h-9 flex items-center text-slate-500">=</span>
+                    <div className="flex flex-col items-center gap-0.5">
+                      <div className="w-12 h-9 flex items-center justify-center text-lg font-bold text-dnd-gold tabular-nums">
+                        +<SlotNumber value={hpGain} spinToken={spinToken} />
+                      </div>
+                      <span className="text-[10px] text-slate-400">Per Level</span>
+                    </div>
                   </div>
-                  <div className="space-y-0.5 flex flex-col items-center">
-                    <input
-                      type="number"
-                      inputMode="numeric"
-                      value={miscDraft}
-                      onChange={(e) => setMiscDraft(e.target.value)}
-                      onFocus={(e) => e.target.select()}
-                      aria-label="Misc Bonus"
-                      title="Extra HP per level (Tough +2, Dwarven Toughness +1)"
-                      className="w-12 bg-dnd-card rounded-lg py-0.5 text-base font-semibold text-center text-slate-100 tabular-nums focus:outline-none focus:ring-1 focus:ring-dnd-gold/40 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
-                    />
-                    <div className="text-[11px] text-slate-400">Misc Bonus</div>
+
+                  <div className="flex items-center justify-center gap-1.5">
+                    {[
+                      { key: 'max', label: 'Max', title: `Take the max (${hitDie})` },
+                      { key: 'avg', label: 'Avg', title: `Take the average (${averageDie})` },
+                      { key: 'roll', label: 'Roll', title: `Roll 1d${hitDie}` },
+                    ].map((m) => (
+                      <button
+                        key={m.key}
+                        type="button"
+                        onClick={() => handleHpMethod(m.key)}
+                        title={m.title}
+                        className={`min-w-[3.5rem] px-2.5 py-1 rounded-lg text-xs transition-colors ${
+                          hpMethod === m.key
+                            ? 'bg-dnd-gold text-slate-950 font-semibold shadow-sm'
+                            : 'bg-dnd-card text-slate-300 hover:bg-dnd-card/70'
+                        }`}
+                      >
+                        {m.label}
+                      </button>
+                    ))}
                   </div>
                 </div>
 
@@ -831,9 +851,6 @@ export default function LevelUpModal({
                       {t.title}
                     </li>
                   ))}
-                  <li className="text-[11px] text-slate-500 pt-0.5">
-                    These stay in the Level-Up Checklist.
-                  </li>
                 </ReviewSection>
               )}
             </div>
