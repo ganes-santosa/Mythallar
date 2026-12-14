@@ -77,3 +77,30 @@ describe('getFeatureResource', () => {
     expect(at('Lay on Hands', 'Paladin', 1)).toEqual({ max: 5, resetOn: 'LR' });
   });
 });
+
+describe('subclass and late class resources', () => {
+  const res = (name, className, classLevel, ruleset = '2024', abilityMods = {}) =>
+    getFeatureResource(name, { className, classLevel, ruleset, abilityMods });
+
+  it('Battle Master superiority dice', () => {
+    expect(res('Combat Superiority', 'Fighter', 3)).toEqual({ max: 4, resetOn: 'SR' });
+    expect(res('Combat Superiority', 'Fighter', 7, '2014').max).toBe(5);
+    expect(res('Combat Superiority', 'Fighter', 15).max).toBe(6);
+  });
+
+  it('late class features', () => {
+    expect(res('Mystic Arcanum (7th level)', 'Warlock', 13, '2014')).toEqual({ max: 2, resetOn: 'LR' });
+    expect(res('Signature Spells', 'Wizard', 20)).toEqual({ max: 2, resetOn: 'SR' });
+    expect(res('Divine Intervention', 'Cleric', 10, '2014')).toEqual({ max: 1, resetOn: 'LR' });
+    expect(res('Cleansing Touch', 'Paladin', 14, '2014', { cha: 3 })).toEqual({ max: 3, resetOn: 'LR' });
+    expect(res('Wild Resurgence', 'Druid', 5)).toEqual({ max: 1, resetOn: 'LR' });
+    expect(res('Spell-Storing Item', 'Artificer', 11, '2014', { int: 4 })).toEqual({ max: 8, resetOn: 'LR' });
+  });
+
+  it('subclass features', () => {
+    expect(res('Healing Light', 'Warlock', 5)).toEqual({ max: 6, resetOn: 'LR' });
+    expect(res('Tides of Chaos', 'Sorcerer', 3)).toEqual({ max: 1, resetOn: 'LR' });
+    expect(res('Natural Recovery', 'Druid', 2, '2014')).toEqual({ max: 1, resetOn: 'LR' });
+    expect(res('War Priest', 'Cleric', 1, '2014', { wis: 3 })).toEqual({ max: 3, resetOn: 'LR' });
+  });
+});

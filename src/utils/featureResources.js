@@ -6,9 +6,9 @@
  * where `max` comes from:
  * - `column`: a class table column (`classTable` from classes.json), with `steps` as fallback
  * - `steps`: [[minimum class level, uses], ...]
- * - `ability`: an ability modifier (minimum 1), plus `plus`
+ * - `ability`: an ability modifier (minimum 1), plus `plus`, times `times`
  * - `perLevel`: uses per class level (Lay on Hands pool)
- * - `classLevel`: equal to the class level
+ * - `classLevel`: equal to the class level, plus `plus`
  * - `fixed`: a fixed number
  *
  * Features that regain one use on a Short Rest and all on a Long Rest count as LR with
@@ -36,13 +36,21 @@ const RULES = {
       2024: { resetOn: 'LR', srRegain: 1, max: { column: 'Channel Divinity', steps: [[2, 2], [6, 3], [18, 4]] } },
       2014: { resetOn: 'SR', max: { steps: [[2, 1], [6, 2], [18, 3]] } },
     },
-    'divine intervention': { 2024: { resetOn: 'LR', max: { fixed: 1 } } },
+    'divine intervention': same({ resetOn: 'LR', max: { fixed: 1 } }),
+    // War Domain
+    'war priest': {
+      2024: { resetOn: 'SR', max: { ability: 'wis' } },
+      2014: { resetOn: 'LR', max: { ability: 'wis' } },
+    },
   },
   druid: {
     'wild shape': {
       2024: { resetOn: 'LR', srRegain: 1, max: { column: 'Wild Shape', steps: [[2, 2], [6, 3], [17, 4]] } },
       2014: { resetOn: 'SR', max: { fixed: 2 } },
     },
+    'wild resurgence': { 2024: { resetOn: 'LR', max: { fixed: 1 } } },
+    // Circle of the Land
+    'natural recovery': same({ resetOn: 'LR', max: { fixed: 1 } }),
   },
   fighter: {
     'second wind': {
@@ -51,6 +59,8 @@ const RULES = {
     },
     'action surge': same({ resetOn: 'SR', max: { steps: [[2, 1], [17, 2]] } }),
     indomitable: same({ resetOn: 'LR', max: { steps: [[9, 1], [13, 2], [17, 3]] } }),
+    // Battle Master: superiority dice
+    'combat superiority': same({ resetOn: 'SR', max: { steps: [[3, 4], [7, 5], [15, 6]] } }),
   },
   monk: {
     "monk's focus": { 2024: { resetOn: 'SR', max: { column: 'Focus Points', classLevel: true } } },
@@ -64,6 +74,7 @@ const RULES = {
       2014: { resetOn: 'SR', max: { fixed: 1 } },
     },
     'divine sense': { 2014: { resetOn: 'LR', max: { ability: 'cha', plus: 1 } } },
+    'cleansing touch': { 2014: { resetOn: 'LR', max: { ability: 'cha' } } },
     "paladin's smite": { 2024: { resetOn: 'LR', max: { fixed: 1 } } },
     'faithful steed': { 2024: { resetOn: 'LR', max: { fixed: 1 } } },
   },
@@ -81,15 +92,23 @@ const RULES = {
     'font of magic': same({ resetOn: 'LR', max: { column: 'Sorcery Points', classLevel: true } }),
     'innate sorcery': { 2024: { resetOn: 'LR', max: { fixed: 2 } } },
     'sorcerous restoration': { 2024: { resetOn: 'LR', max: { fixed: 1 } } },
+    // Wild Magic
+    'tides of chaos': same({ resetOn: 'LR', max: { fixed: 1 } }),
   },
   warlock: {
     'magical cunning': { 2024: { resetOn: 'LR', max: { fixed: 1 } } },
+    // One casting of each arcanum spell
+    'mystic arcanum': same({ resetOn: 'LR', max: { steps: [[11, 1], [13, 2], [15, 3], [17, 4]] } }),
+    // Celestial: a pool of d6s
+    'healing light': same({ resetOn: 'LR', max: { classLevel: true, plus: 1 } }),
   },
   wizard: {
     'arcane recovery': same({ resetOn: 'LR', max: { fixed: 1 } }),
+    'signature spells': same({ resetOn: 'SR', max: { fixed: 2 } }),
   },
   artificer: {
     'flash of genius': same({ resetOn: 'LR', max: { ability: 'int' } }),
+    'spell-storing item': same({ resetOn: 'LR', max: { ability: 'int', times: 2 } }),
   },
 };
 
@@ -123,9 +142,9 @@ function computeMax(spec, { classLevel, abilityMods = {}, classTable }) {
     if (fromTable !== null) return fromTable;
   }
   if (spec.steps) return byLevel(spec.steps, classLevel) ?? 0;
-  if (spec.classLevel) return classLevel;
+  if (spec.classLevel) return classLevel + (spec.plus || 0);
   if (spec.perLevel) return spec.perLevel * classLevel;
-  if (spec.ability) return Math.max(1, (Number(abilityMods[spec.ability]) || 0) + (spec.plus || 0));
+  if (spec.ability) return Math.max(1, (Number(abilityMods[spec.ability]) || 0) + (spec.plus || 0)) * (spec.times || 1);
   return spec.fixed ?? 1;
 }
 

@@ -44,13 +44,29 @@ export function averageHpGain(hitDie, conMod = 0) {
  * Extra HP per level from what the character already has: Tough (+2), Dwarven Toughness (+1).
  * Shown as the editable Misc Bonus in the Level Up modal.
  */
-export function getHpMiscBonus(sheet = {}) {
+export function getHpMiscBonus(sheet = {}, className = '') {
   const has = (list, name) =>
     (Array.isArray(list) ? list : []).some((x) => baseFeatureName(x?.name).toLowerCase() === name);
   let bonus = 0;
   if (has(sheet.feats, 'tough')) bonus += 2;
   if (has(sheet.trackedResources, 'dwarven toughness')) bonus += 1;
+  // Draconic Resilience: +1 HP per Sorcerer level
+  if (className === 'Sorcerer' && has(sheet.trackedResources, 'draconic resilience')) bonus += 1;
   return bonus;
+}
+
+const SCORE_CAP = 20;
+const EPIC_BOON_SCORE_CAP = 30;
+
+/** Trims ability increases so no score passes the cap (20; 30 for an Epic Boon). */
+export function clampAbilityIncreases(statModifiers = {}, scores = {}, cap = SCORE_CAP) {
+  const out = {};
+  for (const [key, raw] of Object.entries(statModifiers || {})) {
+    const room = Math.max(0, cap - (Number(scores[key]) || 10));
+    const value = Math.min(Number(raw) || 0, room);
+    if (value > 0) out[key] = value;
+  }
+  return out;
 }
 
 /** Class table rows that are choices or pointers, not features of their own. */
@@ -148,6 +164,8 @@ export function planLevelUp({ character, classRecord = null, className, subclass
   let featResource = null;
   if (featName) {
     const entry = feat.entry || {};
+    const scoreCap = /epic boon/i.test(String(entry.typeLine || '')) ? EPIC_BOON_SCORE_CAP : SCORE_CAP;
+    const increases = clampAbilityIncreases(feat.statModifiers, getEffectiveAbilities(sheet.abilities || {}, feats), scoreCap);
     const note = entry.description || '';
     newFeat = {
       id: `feat_${Date.now()}_${Math.random().toString(36).slice(2, 6)}_${feats.length}`,
@@ -157,7 +175,7 @@ export function planLevelUp({ character, classRecord = null, className, subclass
       note,
       description: note,
       color: 'none',
-      ...(feat.statModifiers && Object.keys(feat.statModifiers).length > 0 ? { statModifiers: { ...feat.statModifiers } } : {}),
+      ...(Object.keys(increases).length > 0 ? { statModifiers: increases } : {}),
     };
     if (entry.trackedResource) {
       const max = Math.max(1, Number(entry.trackedResource.max) || 1);
@@ -316,7 +334,11 @@ export function planLevelUp({ character, classRecord = null, className, subclass
   const conBonus = (abilityMods.con - modsBefore.con) * totalLevel;
   // Tough taken this level: +2 for every level so far
   const featBonus = newFeat && baseFeatureName(newFeat.name).toLowerCase() === 'tough' ? 2 * totalLevel : 0;
-  const hpAdded = gain + conBonus + featBonus;
+  // Draconic Resilience gained this level: +1 for every Sorcerer level so far
+  const featureBonus = className === 'Sorcerer' && gained.some((f) => baseFeatureName(f.name).toLowerCase() === 'draconic resilience')
+    ? newClassLevel
+    : 0;
+  const hpAdded = gain + conBonus + featBonus + featureBonus;
   const nextCharacterBase = {
     ...character,
     className: nextClasses[0].className,
@@ -371,7 +393,7 @@ export function planLevelUp({ character, classRecord = null, className, subclass
     toLevel: newClassLevel,
     totalLevel,
     subclass: finalSubclass,
-    hp: { gain, conBonus, featBonus, from: hpFrom, to: hpFrom + hpAdded },
+    hp: { gain, conBonus, featBonus, ...(featureBonus ? { featureBonus } : {}), from: hpFrom, to: hpFrom + hpAdded },
     feat: newFeat ? { name: newFeat.name, statModifiers: newFeat.statModifiers } : null,
     newFeatures,
     upgradedFeatures,

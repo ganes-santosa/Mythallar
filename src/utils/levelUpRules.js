@@ -60,6 +60,56 @@ export function getSubclassLabel(className) {
   }
 }
 
+// 2024 starting spells: [cantrips, prepared level 1 spells]
+const STARTING_SPELLS_2024 = {
+  Bard: [2, 4],
+  Cleric: [3, 4],
+  Druid: [2, 4],
+  Sorcerer: [4, 2],
+  Warlock: [2, 2],
+  Wizard: [3, 4],
+  Paladin: [0, 2],
+  Ranger: [0, 2],
+  Artificer: [2, 2],
+};
+
+// Ids match the 2014 tasks so ticked boxes survive
+const spellTaskId2024 = (className, classLevel) => {
+  if (className === 'Wizard') return `spells-wizard-${classLevel}`;
+  if (['Bard', 'Sorcerer', 'Warlock'].includes(className)) return `spells-known-${className}-${classLevel}`;
+  if (className === 'Ranger') return `spells-known-ranger-${classLevel}`;
+  if (['Cleric', 'Druid'].includes(className)) return `spells-prep-${className}-${classLevel}`;
+  return `spells-prep-${className.toLowerCase()}-${classLevel}`;
+};
+
+function getSpellTask2024(className, classLevel) {
+  const start = STARTING_SPELLS_2024[className];
+  if (!start) return null;
+  const base = { id: spellTaskId2024(className, classLevel), category: 'Spells', badge: 'Spells', type: 'action' };
+  if (classLevel === 1) {
+    const [cantrips, prepared] = start;
+    const cantripText = cantrips > 0 ? `Choose ${cantrips} ${className} cantrips. ` : '';
+    const bookText = className === 'Wizard' ? 'Add 6 level 1 Wizard spells to your spellbook. ' : '';
+    return {
+      ...base,
+      title: className === 'Wizard' ? 'Starting Spellbook & Cantrips' : 'Starting Spells',
+      description: `${cantripText}${bookText}Prepare ${prepared} level 1 ${className} spells.`,
+    };
+  }
+  if (className === 'Wizard') {
+    return {
+      ...base,
+      title: 'Spellbook Spells',
+      description: 'Add 2 new Wizard spells of a level you can cast to your spellbook for free. The Prepared pill shows your new count.',
+    };
+  }
+  return {
+    ...base,
+    title: 'Prepared Spells',
+    description: `The Prepared pill shows your count from the ${className} table. Prepare new spells if it went up; you can also replace one prepared spell.`,
+  };
+}
+
 /**
  * Generates an array of actionable checklist tasks for a character gaining or reviewing a level.
  */
@@ -101,11 +151,16 @@ export function getLevelUpChecklist({
   if (isAsiLevel(className, classLevel)) {
     tasks.push({
       id: `asi-${className}-${classLevel}`,
-      title: 'Ability Score Improvement / Feat',
+      title: ruleset === '2024' && classLevel === 19 ? 'Epic Boon' : 'Ability Score Improvement / Feat',
       category: 'Abilities',
       badge: 'Abilities',
       type: 'action',
-      description: 'Increase one ability score by 2, two ability scores by 1, or choose 1 Feat in Abilities.',
+      description:
+        ruleset === '2024' && classLevel === 19
+          ? 'Choose an Epic Boon feat, or another feat you qualify for.'
+          : ruleset === '2024'
+            ? 'Choose the Ability Score Improvement feat (+2 to one score or +1 to two, max 20) or another feat you qualify for.'
+            : 'Increase one ability score by 2, two ability scores by 1 (max 20), or choose 1 Feat in Abilities.',
     });
   }
 
@@ -123,7 +178,11 @@ export function getLevelUpChecklist({
   }
 
   // 4. Spellcasting & Spellbook Updates
-  if (className === 'Wizard') {
+  const spells2024 = ruleset === '2024' ? getSpellTask2024(className, classLevel) : null;
+  if (ruleset === '2024') {
+    // Every 2024 caster prepares spells; the count comes from the class table
+    if (spells2024) tasks.push(spells2024);
+  } else if (className === 'Wizard') {
     if (classLevel === 1) {
       tasks.push({
         id: `spells-wizard-${classLevel}`,
@@ -162,7 +221,7 @@ export function getLevelUpChecklist({
         category: 'Spells',
         badge: 'Spells',
         type: 'action',
-        description: `Learn 1 new ${className} spell from your class list (and optionally swap 1 known spell).`,
+        description: `Check the Known pill: when your Spells Known goes up, learn a new ${className} spell. You can also swap 1 known spell.`,
       });
     }
   } else if (className === 'Ranger') {
@@ -182,7 +241,7 @@ export function getLevelUpChecklist({
         category: 'Spells',
         badge: 'Spells',
         type: 'action',
-        description: 'Learn 1 new Ranger spell from your class list (and optionally swap 1 known spell).',
+        description: 'Check the Known pill: when your Spells Known goes up, learn a new Ranger spell. You can also swap 1 known spell.',
       });
     }
   } else if (['Cleric', 'Druid'].includes(className)) {
@@ -272,7 +331,10 @@ export function getLevelUpChecklist({
     });
   }
 
-  // 6. Class-specific resource pools & prominent traits
+  // 6. Class-specific resource pools & prominent traits.
+  // These reminders are written for the 2014 rules. A 2024 character gets its features, with the
+  // 2024 text, uses and choices, from the class data when leveling up.
+  if (ruleset === '2024') return tasks;
   switch (className) {
     case 'Monk':
       if (classLevel === 1) {

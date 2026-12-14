@@ -311,3 +311,33 @@ describe('levelUpRules', () => {
     });
   });
 });
+
+describe('checklist text follows the edition', () => {
+  const list = (className, classLevel, ruleset) => getLevelUpChecklist({ className, classLevel, totalLevel: classLevel, ruleset });
+  const text = (tasks) => tasks.map((t) => `${t.title} ${t.description}`).join(' | ');
+
+  it('2024: every caster prepares spells', () => {
+    const bard = list('Bard', 5, '2024');
+    expect(bard.find((t) => t.category === 'Spells').title).toBe('Prepared Spells');
+    expect(text(bard)).not.toMatch(/Spells Known|Learn 1 new/);
+    expect(list('Ranger', 1, '2024').some((t) => t.category === 'Spells')).toBe(true);
+    expect(list('Paladin', 1, '2024').some((t) => t.category === 'Spells')).toBe(true);
+    expect(text(list('Cleric', 4, '2024'))).not.toMatch(/Level \+ Modifier/);
+  });
+
+  it('2024: no 2014-only class reminders', () => {
+    expect(text(list('Monk', 2, '2024'))).not.toMatch(/Ki Points/);
+    expect(text(list('Paladin', 1, '2024'))).not.toMatch(/Divine Sense/);
+    expect(text(list('Sorcerer', 3, '2024'))).not.toMatch(/Choose 2 Metamagic/);
+  });
+
+  it('2024: level 19 is an Epic Boon', () => {
+    expect(list('Fighter', 19, '2024').find((t) => t.id === 'asi-Fighter-19').title).toBe('Epic Boon');
+    expect(list('Fighter', 19, '2014').find((t) => t.id === 'asi-Fighter-19').title).toBe('Ability Score Improvement / Feat');
+  });
+
+  it('2014: known casters check the class table instead of learning a spell every level', () => {
+    expect(text(list('Sorcerer', 12, '2014'))).not.toMatch(/Learn 1 new/);
+    expect(list('Sorcerer', 12, '2014').some((t) => t.id === 'spells-known-Sorcerer-12')).toBe(true);
+  });
+});

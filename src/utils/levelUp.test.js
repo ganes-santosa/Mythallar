@@ -219,15 +219,23 @@ describe('planLevelUp', () => {
 });
 
 describe('planLevelUp choices handled by the app', () => {
+  // The hand-written class reminders are 2014 text; 2024 characters get features from class data
+  const fighter2014 = () => ({ ...makeFighter(), ruleset: '2014' });
+
   it('marks resource checklist tasks done when class data is applied', () => {
-    const { next, summary } = planLevelUp({ character: makeFighter(), classRecord: FIGHTER_2024, className: 'Fighter', hpGain: 6 });
+    const { next, summary } = planLevelUp({ character: fighter2014(), classRecord: FIGHTER_2024, className: 'Fighter', hpGain: 6 });
     expect(next.levelUpChecklist['fighter-surge-2']).toBe(true);
     expect(summary.choices.some((t) => t.category === 'Resources')).toBe(false);
   });
 
   it('keeps resource tasks without class data', () => {
-    const { summary } = planLevelUp({ character: makeFighter(), classRecord: null, className: 'Fighter', hpGain: 6 });
+    const { summary } = planLevelUp({ character: fighter2014(), classRecord: null, className: 'Fighter', hpGain: 6 });
     expect(summary.choices.some((t) => t.id === 'fighter-surge-2')).toBe(true);
+  });
+
+  it('has no 2014 class reminders for a 2024 character', () => {
+    const { summary } = planLevelUp({ character: makeFighter(), classRecord: FIGHTER_2024, className: 'Fighter', hpGain: 6 });
+    expect(summary.choices.some((t) => t.id === 'fighter-surge-2')).toBe(false);
   });
 });
 
@@ -427,4 +435,48 @@ describe('either/or class options', () => {
     expect(summary.optionChoices[0].options.map((o) => o.name)).toEqual(['Divine Strike', 'Potent Spellcasting']);
   });
 });
+});
+
+describe('ability score cap and class HP features', () => {
+  it('an ASI cannot raise a score above 20', () => {
+    const fighter = makeFighter({ level: 3 });
+    fighter.sheet.abilities.str = 19;
+    const { next } = planLevelUp({
+      character: fighter, classRecord: FIGHTER_2024, className: 'Fighter', hpGain: 6,
+      feat: { name: 'Ability Score Improvement', statModifiers: { str: 2 } },
+    });
+    expect(next.sheet.feats[0].statModifiers).toEqual({ str: 1 });
+  });
+
+  it('an Epic Boon can go to 30', () => {
+    const fighter = makeFighter({ level: 3 });
+    fighter.sheet.abilities.str = 20;
+    const { next } = planLevelUp({
+      character: fighter, classRecord: FIGHTER_2024, className: 'Fighter', hpGain: 6,
+      feat: { name: 'Boon of Combat Prowess', entry: { typeLine: 'Epic Boon Feat (Prerequisite: Level 19+)' }, statModifiers: { str: 1 } },
+    });
+    expect(next.sheet.feats[0].statModifiers).toEqual({ str: 1 });
+  });
+
+  const SORCERER = {
+    name: 'Sorcerer', edition: '2024', hitDie: 6, features: [],
+    subclasses: [{ name: 'Draconic Sorcery', features: [{ name: 'Draconic Resilience', level: 3, description: '+1 HP per Sorcerer level.' }] }],
+  };
+  const sorcerer = (level, resources = []) => ({
+    id: 's', name: 'S', ruleset: '2024', className: 'Sorcerer', level, classes: [{ className: 'Sorcerer', level }], levelUpChecklist: {},
+    sheet: { identity: {}, abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 16 }, feats: [], notes: [], skills: {},
+      vitals: { hpMax: 10, hpCurrent: 10, hitDice: { current: level, max: level, die: 'd6', pools: { d6: { current: level, max: level, classNames: ['Sorcerer'] } } } },
+      trackedResources: resources },
+  });
+
+  it('Draconic Resilience adds 1 HP for every Sorcerer level when gained', () => {
+    const { summary } = planLevelUp({ character: sorcerer(2), classRecord: SORCERER, className: 'Sorcerer', subclass: 'Draconic Sorcery', hpGain: 4 });
+    expect(summary.hp.to).toBe(10 + 4 + 3);
+  });
+
+  it('counts Draconic Resilience in the Misc Bonus only for Sorcerer levels', () => {
+    const sheet = { trackedResources: [{ name: 'Draconic Resilience' }], feats: [] };
+    expect(getHpMiscBonus(sheet, 'Sorcerer')).toBe(1);
+    expect(getHpMiscBonus(sheet, 'Fighter')).toBe(0);
+  });
 });

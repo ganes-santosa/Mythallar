@@ -37,3 +37,24 @@ describe('filterFeatOptions', () => {
     expect(filterFeatOptions(opts, 'a').map((f) => f.name)).toEqual(['Ability Score Improvement', 'Alert']);
   });
 });
+
+describe('buildFeatOptions for a level up', () => {
+  const FULL = [
+    ...CATALOGUE,
+    { name: 'Archery', source: 'XPHB', typeLine: 'Fighting Style Feat' },
+    { name: 'Boon of Fate', source: 'XPHB', typeLine: 'Epic Boon Feat (Prerequisite: Level 19+)' },
+    { name: 'Aberrant Anatomy', source: 'RHW', typeLine: 'Dark Gift' },
+    { name: 'Lucky', source: 'PHB', typeLine: 'Feat' },
+  ];
+  const names = (ruleset, level) => buildFeatOptions(FULL, ruleset, { pinAsi: true, levelUp: level }).map((f) => f.name);
+
+  it('2024: general and origin feats; Epic Boons from level 19; no Fighting Styles or non-feats', () => {
+    expect(names('2024', 4)).toEqual(['Ability Score Improvement', 'Alert', 'Lucky', 'Tough']);
+    expect(names('2024', 19)).toEqual(['Ability Score Improvement', 'Alert', 'Boon of Fate', 'Lucky', 'Tough']);
+  });
+
+  it('2014: no 2024-only feats', () => {
+    expect(names('2014', 4)).toEqual(['Ability Score Improvement', 'Lucky', 'Tough']);
+    expect(buildFeatOptions(FULL, '2014', { pinAsi: true, levelUp: 4 })[2].source).toBe('PHB');
+  });
+});

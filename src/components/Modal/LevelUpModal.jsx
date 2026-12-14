@@ -246,7 +246,8 @@ export default function LevelUpModal({
 
   // ASI or feat for this level (picked here instead of in the checklist)
   const asiDue = isAsiLevel(targetClassName, nextLevel);
-  const featOptions = buildFeatOptions(featsCatalogue, ruleset, { pinAsi: true });
+  // Only what an ASI level can give: no Fighting Style feats, Epic Boons from level 19
+  const featOptions = buildFeatOptions(featsCatalogue, ruleset, { pinAsi: true, levelUp: totalLevel + 1 });
   const isAsiPick = featName.trim().toLowerCase() === ASI_FEAT_NAME.toLowerCase();
   const featEntry = featName
     ? featOptions.find((f) => f.name.toLowerCase() === featName.trim().toLowerCase())
@@ -284,7 +285,7 @@ export default function LevelUpModal({
     setDieDraft(String(averageDie));
     setHpMethod('avg');
     setIsEditingDie(false);
-    setMiscDraft(String(getHpMiscBonus(character.sheet || {})));
+    setMiscDraft(String(getHpMiscBonus(character.sheet || {}, targetClassName)));
     setFeatName('');
     setAsiFirst('');
     setAsiSecond('');
@@ -309,7 +310,7 @@ export default function LevelUpModal({
     setFeatName(name);
     setAsiFirst('');
     setAsiSecond('');
-    const entry = buildFeatOptions(featsCatalogue, ruleset, { pinAsi: true })
+    const entry = buildFeatOptions(featsCatalogue, ruleset, { pinAsi: true, levelUp: totalLevel + 1 })
       .find((f) => f.name.toLowerCase() === String(name).toLowerCase());
     setFeatStatChoice(entry ? getFeatStatChoiceConfig(entry).defaultChoice : 'none');
   };
@@ -727,10 +728,11 @@ export default function LevelUpModal({
                   </div>
                 </div>
 
-                {(summary.hp.conBonus !== 0 || summary.hp.featBonus > 0) && (
+                {(summary.hp.conBonus !== 0 || summary.hp.featBonus > 0 || summary.hp.featureBonus > 0) && (
                   <p className="text-[11px] text-slate-400 text-center">
                     {summary.hp.conBonus !== 0 && <>{summary.hp.conBonus > 0 ? '+' : ''}{summary.hp.conBonus} from the higher CON (every level). </>}
-                    {summary.hp.featBonus > 0 && <>+{summary.hp.featBonus} from Tough (every level).</>}
+                    {summary.hp.featBonus > 0 && <>+{summary.hp.featBonus} from Tough (every level). </>}
+                    {summary.hp.featureBonus > 0 && <>+{summary.hp.featureBonus} from Draconic Resilience (every Sorcerer level).</>}
                   </p>
                 )}
               </div>
@@ -752,8 +754,8 @@ export default function LevelUpModal({
                     <li className="space-y-1.5">
                       <div className="grid grid-cols-2 gap-2">
                         {[
-                          { label: 'First Ability Increase', value: asiFirst, set: setAsiFirst },
-                          { label: 'Second Ability Increase', value: asiSecond, set: setAsiSecond },
+                          { label: 'First Ability Increase', value: asiFirst, set: setAsiFirst, other: asiSecond },
+                          { label: 'Second Ability Increase', value: asiSecond, set: setAsiSecond, other: asiFirst },
                         ].map((sel) => (
                           <select
                             key={sel.label}
@@ -763,11 +765,15 @@ export default function LevelUpModal({
                             className="w-full bg-dnd-panel rounded-lg px-2 py-1.5 text-xs text-slate-100 focus:outline-none focus:ring-1 focus:ring-dnd-gold/40 cursor-pointer shadow-sm"
                           >
                             <option value="" className="bg-dnd-panel">+1 to…</option>
-                            {ABILITY_KEYS.map((k) => (
-                              <option key={k} value={k} className="bg-dnd-panel">
-                                +1 {k.toUpperCase()} ({baseScores[k]})
-                              </option>
-                            ))}
+                            {ABILITY_KEYS.map((k) => {
+                              // An ASI cannot raise a score above 20
+                              const atCap = baseScores[k] + (sel.other === k ? 1 : 0) >= 20;
+                              return (
+                                <option key={k} value={k} disabled={atCap && sel.value !== k} className="bg-dnd-panel">
+                                  +1 {k.toUpperCase()} ({baseScores[k]}{atCap ? ', Max 20' : ''})
+                                </option>
+                              );
+                            })}
                           </select>
                         ))}
                       </div>

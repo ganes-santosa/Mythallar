@@ -280,15 +280,30 @@ const ASI_FALLBACK = {
 /**
  * Feat dropdown options: one entry per name (the ruleset's book preferred), sorted A-Z.
  * With `pinAsi`, Ability Score Improvement comes first (added when the catalogue lacks it, as in 2014).
+ * With `levelUp` (the character level being reached), only feats an ASI level can give:
+ * no Fighting Style feats (a class feature gives those), Epic Boons from level 19, no entries that
+ * are not feats (Dark Gifts), and no 2024-only feats for a 2014 character.
  */
-export function buildFeatOptions(catalogue = [], ruleset = '2024', { pinAsi = false } = {}) {
+export function buildFeatOptions(catalogue = [], ruleset = '2024', { pinAsi = false, levelUp = null } = {}) {
   const preferredSource = ruleset === '2024' ? 'XPHB' : 'PHB';
+  const allowed = (f) => {
+    if (levelUp === null) return true;
+    const type = String(f.typeLine || '');
+    if (type && !/feat/i.test(type)) return false;
+    if (/^fighting style feat/i.test(type)) return false;
+    if (/^epic boon feat/i.test(type) && Number(levelUp) < 19) return false;
+    return true;
+  };
   const byName = new Map();
   for (const f of catalogue) {
-    if (!f?.name) continue;
+    if (!f?.name || !allowed(f)) continue;
     const key = f.name.toLowerCase();
     const existing = byName.get(key);
     if (!existing || f.source === preferredSource) byName.set(key, f);
+  }
+  if (levelUp !== null && ruleset !== '2024') {
+    // What is left from the 2024 book has no 2014 version
+    for (const [key, f] of byName) if (f.source === 'XPHB') byName.delete(key);
   }
   const sorted = Array.from(byName.values()).sort((a, b) => a.name.localeCompare(b.name));
   if (!pinAsi) return sorted;
