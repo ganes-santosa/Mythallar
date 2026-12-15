@@ -64,12 +64,14 @@ describe('Item form weapon section', () => {
     global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => CATALOGUE });
   });
 
-  it('makes the item a weapon from a Weapon checkbox in the name row', () => {
+  it('makes the item a weapon from a Weapon checkbox beside Requires Attunement', () => {
     render(<ItemsCard items={[]} onUpdateItems={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: /Add Item/i }));
 
     const checkbox = screen.getByRole('checkbox', { name: 'Weapon' });
     expect(checkbox).not.toBeChecked();
+    const attunement = screen.getByRole('checkbox', { name: 'Requires Attunement' });
+    expect(checkbox.closest('label').parentElement).toBe(attunement.closest('label').parentElement);
     // No separate weapon section, label or mode buttons
     expect(screen.queryByText('Weapon:')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Customize' })).not.toBeInTheDocument();
@@ -78,6 +80,10 @@ describe('Item form weapon section', () => {
     fireEvent.click(checkbox);
     expect(checkbox).toBeChecked();
     expect(screen.getByLabelText('Damage')).toBeInTheDocument();
+    // Weapon stats sit below the description
+    const description = screen.getByLabelText('Item Description');
+    const fields = screen.getByTestId('weapon-fields');
+    expect(description.compareDocumentPosition(fields) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     fireEvent.click(checkbox);
     expect(screen.queryByTestId('weapon-fields')).not.toBeInTheDocument();

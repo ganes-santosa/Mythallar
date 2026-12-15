@@ -173,6 +173,53 @@ describe('App End-to-End Integration', () => {
     expect(mobileSpellbookBtn).toHaveAttribute('data-active', 'false');
   });
 
+  it('on a phone, highlights the tapped tab and shows a loader at once, then swaps the pane', async () => {
+    const originalMatchMedia = window.matchMedia;
+    window.matchMedia = vi.fn().mockImplementation((query) => ({
+      matches: query === '(max-width: 767px)',
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+    try {
+      render(<App />);
+      await waitFor(() => {
+        expect(screen.getByText('Fireball')).toBeInTheDocument();
+      });
+
+      const sheetBtn = screen.getByTestId('mobile-tab-sheet');
+      const sheetViewContainer = screen.getByTestId('sheet-view-container');
+      fireEvent.click(screen.getByTestId('mobile-tab-spellbook'));
+      await waitFor(() => expect(screen.queryByTestId('mobile-swap-loader')).not.toBeInTheDocument());
+      expect(sheetViewContainer).toHaveClass('hidden');
+
+      fireEvent.click(sheetBtn);
+      // Same tick: the tab is already highlighted and the loader is up; the heavy pane swap waits a frame.
+      expect(sheetBtn).toHaveAttribute('data-active', 'true');
+      expect(screen.getByTestId('mobile-tab-spellbook')).toHaveAttribute('data-active', 'false');
+      expect(screen.getByTestId('mobile-swap-loader')).toBeInTheDocument();
+      expect(screen.getByRole('img', { name: 'Loading View' })).toHaveClass('animate-spin');
+      expect(sheetViewContainer).toHaveClass('hidden');
+
+      await waitFor(() => expect(sheetViewContainer).not.toHaveClass('hidden'));
+      expect(screen.queryByTestId('mobile-swap-loader')).not.toBeInTheDocument();
+      expect(sheetBtn).toHaveAttribute('data-active', 'true');
+
+      // A second tap before the first swap lands wins.
+      fireEvent.click(screen.getByTestId('mobile-tab-catalog'));
+      fireEvent.click(screen.getByTestId('mobile-tab-spellbook'));
+      await waitFor(() => expect(screen.queryByTestId('mobile-swap-loader')).not.toBeInTheDocument());
+      expect(screen.getByTestId('right-pane-section')).not.toHaveClass('hidden');
+      expect(screen.getByTestId('catalog-view-container')).toHaveClass('hidden');
+    } finally {
+      window.matchMedia = originalMatchMedia;
+    }
+  });
+
   it('toggles pane visibility according to active mobile view', async () => {
     render(<App />);
 

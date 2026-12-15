@@ -416,3 +416,16 @@ input[type="number"] {
   font-size: 0.875rem;
   font-weight: inherit;
 }
+
+/* Loader shown while a phone tab swap is being laid out. It waits a moment before fading in, so a
+   swap that finishes quickly never flashes it. Opacity and the logo's spin both run off the main
+   thread, so they keep moving while the page is busy. */
+@keyframes mobile-swap-loader-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.mobile-swap-loader {
+  will-change: opacity;
+  animation: mobile-swap-loader-in 120ms ease-out 80ms both;
+}

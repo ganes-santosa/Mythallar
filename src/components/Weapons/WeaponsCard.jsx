@@ -254,7 +254,7 @@ function AttackBreakdown({ attack }) {
     attack.thrownNote && ['Thrown', attack.thrownNote],
   ].filter(Boolean);
   return (
-    <dl data-testid="attack-breakdown" className="pt-2 mt-2 border-t border-white/5 space-y-0.5">
+    <dl data-testid="attack-breakdown" className="space-y-0.5">
       {lines.map(([label, text]) => (
         <div key={label} className="flex gap-1.5 text-[11px] leading-relaxed">
           <dt className="shrink-0 font-semibold text-slate-300">{label}:</dt>
@@ -335,8 +335,8 @@ function WeaponDetailPanel({
         />
       }
       footer={<MasteryReveal itemId={item.id} weapon={item.weapon} isMastered={isMastered} />}
+      headerExtra={<WeaponStatsLine weapon={item.weapon} />}
     >
-      <WeaponStatsLine weapon={item.weapon} />
       <AttackBreakdown attack={attack} />
     </ItemDetailViewer>
   );

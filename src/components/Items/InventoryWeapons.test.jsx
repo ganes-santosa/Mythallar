@@ -53,7 +53,7 @@ describe('Inventory weapon display', () => {
     fireEvent.click(screen.getByTestId('item-chip-w2'));
     const card = screen.getByTestId('item-viewer-card');
     // Stats are tag chips that sit with the header, without a divider above them
-    const extra = within(card).getByTestId('item-viewer-extra');
+    const extra = within(card).getByTestId('item-viewer-header-extra');
     expect(extra).not.toHaveClass('border-t');
     expect(within(extra).getAllByTestId('weapon-tag').map((t) => t.textContent)).toEqual([
       'Simple Melee',
@@ -161,25 +161,67 @@ describe('Inventory weapon display', () => {
     render(<ItemsCard items={ITEMS} onUpdateItems={vi.fn()} />);
     fireEvent.click(screen.getByTestId('item-chip-w2'));
     const card = screen.getByTestId('item-viewer-card');
-    const extra = within(card).getByTestId('item-viewer-extra');
+    const extra = within(card).getByTestId('item-viewer-header-extra');
     const notes = within(card).getByTestId('item-viewer-notes');
 
     expect(extra).not.toHaveClass('border-t');
-    expect(extra.nextElementSibling).toBe(notes);
-    expect(notes).toHaveClass('border-t', 'border-white/5');
+    // The top card and the description card are separate, with no divider lines between them
+    const top = within(card).getByTestId('item-viewer-top');
+    expect(top.nextElementSibling).toBe(within(card).getByTestId('item-viewer-body'));
+    expect(top.className).not.toMatch(/\bborder-b\b/);
+    expect(notes).not.toHaveClass('border-t');
     // Chips use the in-card control tone, with no outlines
     const tag = within(extra).getAllByTestId('weapon-tag')[0];
     expect(tag).toHaveClass('bg-dnd-panel');
     expect(tag.className).not.toMatch(/\bring-|\bborder\b/);
   });
 
-  it('uses the standard card tone with a colour glow, like the item chips', () => {
+  it('uses the standard card tone with a colour glow on its top band only, like the item chips', () => {
     render(<ItemsCard items={ITEMS} onUpdateItems={vi.fn()} />);
     fireEvent.click(screen.getByTestId('item-chip-w2'));
     const card = screen.getByTestId('item-viewer-card');
-    expect(card).toHaveClass('bg-dnd-card');
-    expect(card.className).not.toMatch(/bg-(slate|purple|emerald|sky|amber|rose)-\d+/);
-    expect(card.style.backgroundImage).toContain('linear-gradient');
+    const top = within(card).getByTestId('item-viewer-top');
+    const body = within(card).getByTestId('item-viewer-body');
+    // Two separate cards in the standard tone; only the top one glows
+    for (const part of [top, body]) {
+      expect(part).toHaveClass('bg-dnd-card', 'rounded-lg');
+      expect(part.className).not.toMatch(/bg-(slate|purple|emerald|sky|amber|rose)-\d+/);
+    }
+    expect(top.style.backgroundImage).toContain('linear-gradient');
+    expect(body.style.backgroundImage).toBe('');
+    expect(within(body).getByTestId('item-viewer-notes')).toBeInTheDocument();
+    // The weapon tags sit in the band, the description below it
+    expect(within(top).getByText('Simple Melee')).toBeInTheDocument();
+    expect(within(top).queryByTestId('item-viewer-notes')).not.toBeInTheDocument();
+  });
+
+  it('caps a weapon\'s long description so it scrolls instead of growing the card', () => {
+    const long = Array.from({ length: 40 }, (_, i) => `Line ${i + 1} of a long description.`).join('\n');
+    const items = ITEMS.map((i) => (i.id === 'w2' ? { ...i, note: long } : i));
+    render(<ItemsCard items={items} onUpdateItems={vi.fn()} />);
+    fireEvent.click(screen.getByTestId('item-chip-w2'));
+    const notes = screen.getByTestId('item-viewer-notes');
+    expect(notes).toHaveClass('overflow-y-auto');
+    expect(notes.style.maxHeight).not.toBe('');
+  });
+
+  it('styles Attune like the Equip and Master buttons', () => {
+    const items = ITEMS.map((i) => (i.id === 'w2' ? { ...i, requiresAttunement: true, attuned: false } : i));
+    const { rerender } = render(<ItemsCard items={items} onUpdateItems={vi.fn()} />);
+    fireEvent.click(screen.getByTestId('item-chip-w2'));
+    const attune = screen.getByRole('button', { name: 'Attune Staff of Power' });
+    const equip = screen.getByRole('button', { name: 'Equip Staff of Power' });
+    expect(attune.className).toBe(equip.className);
+    expect(attune).toHaveTextContent('Attune');
+    expect(attune).toHaveAttribute('aria-pressed', 'false');
+    // Same icon as the Attune count pill
+    expect(attune.querySelector('svg.lucide-waypoints')).toBeInTheDocument();
+
+    const on = items.map((i) => (i.id === 'w2' ? { ...i, attuned: true, equipped: true } : i));
+    rerender(<ItemsCard items={on} onUpdateItems={vi.fn()} />);
+    const attuned = screen.getByRole('button', { name: 'Unattune Staff of Power' });
+    expect(attuned).toHaveTextContent('Attuned');
+    expect(attuned.className).toBe(screen.getByRole('button', { name: 'Unequip Staff of Power' }).className);
   });
 
   it('keeps the category icon for non-weapon items', () => {
@@ -192,7 +234,7 @@ describe('Inventory weapon display', () => {
     render(<ItemsCard items={ITEMS} onUpdateItems={vi.fn()} />);
     fireEvent.click(screen.getByTestId('item-chip-i1'));
     const card = screen.getByTestId('item-viewer-card');
-    expect(within(card).queryByTestId('item-viewer-extra')).not.toBeInTheDocument();
+    expect(within(card).queryByTestId('item-viewer-header-extra')).not.toBeInTheDocument();
     expect(within(card).queryByRole('button', { name: /Equip/ })).not.toBeInTheDocument();
   });
 

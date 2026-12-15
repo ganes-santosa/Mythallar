@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { clean5eText, parseEntries } from '../src/utils/textCleaner.js';
+import { parseToolProfs } from './backgroundTools.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -28,19 +29,6 @@ function parseSkills(skillProficiencies) {
     }
   }
   return skills;
-}
-
-function parseToolProfs(toolProficiencies) {
-  if (!Array.isArray(toolProficiencies) || toolProficiencies.length === 0) return [];
-  const tools = [];
-  for (const tp of toolProficiencies) {
-    for (const [k, v] of Object.entries(tp)) {
-      if (v === true) {
-        tools.push(k);
-      }
-    }
-  }
-  return tools;
 }
 
 async function run() {

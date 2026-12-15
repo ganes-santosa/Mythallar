@@ -161,9 +161,8 @@ function CategoryDetailViewer({
         ) : null
       }
       footer={itemToDisplay.weapon ? <MasteryReveal itemId={itemToDisplay.id} weapon={itemToDisplay.weapon} isMastered={isMastered} /> : null}
-    >
-      {itemToDisplay.weapon ? <WeaponStatsLine weapon={itemToDisplay.weapon} /> : null}
-    </ItemDetailViewer>
+      headerExtra={itemToDisplay.weapon ? <WeaponStatsLine weapon={itemToDisplay.weapon} /> : null}
+    />
   );
 }
 

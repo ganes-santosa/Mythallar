@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { clean5eText, parseEntries } from '../src/utils/textCleaner.js';
 import { parseWeaponFromBase, parseNamedMagicWeapon, parseVariantMagicBonus } from '../src/utils/weaponCatalogue.js';
+import { resolveItemEntryRefs, fillVariantEntries, variantBaseType, resolveItemCopies } from './itemEntries.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -128,42 +129,15 @@ async function run() {
     fetchJSON(`${BASE_URL}/magicvariants.json`).catch(() => ({ magicvariant: [] })),
   ]);
 
+  const itemEntries = baseData.itemEntry || [];
+  // What a generic variant's text calls the item it is applied to
+  const BASE_NOUNS = { Weapon: 'weapon', Armor: 'armor', Shield: 'shield', Ammunition: 'piece of ammunition', Rod: 'rod', Staff: 'staff', Wand: 'wand', Ring: 'ring' };
+
   const variantItems = (magicVariantData.magicvariant || []).map((v) => {
     const inh = v.inherits || {};
-    let baseType;
-    if (v.requires) {
-      const reqList = Array.isArray(v.requires) ? v.requires : [v.requires];
-      for (const req of reqList) {
-        if (req.sword || req.weapon || req.axe || req.bow || req.crossbow || req.spear || req.polearm || req.mace || req.hammer || req.dagger || req.rapier) {
-          baseType = 'Weapon';
-          break;
-        }
-        if (req.armor) {
-          baseType = 'Armor';
-          break;
-        }
-        if (req.shield) {
-          baseType = 'Shield';
-          break;
-        }
-        if (req.rod) {
-          baseType = 'Rod';
-          break;
-        }
-        if (req.staff) {
-          baseType = 'Staff';
-          break;
-        }
-        if (req.wand) {
-          baseType = 'Wand';
-          break;
-        }
-        if (req.ring) {
-          baseType = 'Ring';
-          break;
-        }
-      }
-    }
+    const baseType = variantBaseType(v.requires);
+    const firstReq = (Array.isArray(v.requires) ? v.requires : [v.requires]).find(Boolean) || {};
+    const baseName = firstReq.arrow ? 'arrow' : firstReq.sword ? 'sword' : BASE_NOUNS[baseType] || 'item';
     return {
       name: v.name,
       source: inh.source || v.source || '',
@@ -173,14 +147,21 @@ async function run() {
       wondrous: !baseType,
       rarity: inh.rarity || v.rarity,
       reqAttune: inh.reqAttune !== undefined ? inh.reqAttune : v.reqAttune,
-      entries: inh.entries || v.entries || [],
+      // Read by shared family text (Armor of Resistance: "resistance to {{item.resist}} damage")
+      resist: inh.resist,
+      detail1: inh.detail1,
+      detail2: inh.detail2,
+      // {=bonusWeapon} and friends are filled from the variant's own values
+      entries: fillVariantEntries(inh.entries || v.entries || [], { ...inh, baseName }),
       _magicBonus: baseType === 'Weapon' ? parseVariantMagicBonus(v) : undefined,
     };
   });
 
   // Base items carry weapon stats; named magic weapons merge their own fields over the base weapon they reference.
   const baseItems = (baseData.baseitem || []).map((it) => ({ ...it, _isBase: true }));
-  const allRaw = [...baseItems, ...(itemsData.item || []), ...variantItems];
+  // Items written as a copy of another item get that item's text and fields
+  const namedItems = resolveItemCopies(itemsData.item || [], baseData.baseitem || []);
+  const allRaw = [...baseItems, ...namedItems, ...variantItems];
   console.log(`Fetched ${allRaw.length} raw items combined.`);
 
   const seen = new Set();
@@ -197,7 +178,8 @@ async function run() {
     seen.add(key);
 
     const typeLine = formatTypeLine(it);
-    const descLines = parseEntries(it.entries || []);
+    // Shared family text ({#itemEntry Ring of Resistance}) is written out for each item
+    const descLines = parseEntries(resolveItemEntryRefs(it.entries || [], it, itemEntries));
     const bodyDesc = descLines.join('\n\n').trim();
 
     const fullDesc = typeLine

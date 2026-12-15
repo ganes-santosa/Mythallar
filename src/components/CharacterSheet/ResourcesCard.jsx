@@ -361,8 +361,8 @@ function ResourceDetailViewer({
 
   const lineCount = estimateLinesFromText(noteText);
   const bucket = getLineBucket(lineCount);
-  // Base card header + paddings is ~64px; notes area is bucket * 19.5px
-  const totalViewerHeight = Math.round(64 + bucket * 19.5);
+  // Top card (~50px) + gap (6px) + body card paddings (24px); notes area is bucket * 19.5px
+  const totalViewerHeight = Math.round(80 + bucket * 19.5);
 
   const viewerColorCfg = getColorConfig(activeItem.color || 'none');
 
@@ -384,9 +384,14 @@ function ResourceDetailViewer({
         <div
           data-testid={isFeat ? 'feat-viewer-card' : 'resource-viewer-card'}
           style={{ height: `${totalViewerHeight}px` }}
-          className={`p-3 rounded-lg flex flex-col justify-between text-xs shadow-sm ${viewerColorCfg.bg} ${viewerColorCfg.text} transition-[height,background-color] duration-300 ease-in-out overflow-hidden`}
+          // Two cards, like the item viewer: the colour glows on the top one only, the description sits below
+          className={`flex flex-col gap-1.5 text-xs ${viewerColorCfg.text} transition-[height] duration-300 ease-in-out`}
         >
-          <div className="flex items-center justify-between gap-2 shrink-0">
+          <div
+            data-testid="resource-viewer-top"
+            style={{ backgroundImage: viewerColorCfg.glow }}
+            className="p-3 rounded-lg bg-dnd-card shadow-sm shrink-0 overflow-hidden flex items-center justify-between gap-2"
+          >
             <div className="flex items-center space-x-2 min-w-0">
               {effectiveFeat ? (
                 <Award size={14} className="shrink-0 text-dnd-gold opacity-90" />
@@ -461,9 +466,10 @@ function ResourceDetailViewer({
             </div>
           </div>
 
+          <div data-testid="resource-viewer-body" className="flex-1 min-h-0 flex flex-col p-3 rounded-lg bg-dnd-card shadow-sm overflow-hidden">
           <div
             data-testid="resource-viewer-notes"
-            className={`flex-1 min-h-0 pt-2 mt-2 border-t border-white/5 text-slate-300 text-xs pr-1 ${
+            className={`flex-1 min-h-0 text-slate-300 text-xs pr-1 ${
               lineCount > 16 ? 'overflow-y-auto custom-scroll' : 'overflow-y-hidden'
             }`}
           >
@@ -476,6 +482,7 @@ function ResourceDetailViewer({
                 No description or notes recorded.
               </p>
             )}
+          </div>
           </div>
         </div>
       </div>
@@ -1616,7 +1623,8 @@ export default function ResourcesCard({
       <div data-testid="tracked-resources-subdivision" className="pt-1.5 border-t border-white/5 space-y-1.5">
         <div className="flex items-center justify-between text-[10px] text-slate-400 font-medium">
           <span className="flex items-center gap-1">
-            <AirplaneHelix45degIcon size={10} className="text-amber-400" /> Features:
+            {/* A thin, diagonal drawing: drawn a size up so it looks as big as the Feats icon */}
+            <AirplaneHelix45degIcon size={12} className="text-amber-400 -m-px" /> Features:
           </span>
           <div className="flex items-center space-x-2">
             {(trackedResources || []).some(isResourceTracked) && (
@@ -1805,14 +1813,27 @@ export default function ResourcesCard({
 
       {/* Features Grid */}
       {trackedResources && trackedResources.length > 0 && (
-        <div className="space-y-1">
+        // No space-y here: it would override the top margin of the divider between the groups
+        <div>
           {isEditing && (
-            <div className="text-[10px] text-slate-500 italic pb-0.5 select-none">
+            <div className="text-[10px] text-slate-500 italic mb-1.5 select-none">
               Drag items to reorder
             </div>
           )}
+          {[
+            { key: 'active', label: 'Active', list: trackedResources.filter(isResourceTracked) },
+            { key: 'passive', label: 'Passive', list: trackedResources.filter((r) => !isResourceTracked(r)) },
+          ]
+            .filter((group) => group.list.length > 0)
+            .map((group, groupIdx) => (
+          <div
+            key={group.key}
+            data-testid={`features-${group.key}`}
+            className={`space-y-1.5 ${groupIdx > 0 ? 'pt-2 mt-2 border-t border-white/5' : ''}`}
+          >
+          <div data-testid="features-group-label" className="text-[10px] text-slate-400 font-medium">{group.label}</div>
           <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 gap-2 text-xs">
-          {trackedResources.map((res) => {
+          {group.list.map((res) => {
             const isDraggingThis = draggedResId === res.id;
             const isOverThis = dragOverResId === res.id;
             const linkedFeat = findLinkedFeat(res);
@@ -1935,7 +1956,9 @@ export default function ResourcesCard({
               </div>
             );
           })}
-        </div>
+          </div>
+          </div>
+            ))}
         </div>
       )}
 

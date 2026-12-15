@@ -315,41 +315,10 @@ export default function ItemForm({
             <option value="other">Other</option>
           </select>
         </div>
-
-        {/* Weapon: the item itself gains weapon stats */}
-        {toggleWeapon && (
-          <label className="shrink-0 sm:self-end flex items-center space-x-2 h-[26px] text-slate-300 text-xs cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={Boolean(weapon)}
-              onChange={(e) => toggleWeapon(e.target.checked)}
-              className="rounded bg-dnd-panel text-dnd-gold focus:ring-0"
-            />
-            <span>Weapon</span>
-          </label>
-        )}
       </div>
 
-      {/* Weapon stats: more fields of the same item, shown while it is a weapon.
-          The -m/p pair keeps focus rings visible inside the clipped, animating box. */}
-      <Expandable open={Boolean(weapon)} className="-mx-0.5 -mb-0.5" innerClassName="px-0.5 pb-0.5">
-        {weapon && (
-          <WeaponFields
-            key={editingItemId || 'new'}
-            idPrefix={idPrefix}
-            weapon={weapon}
-            updateWeapon={updateWeapon}
-            weaponCatalogue={weaponCatalogue}
-            pickBaseWeapon={pickBaseWeapon}
-            requiresBaseWeapon={requiresBaseWeapon}
-            weaponBaseError={weaponBaseError}
-            canMasterWeapons={canMasterWeapons}
-          />
-        )}
-      </Expandable>
-
       {/* Description / Notes */}
-      <div className={weapon ? 'pt-2 border-t border-white/5' : ''}>
+      <div>
         <label htmlFor={`${idPrefix}-note`} className="block text-[10px] text-slate-400 mb-0.5">
           Description / Notes
         </label>
@@ -363,6 +332,26 @@ export default function ItemForm({
         />
       </div>
 
+      {/* Weapon stats: more fields of the same item, shown while it is a weapon.
+          The -m/p pair keeps focus rings visible inside the clipped, animating box. */}
+      <Expandable open={Boolean(weapon)} className="-mx-0.5 -mb-0.5" innerClassName="px-0.5 pb-0.5">
+        {weapon && (
+          <div className="pt-2 border-t border-white/5">
+            <WeaponFields
+              key={editingItemId || 'new'}
+              idPrefix={idPrefix}
+              weapon={weapon}
+              updateWeapon={updateWeapon}
+              weaponCatalogue={weaponCatalogue}
+              pickBaseWeapon={pickBaseWeapon}
+              requiresBaseWeapon={requiresBaseWeapon}
+              weaponBaseError={weaponBaseError}
+              canMasterWeapons={canMasterWeapons}
+            />
+          </div>
+        )}
+      </Expandable>
+
       <div className="flex items-center justify-between pt-1">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <label className="flex items-center space-x-2 text-slate-300 text-xs cursor-pointer select-none">
@@ -375,6 +364,18 @@ export default function ItemForm({
             />
             <span>Requires Attunement</span>
           </label>
+          {/* Weapon: the item itself gains weapon stats */}
+          {toggleWeapon && (
+            <label className="flex items-center space-x-2 text-slate-300 text-xs cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={Boolean(weapon)}
+                onChange={(e) => toggleWeapon(e.target.checked)}
+                className="rounded bg-dnd-panel text-dnd-gold focus:ring-0"
+              />
+              <span>Weapon</span>
+            </label>
+          )}
         </div>
 
         <div className="flex items-center space-x-2">

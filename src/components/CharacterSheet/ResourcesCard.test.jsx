@@ -29,6 +29,37 @@ describe('ResourcesCard', () => {
     ]);
   });
 
+  it('splits features into Active and Passive subdivisions', () => {
+    const mixed = [
+      { id: 'p1', name: 'Scholar', tracked: false },
+      { id: 'a1', name: 'Lucky', tracked: true, current: 3, max: 3, resetOn: 'LR' },
+      { id: 'p2', name: 'Potent Cantrip', tracked: false },
+      { id: 'a2', name: 'Arcane Recovery', tracked: true, current: 1, max: 1, resetOn: 'LR' },
+    ];
+    render(<ResourcesCard trackedResources={mixed} featuresNotes="" />);
+    const active = screen.getByTestId('features-active');
+    const passive = screen.getByTestId('features-passive');
+    expect(within(active).getByText('Active')).toBeInTheDocument();
+    expect(within(passive).getByText('Passive', { selector: '[data-testid="features-group-label"]' })).toBeInTheDocument();
+    expect(within(active).getAllByTestId('tracked-resource-item').map((c) => c.getAttribute('aria-label')))
+      .toEqual(['View Lucky details', 'View Arcane Recovery details']);
+    expect(within(passive).getAllByTestId('tracked-resource-item').map((c) => c.getAttribute('aria-label')))
+      .toEqual(['View Scholar details', 'View Potent Cantrip details']);
+    // Active comes first; the line between them is the standard subdivision line
+    expect(active.compareDocumentPosition(passive) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(passive).toHaveClass('border-t', 'border-white/5');
+    expect(active).not.toHaveClass('border-t');
+    // 8px above and below the line, like the Character card; a space-y parent would override the top margin
+    expect(passive).toHaveClass('mt-2', 'pt-2');
+    expect(passive.parentElement.className).not.toMatch(/\bspace-y-/);
+  });
+
+  it('shows only the subdivision that has features', () => {
+    render(<ResourcesCard trackedResources={[{ id: 'p1', name: 'Scholar', tracked: false }]} featuresNotes="" />);
+    expect(screen.queryByTestId('features-active')).not.toBeInTheDocument();
+    expect(screen.getByTestId('features-passive')).not.toHaveClass('border-t');
+  });
+
   it('decrements counter on click and clamps to 0', () => {
     const handleUpdate = vi.fn();
     render(
@@ -819,7 +850,20 @@ describe('ResourcesCard', () => {
     // Click chip to view details
     fireEvent.click(chip);
     const viewerCard = screen.getByTestId('resource-viewer-card');
-    expect(viewerCard.className).toContain('bg-purple-950/40');
+    // Two cards in the standard tone, like the item viewer; the colour glows on the top one only
+    const top = within(viewerCard).getByTestId('resource-viewer-top');
+    const body = within(viewerCard).getByTestId('resource-viewer-body');
+    for (const part of [top, body]) {
+      expect(part).toHaveClass('bg-dnd-card', 'rounded-lg');
+      expect(part.className).not.toMatch(/\bborder\b|\bring-/);
+    }
+    expect(top.style.backgroundImage).toContain('rgba(168, 85, 247');
+    expect(body.style.backgroundImage).toBe('');
+    expect(top.nextElementSibling).toBe(body);
+    // The description sits in the second card, with no divider line
+    const notes = within(body).getByTestId('resource-viewer-notes');
+    expect(notes).not.toHaveClass('border-t');
+    expect(viewerCard.className).not.toContain('bg-purple-950/40');
     expect(viewerCard.className).toContain('text-purple-300');
 
     // Click edit and change color to emerald
@@ -864,7 +908,8 @@ describe('ResourcesCard', () => {
     // Click chip to view details
     fireEvent.click(chip);
     const viewerCard = screen.getByTestId('resource-viewer-card');
-    expect(viewerCard.className).toContain('bg-dnd-card');
+    expect(within(viewerCard).getByTestId('resource-viewer-top')).toHaveClass('bg-dnd-card');
+    expect(within(viewerCard).getByTestId('resource-viewer-top').style.backgroundImage).not.toContain('gradient');
     expect(viewerCard.className).toContain('text-slate-200');
   });
 
@@ -1207,14 +1252,14 @@ describe('ResourcesCard', () => {
       />
     );
 
-    const cards = screen.getAllByTestId('tracked-resource-item');
-    expect(within(cards[0]).getByText('Passive')).toBeInTheDocument();
+    const evasion = screen.getByText('Evasion').closest('[data-testid="tracked-resource-item"]');
+    expect(within(evasion).getByText('Passive')).toBeInTheDocument();
     expect(screen.queryByLabelText('Increment Evasion')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Decrement Evasion')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Increment Action Surge')).toBeInTheDocument();
 
     // Click untracked feature -> opens detail viewer without rest badge or 0 / 0
-    fireEvent.click(cards[0]);
+    fireEvent.click(evasion);
     const viewer = screen.getByTestId('resource-viewer-card');
     expect(within(viewer).getByText('Take no damage on a successful DEX save.')).toBeInTheDocument();
     expect(within(viewer).queryByText(/Recovers @/i)).not.toBeInTheDocument();
@@ -1382,6 +1427,6 @@ describe('ResourcesCard', () => {
     expect(saved).not.toHaveProperty('current');
     expect(saved).not.toHaveProperty('resetOn');
 
-    expect(screen.getByText('Passive')).toBeInTheDocument();
+    expect(within(screen.getByTestId('features-passive')).getByTestId('tracked-resource-item')).toHaveTextContent('Passive');
   });
 });

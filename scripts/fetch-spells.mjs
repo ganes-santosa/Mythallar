@@ -102,7 +102,9 @@ async function run() {
   try {
     sources = await fetchJSON(`${BASE_URL}/sources.json`);
   } catch (err) {
-    console.warn('Could not fetch sources.json, using fallback classes map', err);
+    // Without it every spell would be written with no classes, so stop here (re-run if transient)
+    console.error('Could not fetch sources.json (spell class lists). Nothing written.', err);
+    process.exit(1);
   }
 
   // Pre-index class mappings: (spellName.toLowerCase() + '|' + source) -> Set<string>

@@ -15,5 +15,7 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: './src/test/setup.js',
+    // The full builder flows take 3-4s alone and pass 5s when the whole suite runs in parallel
+    testTimeout: 15000,
   },
 });

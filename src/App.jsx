@@ -69,6 +69,47 @@ export default function App() {
   const [isCharacterBuilderModalOpen, setIsCharacterBuilderModalOpen] = useState(false);
   const [leftPaneView, setLeftPaneView] = useState('spells'); // 'spells' | 'sheet'
   const [mobileView, setMobileView] = useState(() => (profileData?.profiles?.length ? 'spellbook' : 'catalog')); // 'sheet' | 'spellbook' | 'catalog'
+
+  // Phone tab swaps. Showing a pane makes the browser style and lay out everything inside it (the
+  // Library is about 30,000 nodes), which blocks the page for a moment on a slow phone. So a tap
+  // first highlights the tab and puts up the loader, lets that frame paint, and only then swaps
+  // the pane. The loader fades in after a short delay (see .mobile-swap-loader), so a fast swap
+  // never flashes it. Desktop keeps the direct path: its panes do not swap this way.
+  const [pendingMobileView, setPendingMobileView] = useState(null);
+  const [swapLoaderTop, setSwapLoaderTop] = useState(0);
+  const mobileSwapRef = useRef({ frame: 0, timer: 0 });
+  const mainRef = useRef(null);
+  const headerRef = useRef(null);
+  const cancelMobileSwap = () => {
+    if (mobileSwapRef.current.frame) cancelAnimationFrame(mobileSwapRef.current.frame);
+    clearTimeout(mobileSwapRef.current.timer);
+    mobileSwapRef.current = { frame: 0, timer: 0 };
+  };
+  useEffect(() => cancelMobileSwap, []);
+  const switchMobileView = (view, leftView) => {
+    cancelMobileSwap();
+    const apply = () => {
+      mobileSwapRef.current = { frame: 0, timer: 0 };
+      setMobileView(view);
+      if (leftView) setLeftPaneView(leftView);
+      setPendingMobileView(null);
+    };
+    const isPhone = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(max-width: 767px)')?.matches);
+    if (!isPhone || view === mobileView) {
+      apply();
+      return;
+    }
+    const mainTop = mainRef.current?.getBoundingClientRect().top ?? 0;
+    const headerBottom = headerRef.current?.getBoundingClientRect().bottom ?? mainTop;
+    setSwapLoaderTop(Math.max(0, Math.round(headerBottom - mainTop)));
+    setPendingMobileView(view);
+    // requestAnimationFrame runs before the frame is painted; the timeout runs after it.
+    mobileSwapRef.current.frame = requestAnimationFrame(() => {
+      mobileSwapRef.current.frame = 0;
+      mobileSwapRef.current.timer = setTimeout(apply, 0);
+    });
+  };
+  const shownMobileTab = pendingMobileView ?? mobileView;
   const [isFilterHidden, setIsFilterHidden] = useState(false); // mobile only: hide search panel on scroll down
   const [isSwitcherHovered, setIsSwitcherHovered] = useState(false);
   const handleCatalogScrollDirection = useCallback((dir) => {
@@ -1575,7 +1616,30 @@ export default function App() {
       )}
 
       {/* Main Dual-Pane Body */}
-      <main className="relative z-10 flex-1 flex flex-col md:flex-row overflow-hidden">
+      <main ref={mainRef} className="relative z-10 flex-1 flex flex-col md:flex-row overflow-hidden">
+        {pendingMobileView && (
+          <div
+            data-testid="mobile-swap-loader"
+            className="mobile-swap-loader md:hidden absolute inset-x-0 bottom-0 z-20 flex items-center justify-center bg-dnd-bg"
+            style={{ top: swapLoaderTop }}
+          >
+            <div
+              role="img"
+              aria-label="Loading View"
+              className="w-9 h-9 animate-spin bg-dnd-gold select-none pointer-events-none"
+              style={{
+                WebkitMaskImage: "url('/mythallar_logo.png')",
+                WebkitMaskSize: 'contain',
+                WebkitMaskRepeat: 'no-repeat',
+                WebkitMaskPosition: 'center',
+                maskImage: "url('/mythallar_logo.png')",
+                maskSize: 'contain',
+                maskRepeat: 'no-repeat',
+                maskPosition: 'center',
+              }}
+            />
+          </div>
+        )}
         {/* Left Pane: Spell Catalog with Integrated Branding Header */}
         <section
           data-testid="left-pane-section"
@@ -1593,7 +1657,7 @@ export default function App() {
           )}
 
           {/* Integrated Header */}
-          <div className="catalog-header-container md:pl-5 pb-2 mb-2 flex-shrink-0">
+          <div ref={headerRef} className="catalog-header-container md:pl-5 pb-2 mb-2 flex-shrink-0">
             <div className="catalog-header-grid">
               {/* 1. Branding */}
               <div className="catalog-header-branding flex items-center space-x-2 min-w-0">
@@ -1721,15 +1785,12 @@ export default function App() {
                 <button
                   type="button"
                   data-testid="mobile-tab-catalog"
-                  data-active={mobileView === 'catalog'}
-                  onClick={() => {
-                    setMobileView('catalog');
-                    setLeftPaneView('spells');
-                  }}
+                  data-active={shownMobileTab === 'catalog'}
+                  onClick={() => switchMobileView('catalog', 'spells')}
                   aria-label="Mobile Library"
                   title="Spell Library"
                   className={`flex items-center justify-center space-x-1 flex-1 h-6 px-2 rounded-md text-xs font-medium transition-all ${
-                    mobileView === 'catalog'
+                    shownMobileTab === 'catalog'
                       ? 'bg-dnd-gold text-slate-950 font-bold shadow-sm'
                       : 'text-slate-400 hover:text-slate-200'
                   }`}
@@ -1740,12 +1801,12 @@ export default function App() {
                 <button
                   type="button"
                   data-testid="mobile-tab-spellbook"
-                  data-active={mobileView === 'spellbook'}
-                  onClick={() => setMobileView('spellbook')}
+                  data-active={shownMobileTab === 'spellbook'}
+                  onClick={() => switchMobileView('spellbook')}
                   aria-label="Mobile Spellbook"
                   title="Spellbook & Slots"
                   className={`flex items-center justify-center space-x-1 flex-1 h-6 px-2 rounded-md text-xs font-medium transition-all ${
-                    mobileView === 'spellbook'
+                    shownMobileTab === 'spellbook'
                       ? 'bg-dnd-gold text-slate-950 font-bold shadow-sm'
                       : 'text-slate-400 hover:text-slate-200'
                   }`}
@@ -1756,15 +1817,12 @@ export default function App() {
                 <button
                   type="button"
                   data-testid="mobile-tab-sheet"
-                  data-active={mobileView === 'sheet'}
-                  onClick={() => {
-                    setMobileView('sheet');
-                    setLeftPaneView('sheet');
-                  }}
+                  data-active={shownMobileTab === 'sheet'}
+                  onClick={() => switchMobileView('sheet', 'sheet')}
                   aria-label="Mobile Sheet"
                   title="Character Sheet"
                   className={`flex items-center justify-center space-x-1 flex-1 h-6 px-2 rounded-md text-xs font-medium transition-all ${
-                    mobileView === 'sheet'
+                    shownMobileTab === 'sheet'
                       ? 'bg-dnd-gold text-slate-950 font-bold shadow-sm'
                       : 'text-slate-400 hover:text-slate-200'
                   }`}

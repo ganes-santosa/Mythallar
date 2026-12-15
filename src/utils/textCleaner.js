@@ -2,53 +2,57 @@
  * Strips 5etools custom tag formatting into human readable plain text.
  * Example: {@damage 1d6} -> 1d6, {@condition charmed} -> charmed, {@spell fireball|phb} -> fireball
  */
+// Tags written as {@tag name|source|display text}: the third part, when present, is what to show
+const NAME_SOURCE_DISPLAY_TAGS = new Set([
+  'spell', 'creature', 'item', 'condition', 'status', 'disease', 'sense', 'skill', 'action', 'hazard', 'object',
+  'reward', 'race', 'class', 'background', 'feat', 'optfeature', 'variantrule', 'language', 'vehicle', 'trap',
+  'deity', 'table', 'itemmastery', 'itemproperty', 'psionic', 'boon', 'cult', 'facility', 'deck', 'card',
+]);
+
+// Tags with no text of their own, as in monster and item attack lines
+const BARE_TAGS = { h: 'Hit: ', m: 'Miss: ', hom: 'Hit or Miss: ', recharge: '(Recharge 6)' };
+
+const ATTACK_NAMES = {
+  mw: 'Melee Weapon Attack:', rw: 'Ranged Weapon Attack:', ms: 'Melee Spell Attack:', rs: 'Ranged Spell Attack:',
+  'mw,rw': 'Melee or Ranged Weapon Attack:', 'ms,rs': 'Melee or Ranged Spell Attack:',
+};
+
+function cleanTag(tag, body) {
+  const parts = body.split('|');
+  const name = tag.toLowerCase();
+
+  if (name === 'dice' || name === 'damage' || name === 'scaledamage' || name === 'd20') {
+    // {@dice 1d20+4|18} -> 18 if display specified, else 1d20+4
+    return name === 'dice' ? parts[1] || parts[0] : parts[0];
+  }
+  if (name === 'dc') return `DC ${parts[1] || parts[0]}`;
+  if (name === 'hit') return /^[+-]/.test(parts[0]) ? parts[0] : `+${parts[0]}`;
+  if (name === 'chance') return parts[1] || `${parts[0]} percent`;
+  if (name === 'recharge') return `(Recharge ${parts[0]}${Number(parts[0]) < 6 ? '-6' : ''})`;
+  if (name === 'atk' || name === 'atkr') return ATTACK_NAMES[parts[0]] || 'Attack:';
+  if (name === 'quickref') return parts[4] || parts[0];
+  if (NAME_SOURCE_DISPLAY_TAGS.has(name)) {
+    // A rule name with no display text carries a label for telling rules apart: "Cone [Area of Effect]"
+    return parts[2] || parts[0].replace(/\s*\[[^\]]*\]\s*$/, '');
+  }
+  // {@filter text|...}, {@book text|...}, {@link text|url}, {@note text}, {@b text}, {@i text}...
+  return parts[0];
+}
+
 export function clean5eText(text) {
   if (!text) return '';
   if (typeof text !== 'string') return String(text);
 
-  return text.replace(/\{@([a-zA-Z0-9_-]+)\s+([^}]+)\}/g, (match, tag, body) => {
-    const parts = body.split('|');
-    
-    // Tag-specific rules
-    switch (tag.toLowerCase()) {
-      case 'dice':
-        // {@dice 1d20+4|18} -> 18 if display specified, else 1d20+4
-        return parts[1] || parts[0];
-      case 'filter':
-        // {@filter Large or smaller beast|bestiary|...} -> Large or smaller beast
-        return parts[0];
-      case 'damage':
-      case 'scaledamage':
-      case 'd20':
-      case 'hit':
-        return parts[0];
-      case 'spell':
-      case 'creature':
-      case 'item':
-      case 'condition':
-      case 'sense':
-      case 'skill':
-      case 'action':
-      case 'hazard':
-      case 'object':
-      case 'reward':
-      case 'race':
-      case 'class':
-      case 'background':
-      case 'feat':
-      case 'optfeature':
-        return parts[0];
-      case 'note':
-      case 'b':
-      case 'i':
-      case 'bold':
-      case 'italic':
-        return parts[0];
-      default:
-        // By default return last part if it looks like display text, or first part
-        return parts[0];
-    }
-  });
+  // Innermost tags first, repeated, so a tag inside another tag ({@note ... {@damage 2d6} ...}) is cleaned too
+  let result = text;
+  for (let pass = 0; pass < 6; pass += 1) {
+    const next = result
+      .replace(/\{@([a-zA-Z0-9_-]+)\s+([^{}]+)\}/g, (match, tag, body) => cleanTag(tag, body))
+      .replace(/\{@([a-zA-Z0-9_-]+)\}/g, (match, tag) => BARE_TAGS[tag.toLowerCase()] ?? '');
+    if (next === result) break;
+    result = next;
+  }
+  return result;
 }
 
 /**

@@ -22,6 +22,32 @@ describe('clean5eText', () => {
     expect(clean5eText('transform into {@filter Large or smaller beast|bestiary|challenge rating=[&0;&4]}')).toBe('transform into Large or smaller beast');
   });
 
+  it('uses the display text of a tag when it has one', () => {
+    expect(clean5eText('a 5-foot {@variantrule Emanation [Area of Effect]|XPHB|Emanation}')).toBe('a 5-foot Emanation');
+    expect(clean5eText('wield {@item longsword|phb|longswords}')).toBe('wield longswords');
+    expect(clean5eText('the {@creature goblin|mm|goblins} flee')).toBe('the goblins flee');
+  });
+
+  it('drops the bracketed rules label from a rule name with no display text', () => {
+    expect(clean5eText('a 20-foot {@variantrule Cone [Area of Effect]|XPHB}')).toBe('a 20-foot Cone');
+    expect(clean5eText('is {@variantrule Hostile [Attitude]|XPHB}')).toBe('is Hostile');
+  });
+
+  it('keeps the DC in save and check tags', () => {
+    expect(clean5eText('make a {@dc 15} Constitution saving throw')).toBe('make a DC 15 Constitution saving throw');
+  });
+
+  it('cleans tags nested inside other tags', () => {
+    expect(clean5eText('{@note Note: an extra {@damage 2d6} damage, although {@link this is incorrect|https://example.com}.}'))
+      .toBe('Note: an extra 2d6 damage, although this is incorrect.');
+    expect(clean5eText('see {@i {@adventure Curse of Strahd, chapter 7|CoS|8}}')).toBe('see Curse of Strahd, chapter 7');
+  });
+
+  it('cleans tags that have no text of their own', () => {
+    expect(clean5eText('one target. {@h}2d6 radiant damage')).toBe('one target. Hit: 2d6 radiant damage');
+    expect(clean5eText('{@hit 8} to hit')).toBe('+8 to hit');
+  });
+
   it('handles strings without tags or falsy input', () => {
     expect(clean5eText('simple text')).toBe('simple text');
     expect(clean5eText('')).toBe('');
@@ -54,7 +80,7 @@ describe('parseEntries', () => {
     expect(parseEntries(raw)).toEqual([
       'You do one of the following:',
       '• Create Water: You create up to 10 gallons of clean water.',
-      '• Destroy Water: You destroy up to 10 gallons of water in a Cube [Area of Effect].',
+      '• Destroy Water: You destroy up to 10 gallons of water in a Cube.',
     ]);
   });
 

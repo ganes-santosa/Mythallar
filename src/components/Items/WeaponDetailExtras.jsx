@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sword, BowArrow, ShieldCheck, Target } from 'lucide-react';
+import { Sword, BowArrow, ShieldCheck, Target, Waypoints } from 'lucide-react';
 import { getWeaponTags, getMasteryLabel } from '../../utils/weaponAttacks';
 import { findStandardMastery } from '../../utils/weaponMasteries';
 import Expandable from '../Common/Expandable';
@@ -15,7 +15,7 @@ export function getWeaponIcon(weapon) {
 /**
  * An on/off button for a detail card, styled like the spell card's Prepare / Prepared button.
  */
-function DetailToggleButton({ isOn, icon: Icon, label, ariaLabel, title, onToggle }) {
+export function DetailToggleButton({ isOn, icon: Icon, label, ariaLabel, title, onToggle }) {
   const widthRef = useAnimatedWidth(isOn);
   return (
     <button
@@ -37,6 +37,23 @@ function DetailToggleButton({ isOn, icon: Icon, label, ariaLabel, title, onToggl
       <Icon size={12} className="shrink-0 mr-1" />
       <span>{label}</span>
     </button>
+  );
+}
+
+/**
+ * Attune toggle for an item's detail card, in the same style as Equip and Master.
+ * Same icon as the Attune count pill.
+ */
+export function ItemAttuneButton({ item, isAttuned, onToggleAttune }) {
+  return (
+    <DetailToggleButton
+      isOn={isAttuned}
+      icon={Waypoints}
+      label={isAttuned ? 'Attuned' : 'Attune'}
+      ariaLabel={isAttuned ? `Unattune ${item.name}` : `Attune ${item.name}`}
+      title={isAttuned ? 'Click to end attunement' : 'Click to attune'}
+      onToggle={() => onToggleAttune(item.id)}
+    />
   );
 }
 
