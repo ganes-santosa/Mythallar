@@ -548,7 +548,9 @@ describe('ItemsCard', () => {
       const sizer = viewer.parentElement;
       expect(sizer).toHaveClass('p-0.5', 'pb-2');
       expect(sizer.parentElement).toHaveClass('overflow-hidden');
-      expect(viewer.style.height).toBe('158px'); // 80px top card, gap and paddings + 4 lines * 19.5px
+      // The description area has a set height (4 lines * 19.5px); the card around it sizes itself
+      expect(screen.getByTestId('item-viewer-notes').style.height).toBe('78px');
+      expect(viewer.style.height).toBe('');
 
       // Header does not have redundant color dot
       expect(viewer.querySelector('.w-2.h-2.rounded-full')).toBeNull();

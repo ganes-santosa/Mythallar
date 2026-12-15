@@ -31,8 +31,10 @@ function ItemViewerDeleteButton({ itemName, onDelete }) {
 
 /**
  * Inline item detail card shared by the inventory and the Weapons panel.
- * `extraActions` render before Edit; `headerExtra` renders under the title in the glowing top band;
- * `children` render above the notes; `footer` renders below them.
+ * The glowing top card holds the name row. Its toggles are Attune plus `extraActions` (Equip, Master):
+ * they follow the name in a wrapping row, so they sit in line when there is room and drop below the
+ * name when there is not. Edit, Delete and Close are pinned to the top right.
+ * The details card below holds `tags` (stat chips), then `children`, the notes and `footer`.
  */
 export default function ItemDetailViewer({
   viewingItem,
@@ -44,7 +46,7 @@ export default function ItemDetailViewer({
   onToggleAttune,
   onDelete,
   extraActions = null,
-  headerExtra = null,
+  tags = null,
   children = null,
   footer = null,
 }) {
@@ -79,7 +81,7 @@ export default function ItemDetailViewer({
               onToggleAttune={onToggleAttune}
               onDelete={onDelete}
               extraActions={extraActions}
-              headerExtra={headerExtra}
+              tags={tags}
               footer={footer}
             >
               {children}
@@ -91,7 +93,7 @@ export default function ItemDetailViewer({
   );
 }
 
-function ItemViewerCard({ viewingItem, onClose, onStartEdit, onToggleAttune, onDelete, extraActions, headerExtra, children, footer }) {
+function ItemViewerCard({ viewingItem, onClose, onStartEdit, onToggleAttune, onDelete, extraActions, tags, children, footer }) {
   const viewerColorCfg = getColorConfig(viewingItem.color || viewingItem.rarity);
   const viewerCatCfg = getCategoryConfig(viewingItem.category);
   // A weapon's own icon takes the place of its category icon, so the card shows one icon.
@@ -101,14 +103,21 @@ function ItemViewerCard({ viewingItem, onClose, onStartEdit, onToggleAttune, onD
   const noteText = viewingItem.note || viewingItem.description || '';
   const lineCount = estimateLinesFromText(noteText);
   const bucket = getLineBucket(lineCount);
-  // Top card (~50px) + gap (6px) + body card paddings (24px); notes area is bucket * 19.5px
-  const totalViewerHeight = Math.round(80 + bucket * 19.5);
+  const showAttune = Boolean(viewingItem.requiresAttunement && onToggleAttune);
+  const toggles = [
+    showAttune && (
+      <ItemAttuneButton key="attune" item={viewingItem} isAttuned={isViewerAttuned} onToggleAttune={onToggleAttune} />
+    ),
+    ...React.Children.toArray(extraActions),
+  ].filter(Boolean);
+  const hasAboveNotes = Boolean(tags || children);
+  // Width kept clear on the right for the pinned Edit, (Delete,) Close buttons, plus a gap
+  const actionsWidth = onDelete ? 82 : 56;
 
   return (
         <div
           data-testid="item-viewer-card"
           // Two cards: the item's colour glows on the top one only, like its chip; details sit in the one below.
-          style={children || headerExtra ? undefined : { height: `${totalViewerHeight}px` }}
           className={`flex flex-col gap-1.5 text-xs ${viewerColorCfg.text}`}
         >
           <div
@@ -116,8 +125,11 @@ function ItemViewerCard({ viewingItem, onClose, onStartEdit, onToggleAttune, onD
             style={{ backgroundImage: viewerColorCfg.glow }}
             className="p-3 rounded-lg bg-dnd-card shadow-sm shrink-0 overflow-hidden"
           >
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center space-x-2 min-w-0">
+            <div
+              className="relative flex flex-wrap items-center gap-x-2 gap-y-2"
+              style={{ paddingRight: `${actionsWidth}px` }}
+            >
+              <div className="flex items-center space-x-2 min-w-0 min-h-6 flex-1 basis-auto">
                 <ViewerCategoryIcon size={14} className="shrink-0 text-dnd-gold opacity-90" />
                 <span className="font-bold text-sm text-slate-100 truncate">
                   {viewingItem.name}
@@ -127,18 +139,18 @@ function ItemViewerCard({ viewingItem, onClose, onStartEdit, onToggleAttune, onD
                     x{viewingItem.quantity}
                   </span>
                 )}
-                <span className="text-[11px] text-slate-400 font-medium">
+                <span className="text-[11px] text-slate-400 font-medium whitespace-nowrap shrink-0">
                   {viewerCatCfg.label}
                 </span>
               </div>
 
-              <div className="flex items-center space-x-1.5 shrink-0">
-                {viewingItem.requiresAttunement && onToggleAttune && (
-                  <ItemAttuneButton item={viewingItem} isAttuned={isViewerAttuned} onToggleAttune={onToggleAttune} />
-                )}
+              {toggles.length > 0 && (
+                <div data-testid="item-viewer-toggles" className="flex items-center gap-1.5 shrink-0">
+                  {toggles}
+                </div>
+              )}
 
-                {extraActions}
-
+              <div data-testid="item-viewer-actions" className="absolute top-0 right-0 h-6 flex items-center space-x-1.5">
                 <button
                   type="button"
                   aria-label={`Edit ${viewingItem.name}`}
@@ -168,22 +180,23 @@ function ItemViewerCard({ viewingItem, onClose, onStartEdit, onToggleAttune, onD
               </div>
             </div>
 
-            {headerExtra && <div data-testid="item-viewer-header-extra" className="mt-2">{headerExtra}</div>}
           </div>
 
-          <div data-testid="item-viewer-body" className="flex-1 min-h-0 flex flex-col p-3 rounded-lg bg-dnd-card shadow-sm overflow-hidden">
+          <div data-testid="item-viewer-body" className="flex flex-col p-3 rounded-lg bg-dnd-card shadow-sm overflow-hidden">
+            {tags && <div data-testid="item-viewer-tags" className="shrink-0">{tags}</div>}
+
             {children && (
-              <div data-testid="item-viewer-extra" className="shrink-0">
+              <div data-testid="item-viewer-extra" className={`shrink-0 ${tags ? 'mt-2' : ''}`}>
                 {children}
               </div>
             )}
 
             <div
               data-testid="item-viewer-notes"
-              // The card has no fixed height once it holds extras or tags, so the notes cap themselves
-            style={children || headerExtra ? { maxHeight: `${bucket * 19.5}px` } : undefined}
-              // A divider only between the extras (Hit, Damage) and the description
-              className={`flex-1 min-h-0 ${children ? 'pt-2 mt-2 border-t border-white/5' : ''} text-slate-300 text-xs pr-1 ${
+              // A plain item's description gets a set height by line bucket; with chips or stats above it, a cap
+              style={hasAboveNotes ? { maxHeight: `${bucket * 19.5 + 9}px` } : { height: `${bucket * 19.5}px` }}
+              // A divider between what sits above (chips, Hit, Damage) and the description
+              className={`shrink-0 ${hasAboveNotes ? 'pt-2 mt-2 border-t border-white/5' : ''} text-slate-300 text-xs pr-1 ${
                 lineCount > 16 ? 'overflow-y-auto custom-scroll' : 'overflow-y-hidden'
               }`}
             >

@@ -99,7 +99,7 @@ describe('CharacterSheetHeader', () => {
 
     // Multiclass pills (primary class falls back to legacy identity.subclass)
     expect(screen.getByText('Wizard')).toBeInTheDocument();
-    expect(screen.getByText('(Divination)')).toBeInTheDocument();
+    expect(screen.getByText('Divination')).toBeInTheDocument();
     expect(screen.getByText(/Lvl 3/i)).toBeInTheDocument();
     expect(screen.getByText('Cleric')).toBeInTheDocument();
     expect(screen.getByText(/Lvl 2/i)).toBeInTheDocument();
@@ -724,8 +724,13 @@ describe('CharacterSheetHeader', () => {
     );
 
     // View mode renders per-class subclass badges
-    expect(screen.getByText('(Diviner)')).toBeInTheDocument();
-    expect(screen.getByText('(Life Domain)')).toBeInTheDocument();
+    for (const [cls, sub] of [['Wizard', 'Diviner'], ['Cleric', 'Life Domain']]) {
+      const el = screen.getByText(sub);
+      expect(el).toHaveClass('text-slate-400');
+      expect(el.previousElementSibling).toHaveTextContent('|');
+      expect(el.previousElementSibling.previousElementSibling).toHaveTextContent(cls);
+    }
+    expect(screen.queryByText('(Diviner)')).not.toBeInTheDocument();
 
     // Enter edit mode and wait for vanilla subclasses to load
     fireEvent.click(screen.getByLabelText('Edit Profile'));

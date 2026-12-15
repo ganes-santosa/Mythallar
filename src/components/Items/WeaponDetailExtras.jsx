@@ -94,15 +94,16 @@ export function WeaponMasterButton({ item, isMastered, onToggleMastery }) {
 /**
  * A weapon detail card's buttons: Equip, then Master when the weapon has a mastery
  * and the character can master weapons (`onToggleMastery` given).
+ * The weapon toggles as a list, so the detail card can count them: two or more get a row of
+ * their own, a single one stays on the name row.
  */
-export function WeaponDetailActions({ item, onToggleEquip, isMastered, onToggleMastery }) {
+export function getWeaponDetailActions({ item, onToggleEquip, isMastered, onToggleMastery }) {
   const canMaster = Boolean(onToggleMastery && item.weapon?.mastery);
-  return (
-    <div className="flex items-center gap-1.5">
-      <WeaponEquipButton item={item} onToggleEquip={onToggleEquip} />
-      {canMaster && <WeaponMasterButton item={item} isMastered={isMastered} onToggleMastery={onToggleMastery} />}
-    </div>
-  );
+  const actions = [<WeaponEquipButton key="equip" item={item} onToggleEquip={onToggleEquip} />];
+  if (canMaster) {
+    actions.push(<WeaponMasterButton key="master" item={item} isMastered={isMastered} onToggleMastery={onToggleMastery} />);
+  }
+  return actions;
 }
 
 /**

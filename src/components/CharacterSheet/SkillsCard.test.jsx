@@ -44,6 +44,18 @@ describe('SkillsCard', () => {
     expect(screen.getByDisplayValue('60')).toBeInTheDocument();
   });
 
+  it('labels Darkvision on one line and puts the ft unit after the number', () => {
+    render(<SkillsCard abilities={mockAbilities} skills={{}} level={5} senses={mockSenses} />);
+    const label = screen.getByText('Darkvision');
+    expect(label).toHaveClass('whitespace-nowrap');
+    expect(screen.queryByText(/\(ft\)/)).not.toBeInTheDocument();
+    const input = screen.getByLabelText('Darkvision distance');
+    expect(input.nextElementSibling).toHaveTextContent(/^ft$/);
+    // A narrow cell drops the value under the label instead of overlapping it
+    expect(screen.getByTestId('darkvision-cell')).toHaveClass('flex-wrap');
+    expect(input.parentElement).toHaveClass('ml-auto', 'shrink-0');
+  });
+
   it('disables skill proficiency cycling and senses editing when isEditing is false', () => {
     const handleUpdateSkills = vi.fn();
     const handleUpdateSenses = vi.fn();

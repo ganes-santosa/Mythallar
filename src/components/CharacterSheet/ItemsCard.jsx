@@ -20,7 +20,7 @@ import ItemForm from '../Items/ItemForm';
 import ItemDetailViewer from '../Items/ItemDetailViewer';
 import useItemFormState from '../Items/useItemFormState';
 import {
-  WeaponDetailActions,
+  getWeaponDetailActions,
   MasteryReveal,
   WeaponStatsLine,
   WeaponItemIcon,
@@ -151,17 +151,12 @@ function CategoryDetailViewer({
       onToggleAttune={onToggleAttune}
       onDelete={onDelete}
       extraActions={
-        itemToDisplay.weapon ? (
-          <WeaponDetailActions
-            item={itemToDisplay}
-            onToggleEquip={onToggleEquip}
-            isMastered={isMastered}
-            onToggleMastery={onToggleMastery}
-          />
-        ) : null
+        itemToDisplay.weapon
+          ? getWeaponDetailActions({ item: itemToDisplay, onToggleEquip, isMastered, onToggleMastery })
+          : null
       }
       footer={itemToDisplay.weapon ? <MasteryReveal itemId={itemToDisplay.id} weapon={itemToDisplay.weapon} isMastered={isMastered} /> : null}
-      headerExtra={itemToDisplay.weapon ? <WeaponStatsLine weapon={itemToDisplay.weapon} /> : null}
+      tags={itemToDisplay.weapon ? <WeaponStatsLine weapon={itemToDisplay.weapon} /> : null}
     />
   );
 }

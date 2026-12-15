@@ -260,10 +260,12 @@ describe('WeaponsCard', () => {
     renderCard();
     fireEvent.click(screen.getByTestId('weapon-row-itm_rapier'));
     const breakdown = screen.getByTestId('attack-breakdown');
-    // Sits right under the top band's divider: no second line, no gap
     expect(breakdown).not.toHaveClass('border-t');
-    expect(breakdown.parentElement).not.toHaveClass('mt-2');
-    // The body card's padding is the only space above it, matching the bottom
+    // It sits under the stat chips in the details card, spaced from them without a line
+    expect(breakdown.parentElement).toHaveClass('mt-2');
+    expect(breakdown.parentElement).not.toHaveClass('border-t');
+    expect(breakdown.parentElement.previousElementSibling).toBe(screen.getByTestId('item-viewer-tags'));
+    // It adds no padding of its own
     expect(breakdown.className).not.toMatch(/\bp[ty]?-/);
     expect(within(breakdown).getByText('+3 DEX + 2 Proficiency')).toBeInTheDocument();
     expect(within(breakdown).getByText('1d8 + 3 DEX')).toBeInTheDocument();

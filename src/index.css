@@ -429,3 +429,31 @@ input[type="number"] {
   will-change: opacity;
   animation: mobile-swap-loader-in 120ms ease-out 80ms both;
 }
+
+/* Library windowing: a strip of spell cards that is away from the viewport is an empty block of the
+   same height. The strip next to the rendered cards shows a row of three dots where each card will
+   be, pulsing in turn, in case a fast flick reaches it before its cards render. */
+.spell-chunk-placeholder {
+  position: relative;
+  overflow: hidden;
+}
+
+.spell-chunk-dot {
+  position: absolute;
+  inset: 0;
+  opacity: 0.2;
+  background-image: radial-gradient(circle, currentColor 2.5px, transparent 3.5px);
+  background-size: 8px 58px;
+  background-repeat: repeat-y;
+  background-position: calc(50% + var(--dot-x, 0px)) -2px;
+  animation: spell-chunk-dot 900ms ease-in-out var(--dot-delay, 0ms) infinite;
+}
+
+@keyframes spell-chunk-dot {
+  0%, 100% { opacity: 0.2; }
+  40% { opacity: 0.85; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spell-chunk-dot { animation: none; opacity: 0.5; }
+}

@@ -52,8 +52,8 @@ describe('Inventory weapon display', () => {
 
     fireEvent.click(screen.getByTestId('item-chip-w2'));
     const card = screen.getByTestId('item-viewer-card');
-    // Stats are tag chips that sit with the header, without a divider above them
-    const extra = within(card).getByTestId('item-viewer-header-extra');
+    // Stats are tag chips at the top of the details card, without a divider above them
+    const extra = within(within(card).getByTestId('item-viewer-body')).getByTestId('item-viewer-tags');
     expect(extra).not.toHaveClass('border-t');
     expect(within(extra).getAllByTestId('weapon-tag').map((t) => t.textContent)).toEqual([
       'Simple Melee',
@@ -161,15 +161,17 @@ describe('Inventory weapon display', () => {
     render(<ItemsCard items={ITEMS} onUpdateItems={vi.fn()} />);
     fireEvent.click(screen.getByTestId('item-chip-w2'));
     const card = screen.getByTestId('item-viewer-card');
-    const extra = within(card).getByTestId('item-viewer-header-extra');
+    const extra = within(card).getByTestId('item-viewer-tags');
     const notes = within(card).getByTestId('item-viewer-notes');
 
     expect(extra).not.toHaveClass('border-t');
-    // The top card and the description card are separate, with no divider lines between them
+    // The top card and the description card are separate, with no divider line between them
     const top = within(card).getByTestId('item-viewer-top');
     expect(top.nextElementSibling).toBe(within(card).getByTestId('item-viewer-body'));
     expect(top.className).not.toMatch(/\bborder-b\b/);
-    expect(notes).not.toHaveClass('border-t');
+    // Chips and description share the details card, so the standard subdivision line separates them
+    expect(extra.nextElementSibling).toBe(notes);
+    expect(notes).toHaveClass('pt-2', 'mt-2', 'border-t', 'border-white/5');
     // Chips use the in-card control tone, with no outlines
     const tag = within(extra).getAllByTestId('weapon-tag')[0];
     expect(tag).toHaveClass('bg-dnd-panel');
@@ -190,9 +192,52 @@ describe('Inventory weapon display', () => {
     expect(top.style.backgroundImage).toContain('linear-gradient');
     expect(body.style.backgroundImage).toBe('');
     expect(within(body).getByTestId('item-viewer-notes')).toBeInTheDocument();
-    // The weapon tags sit in the band, the description below it
-    expect(within(top).getByText('Simple Melee')).toBeInTheDocument();
+    // The top card holds the name and the toggles; the tags and description sit in the card below
+    expect(within(top).queryByText('Simple Melee')).not.toBeInTheDocument();
+    expect(within(body).getByText('Simple Melee')).toBeInTheDocument();
     expect(within(top).queryByTestId('item-viewer-notes')).not.toBeInTheDocument();
+  });
+
+  it('lays the toggles out after the name so they wrap below it only when the row is too narrow', () => {
+    const items = ITEMS.map((i) => (i.id === 'w2' ? { ...i, requiresAttunement: true, attuned: false } : i));
+    render(<ItemsCard items={items} onUpdateItems={vi.fn()} />);
+    fireEvent.click(screen.getByTestId('item-chip-w2'));
+    const top = screen.getByTestId('item-viewer-top');
+    const toggles = within(top).getByTestId('item-viewer-toggles');
+    expect(within(toggles).getByRole('button', { name: 'Attune Staff of Power' })).toBeInTheDocument();
+    expect(within(toggles).getByRole('button', { name: 'Equip Staff of Power' })).toBeInTheDocument();
+
+    // Name and toggles share one wrapping row; the name takes the spare width, which pushes the
+    // toggles to the right when they fit and leaves them at the left of a second line when they do not.
+    const header = toggles.parentElement;
+    expect(header).toHaveClass('flex', 'flex-wrap', 'relative');
+    const name = toggles.previousElementSibling;
+    expect(name).toHaveTextContent('Staff of Power');
+    expect(name).toHaveClass('flex-1', 'min-w-0');
+    expect(toggles.className).not.toMatch(/\bborder|\bmt-/);
+
+    // Edit, Delete and Close are pinned to the top right, out of the wrapping flow
+    const actions = within(top).getByTestId('item-viewer-actions');
+    expect(actions).toHaveClass('absolute', 'top-0', 'right-0');
+    expect(within(actions).getByRole('button', { name: 'Edit Staff of Power' })).toBeInTheDocument();
+    expect(within(actions).queryByRole('button', { name: /Attune|Equip/ })).not.toBeInTheDocument();
+    // The row keeps room for them
+    expect(header.style.paddingRight).not.toBe('');
+  });
+
+  it('sizes the description, not the whole card, so a wrapped toggle row cannot squeeze it', () => {
+    const ring = [{ id: 'r1', name: 'Ring of Warmth', category: 'magic', color: 'sky', quantity: 1, note: 'Warm.', requiresAttunement: true, attuned: false }];
+    render(<ItemsCard items={ring} onUpdateItems={vi.fn()} />);
+    fireEvent.click(screen.getByTestId('item-chip-r1'));
+    expect(screen.getByTestId('item-viewer-card').style.height).toBe('');
+    expect(screen.getByTestId('item-viewer-notes').style.height).toBe('78px');
+    expect(screen.getByTestId('item-viewer-top')).toHaveClass('shrink-0');
+  });
+
+  it('has no toggle row for an item with nothing to toggle', () => {
+    render(<ItemsCard items={ITEMS} onUpdateItems={vi.fn()} />);
+    fireEvent.click(screen.getByTestId('item-chip-i1'));
+    expect(screen.queryByTestId('item-viewer-toggles')).not.toBeInTheDocument();
   });
 
   it('caps a weapon\'s long description so it scrolls instead of growing the card', () => {
@@ -234,7 +279,7 @@ describe('Inventory weapon display', () => {
     render(<ItemsCard items={ITEMS} onUpdateItems={vi.fn()} />);
     fireEvent.click(screen.getByTestId('item-chip-i1'));
     const card = screen.getByTestId('item-viewer-card');
-    expect(within(card).queryByTestId('item-viewer-header-extra')).not.toBeInTheDocument();
+    expect(within(card).queryByTestId('item-viewer-tags')).not.toBeInTheDocument();
     expect(within(card).queryByRole('button', { name: /Equip/ })).not.toBeInTheDocument();
   });
 

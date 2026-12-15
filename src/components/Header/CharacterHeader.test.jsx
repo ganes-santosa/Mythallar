@@ -72,7 +72,12 @@ describe('CharacterHeader', () => {
       />
     );
 
-    expect(screen.getByText('(School of Evocation)')).toBeInTheDocument();
+    // Subclass reads "Wizard | School of Evocation": no brackets, in the muted subtitle tone
+    const sub = screen.getByText('School of Evocation');
+    expect(sub).toHaveClass('text-slate-400');
+    expect(sub.previousElementSibling).toHaveTextContent('|');
+    expect(sub.previousElementSibling.previousElementSibling).toHaveTextContent('Wizard');
+    expect(screen.queryByText('(School of Evocation)')).not.toBeInTheDocument();
 
     // Click single Edit Profile button
     fireEvent.click(screen.getByLabelText('Edit Profile'));
@@ -83,7 +88,7 @@ describe('CharacterHeader', () => {
     expect(screen.queryByLabelText('Level for Wizard')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Add Class/i })).not.toBeInTheDocument();
     expect(screen.getByText('Wizard')).toBeInTheDocument();
-    expect(screen.getByText('(School of Evocation)')).toBeInTheDocument();
+    expect(screen.getByText('School of Evocation')).toBeInTheDocument();
 
     // Click Done to finish editing
     fireEvent.click(screen.getByLabelText('Save Profile'));
@@ -211,9 +216,9 @@ describe('CharacterHeader', () => {
     fireEvent.click(screen.getByLabelText('Edit Profile'));
 
     expect(screen.getByText('Wizard')).toBeInTheDocument();
-    expect(screen.getByText('(Evoker)')).toBeInTheDocument();
+    expect(screen.getByText('Evoker')).toBeInTheDocument();
     expect(screen.getByText('Cleric')).toBeInTheDocument();
-    expect(screen.getByText('(Light Domain)')).toBeInTheDocument();
+    expect(screen.getByText('Light Domain')).toBeInTheDocument();
     expect(screen.queryByLabelText('Remove Cleric')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Add Class/i })).not.toBeInTheDocument();
   });

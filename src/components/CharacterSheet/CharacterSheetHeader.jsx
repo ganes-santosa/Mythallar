@@ -809,7 +809,10 @@ function CharacterSheetHeader({
                         >
                           <span className="font-normal text-slate-200">{clsItem.className}</span>
                           {displaySubclass ? (
-                            <span className="text-[11px] text-slate-300 font-normal">({displaySubclass})</span>
+                            <>
+                              <span aria-hidden="true" className="text-[11px] text-slate-500">|</span>
+                              <span className="text-[11px] text-slate-400 font-normal">{displaySubclass}</span>
+                            </>
                           ) : null}
                           <span className="text-[11px] text-dnd-gold font-normal">Lvl {clsItem.level}</span>
                         </div>

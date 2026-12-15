@@ -26,7 +26,7 @@ function DarkvisionInput({ value, isEditing, onCommit }) {
       value={isEditing ? draft : value}
       onChange={isEditing ? (e) => handleChange(e.target.value) : undefined}
       onBlur={isEditing ? handleBlur : undefined}
-      className={`w-12 px-1 py-0.2 rounded text-xs font-bold text-center text-purple-300 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${
+      className={`w-9 px-1 py-0.2 rounded text-xs font-bold text-right text-purple-300 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${
         isEditing
           ? 'bg-dnd-panel focus:outline-none focus:ring-1 focus:ring-white/25 focus:border-white/30 focus:shadow-[0_0_8px_rgba(255,255,255,0.08)]'
           : 'bg-transparent cursor-default select-none focus:outline-none'
@@ -272,17 +272,23 @@ export default function SkillsCard({
           )}
         </div>
 
-        <div className="bg-dnd-card p-1.5 rounded-lg flex items-center justify-between shadow-sm">
-          <div className="text-[10px] text-slate-400 flex items-center gap-1">
-            <Eye size={11} className="text-purple-400" /> Darkvision (ft)
+        <div data-testid="darkvision-cell" className="bg-dnd-card p-1.5 rounded-lg flex flex-wrap items-center justify-between gap-x-1 shadow-sm">
+          <div className="text-[10px] text-slate-400 flex items-center gap-1 min-w-0">
+            <Eye size={11} className="text-purple-400 shrink-0" />
+            <span className="whitespace-nowrap">Darkvision</span>
           </div>
-          <DarkvisionInput
-            value={currentSenses.darkvision ?? 0}
-            isEditing={isEditing}
-            onCommit={(value) => {
-              if (isEditing) onUpdateSenses?.({ ...currentSenses, darkvision: value });
-            }}
-          />
+          {/* The unit follows the number ("60 ft"), so the label never wraps to fit "(ft)" */}
+          {/* In a cell too narrow for both, the value wraps under the label, kept to the right */}
+          <div className="flex items-center gap-0.5 shrink-0 ml-auto">
+            <DarkvisionInput
+              value={currentSenses.darkvision ?? 0}
+              isEditing={isEditing}
+              onCommit={(value) => {
+                if (isEditing) onUpdateSenses?.({ ...currentSenses, darkvision: value });
+              }}
+            />
+            <span className="text-[10px] text-slate-400">ft</span>
+          </div>
         </div>
       </div>
 

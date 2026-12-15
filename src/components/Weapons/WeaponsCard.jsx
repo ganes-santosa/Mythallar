@@ -5,7 +5,7 @@ import ItemForm from '../Items/ItemForm';
 import ItemDetailViewer from '../Items/ItemDetailViewer';
 import useItemFormState from '../Items/useItemFormState';
 import { getColorConfig } from '../Items/itemConfig';
-import { WeaponDetailActions, MasteryReveal, WeaponStatsLine, getWeaponIcon } from '../Items/WeaponDetailExtras';
+import { getWeaponDetailActions, MasteryReveal, WeaponStatsLine, getWeaponIcon } from '../Items/WeaponDetailExtras';
 import useAccordionMount from '../../hooks/useAccordionMount';
 import useFlipList from '../../hooks/useFlipList';
 import useAnimatedWidth from '../../hooks/useAnimatedWidth';
@@ -326,16 +326,9 @@ function WeaponDetailPanel({
       onClose={onClose}
       onStartEdit={onStartEdit}
       onDelete={onDelete}
-      extraActions={
-        <WeaponDetailActions
-          item={item}
-          onToggleEquip={onToggleEquip}
-          isMastered={isMastered}
-          onToggleMastery={onToggleMastery}
-        />
-      }
+      extraActions={getWeaponDetailActions({ item, onToggleEquip, isMastered, onToggleMastery })}
       footer={<MasteryReveal itemId={item.id} weapon={item.weapon} isMastered={isMastered} />}
-      headerExtra={<WeaponStatsLine weapon={item.weapon} />}
+      tags={<WeaponStatsLine weapon={item.weapon} />}
     >
       <AttackBreakdown attack={attack} />
     </ItemDetailViewer>
