@@ -129,7 +129,7 @@ describe('ResourcesCard', () => {
     const openAddBtn = within(screen.getByTestId('tracked-resources-subdivision')).getByRole('button', { name: /^\+ Add$/i });
     fireEvent.click(openAddBtn);
 
-    fireEvent.click(screen.getByRole('button', { name: /track uses/i }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /track uses/i }));
     const nameInput = screen.getByLabelText('Feature Name');
     const maxInput = screen.getByLabelText('Max Uses');
     fireEvent.change(nameInput, { target: { value: 'Chronal Shift' } });
@@ -366,7 +366,9 @@ describe('ResourcesCard', () => {
     expect(screen.getByLabelText('Feat Description')).toHaveValue(
       'Feat • +1 INT/WIS/CHA\n\nLearn Misty Step and one 1st-level spell.'
     );
-    expect(screen.getByLabelText('Track Resource')).toBeChecked();
+    expect(screen.getByLabelText('Add Linked Feature')).toBeChecked();
+    // Says where the counter goes
+    expect(screen.getByText('Adds this feat to Features to track its uses')).toBeInTheDocument();
     expect(screen.getByLabelText('Tracked Resource Max')).toHaveValue(1);
 
     const saveBtn = screen.getByRole('button', { name: /^Save Feat$/i });
@@ -1202,8 +1204,8 @@ describe('ResourcesCard', () => {
     const openAddBtn = within(screen.getByTestId('tracked-resources-subdivision')).getByRole('button', { name: /^\+ Add$/i });
     fireEvent.click(openAddBtn);
 
-    const trackToggle = screen.getByRole('button', { name: /track uses/i });
-    expect(trackToggle).toHaveAttribute('aria-pressed', 'false');
+    const trackToggle = screen.getByRole('checkbox', { name: /track uses/i });
+    expect(trackToggle).not.toBeChecked();
     expect(screen.queryByLabelText('Max Uses')).not.toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('Feature Name'), { target: { value: 'Sneak Attack' } });
@@ -1232,9 +1234,9 @@ describe('ResourcesCard', () => {
 
     // Re-open + Add and toggle Track Uses on
     fireEvent.click(within(screen.getByTestId('tracked-resources-subdivision')).getByRole('button', { name: /^\+ Add$/i }));
-    const trackToggle2 = screen.getByRole('button', { name: /track uses/i });
+    const trackToggle2 = screen.getByRole('checkbox', { name: /track uses/i });
     fireEvent.click(trackToggle2);
-    expect(trackToggle2).toHaveAttribute('aria-pressed', 'true');
+    expect(trackToggle2).toBeChecked();
 
     fireEvent.change(screen.getByLabelText('Feature Name'), { target: { value: 'Second Wind' } });
     fireEvent.change(screen.getByLabelText('Max Uses'), { target: { value: '2' } });
@@ -1282,10 +1284,10 @@ describe('ResourcesCard', () => {
 
     // Edit and toggle Track Uses on
     fireEvent.click(screen.getByLabelText('Edit Evasion'));
-    const trackToggle = screen.getByRole('button', { name: /track uses/i });
-    expect(trackToggle).toHaveAttribute('aria-pressed', 'false');
+    const trackToggle = screen.getByRole('checkbox', { name: /track uses/i });
+    expect(trackToggle).not.toBeChecked();
     fireEvent.click(trackToggle);
-    expect(trackToggle).toHaveAttribute('aria-pressed', 'true');
+    expect(trackToggle).toBeChecked();
 
     fireEvent.change(screen.getByLabelText('Edit Max Uses'), { target: { value: '2' } });
     fireEvent.change(screen.getByLabelText('Edit Reset Timing'), { target: { value: 'SR' } });
@@ -1371,7 +1373,7 @@ describe('ResourcesCard', () => {
     expect(screen.getByTestId('feat-viewer-card')).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText('Edit Lucky'));
 
-    const trackCheckbox = screen.getByLabelText('Track Resource');
+    const trackCheckbox = screen.getByLabelText('Add Linked Feature');
     expect(trackCheckbox).not.toBeChecked();
 
     // Re-enable tracking and save
@@ -1423,10 +1425,10 @@ describe('ResourcesCard', () => {
     fireEvent.click(screen.getByLabelText('View Second Wind details'));
     fireEvent.click(screen.getByLabelText('Edit Second Wind'));
 
-    const trackToggle = screen.getByRole('button', { name: /track uses/i });
-    expect(trackToggle).toHaveAttribute('aria-pressed', 'true');
+    const trackToggle = screen.getByRole('checkbox', { name: /track uses/i });
+    expect(trackToggle).toBeChecked();
     fireEvent.click(trackToggle);
-    expect(trackToggle).toHaveAttribute('aria-pressed', 'false');
+    expect(trackToggle).not.toBeChecked();
     fireEvent.click(screen.getByRole('button', { name: /^Save Changes$/i }));
 
     const saved = handleUpdate.mock.calls[0][0][0];
@@ -1505,7 +1507,7 @@ describe('ResourcesCard', () => {
 
       expect(nameInput).toHaveValue('Second Wind');
       expect(screen.getByLabelText('Feature Description')).toHaveValue('Class Feature\n\nRegain HP.');
-      expect(screen.getByRole('button', { name: 'Track Uses' })).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByRole('checkbox', { name: 'Track Uses' })).toBeChecked();
       expect(screen.getByLabelText('Max Uses')).toHaveValue(3);
       expect(screen.getByLabelText('Reset Timing')).toHaveValue('LR');
 
@@ -1522,7 +1524,7 @@ describe('ResourcesCard', () => {
       expect(option).toHaveTextContent('Elf · Species Feature');
       fireEvent.mouseDown(option);
       expect(screen.getByLabelText('Feature Description')).toHaveValue('Species Feature\n\nAdvantage against Charmed.');
-      expect(screen.getByRole('button', { name: 'Track Uses' })).toHaveAttribute('aria-pressed', 'false');
+      expect(screen.getByRole('checkbox', { name: 'Track Uses' })).not.toBeChecked();
     });
 
     it('offers feats too, and picking one opens the Add Feat form filled in', async () => {
@@ -1556,6 +1558,22 @@ describe('ResourcesCard', () => {
       expect(screen.getByLabelText('Feat Name')).toHaveValue('Crafter');
       expect(screen.getByText('Add New Feat')).toBeInTheDocument();
       resetFeatsCatalogueCache();
+    });
+
+    it('lays the form out like the item form: Track Uses is a tick box at the bottom left that does not move when ticked', () => {
+      renderAdding();
+      const box = screen.getByRole('checkbox', { name: 'Track Uses' });
+      const after = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+      // Below the description, before Cancel / Save
+      expect(after(screen.getByLabelText('Feature Description'), box)).toBe(true);
+      expect(after(box, screen.getByRole('button', { name: 'Cancel' }))).toBe(true);
+      expect(screen.queryByLabelText('Max Uses')).not.toBeInTheDocument();
+
+      fireEvent.click(box);
+      // The uses fields open after the tick box, so it stays where it was
+      expect(after(box, screen.getByLabelText('Max Uses'))).toBe(true);
+      expect(after(screen.getByLabelText('Max Uses'), screen.getByLabelText('Reset Timing'))).toBe(true);
+      expect(after(screen.getByLabelText('Reset Timing'), screen.getByRole('button', { name: 'Cancel' }))).toBe(true);
     });
 
     it('still lets you type any name of your own', async () => {

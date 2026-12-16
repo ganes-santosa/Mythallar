@@ -1,6 +1,54 @@
 import { describe, it, expect } from 'vitest';
 import { buildLevel1Character } from './characterGenerator';
 
+describe('older backgrounds that give a feat', () => {
+  it('adds the feat for a 2014 character too, not marked as an Origin Feat', () => {
+    const char = buildLevel1Character({
+      name: 'Lore',
+      ruleset: '2014',
+      selectedClass: { name: 'Wizard', hitDie: 6, savingThrows: ['int', 'wis'], level1Features: [] },
+      selectedSpecies: { name: 'Human', speed: 30, traits: [] },
+      selectedBackground: { name: 'Lorehold Student', originFeat: 'Strixhaven Initiate', skillProficiencies: [] },
+      featsCatalogue: [{ name: 'Strixhaven Initiate', source: 'SCC', typeLine: 'Feat', description: 'Feat\n\nSpells.' }],
+    });
+    const feat = char.sheet.feats.find((f) => f.name === 'Strixhaven Initiate');
+    expect(feat).toEqual(expect.objectContaining({ note: 'Feat\n\nSpells.' }));
+    expect(feat.isOriginFeat).toBeUndefined();
+  });
+});
+
+describe('choices a background leaves to the player', () => {
+  const base = {
+    name: 'Mist',
+    ruleset: '2024',
+    selectedClass: { name: 'Wizard', hitDie: 6, savingThrows: ['int', 'wis'], level1Features: [] },
+    selectedSpecies: { name: 'Human', speed: 30, traits: [] },
+    featsCatalogue: [
+      { name: 'Survivor', source: 'RHW', typeLine: 'Origin Feat', description: 'Origin Feat\n\nHardy.' },
+      { name: 'Living Shadow', source: 'RHW', typeLine: 'Dark Gift', description: 'Dark Gift\n\nShadow.' },
+    ],
+  };
+  const haunted = { name: 'Haunted One', originFeat: 'Survivor', originFeatOptions: ['Survivor'], originFeatCategory: 'Dark Gift', skillProficiencies: ['arcana'], skillChoice: { count: 1, from: ['history', 'religion'] } };
+
+  it('gives the picked feat in place of the default one', () => {
+    const char = buildLevel1Character({ ...base, selectedBackground: haunted, backgroundFeat: 'Living Shadow' });
+    expect(char.sheet.feats.map((f) => f.name)).toEqual(['Living Shadow']);
+    expect(char.sheet.feats[0].isOriginFeat).toBe(true);
+  });
+
+  it('keeps the default feat when nothing is picked', () => {
+    const char = buildLevel1Character({ ...base, selectedBackground: haunted });
+    expect(char.sheet.feats.map((f) => f.name)).toEqual(['Survivor']);
+  });
+
+  it('adds the picked background skills to the fixed ones', () => {
+    const char = buildLevel1Character({ ...base, selectedBackground: haunted, backgroundSkills: ['religion'] });
+    expect(char.sheet.skills.arcana).toBe('proficient');
+    expect(char.sheet.skills.religion).toBe('proficient');
+    expect(char.sheet.skills.history).not.toBe('proficient');
+  });
+});
+
 describe('characterGenerator', () => {
   it('cleans proficiency labels', () => {
     const char = buildLevel1Character({

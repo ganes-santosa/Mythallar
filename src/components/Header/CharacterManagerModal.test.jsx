@@ -179,6 +179,25 @@ describe('CharacterManagerModal', () => {
     expect(handleClose).toHaveBeenCalledOnce();
   });
 
+  it('gives New Character the way back to this modal', () => {
+    const handleCreate = vi.fn();
+    const reopen = vi.fn();
+    render(
+      <CharacterManagerModal
+        isOpen={true}
+        onClose={vi.fn()}
+        onReopen={reopen}
+        profiles={mockProfiles}
+        activeId="c1"
+        onSelectProfile={vi.fn()}
+        onCreateProfile={handleCreate}
+        onDeleteProfile={vi.fn()}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: /New Character/i }));
+    expect(handleCreate).toHaveBeenCalledWith({ onBack: reopen });
+  });
+
   it('allows deleting character when only one profile exists and closes modal', () => {
     const handleDelete = vi.fn();
     const handleClose = vi.fn();

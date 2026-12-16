@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getFeatureResource, baseFeatureName } from './featureResources';
+import { getFeatureResource, baseFeatureName, detectUsesFromText } from './featureResources';
 
 const fighterTable = {
   columns: ['Second Wind', 'Weapon Mastery'],
@@ -102,5 +102,69 @@ describe('subclass and late class resources', () => {
     expect(res('Tides of Chaos', 'Sorcerer', 3)).toEqual({ max: 1, resetOn: 'LR' });
     expect(res('Natural Recovery', 'Druid', 2, '2014')).toEqual({ max: 1, resetOn: 'LR' });
     expect(res('War Priest', 'Cleric', 1, '2014', { wis: 3 })).toEqual({ max: 3, resetOn: 'LR' });
+  });
+});
+
+describe('uses read from a feature\'s own text', () => {
+  const lr = 'You regain all expended uses when you finish a Long Rest.';
+
+  it('reads uses that follow an ability modifier or Proficiency Bonus', () => {
+    expect(detectUsesFromText(`You can use this feature a number of times equal to your Wisdom modifier (minimum of once). ${lr}`)).toEqual({
+      resetOn: 'LR',
+      max: { ability: 'wis' },
+    });
+    expect(detectUsesFromText(`You can use it a number of times equal to your Proficiency Bonus, and you ${lr.toLowerCase()}`)).toEqual({
+      resetOn: 'LR',
+      max: { proficiency: true },
+    });
+  });
+
+  it('reads a fixed number of uses', () => {
+    expect(detectUsesFromText('You can use this feature twice. You regain all expended uses when you finish a Short or Long Rest.')).toEqual({
+      resetOn: 'SR',
+      max: { fixed: 2 },
+    });
+    expect(detectUsesFromText("Once you use this feature, you can't use it again until you finish a Short or Long Rest.")).toEqual({
+      resetOn: 'SR',
+      max: { fixed: 1 },
+    });
+    expect(detectUsesFromText('Once you use this feature to modify a spell, you must finish a Long Rest before you can do so again.')).toEqual({
+      resetOn: 'LR',
+      max: { fixed: 1 },
+    });
+    expect(detectUsesFromText('You can cast it without a spell slot. You regain the ability to cast it in this way when you finish a Long Rest.')).toEqual({
+      resetOn: 'LR',
+      max: { fixed: 1 },
+    });
+  });
+
+  it('leaves passive features and rest-time choices alone', () => {
+    expect(detectUsesFromText('You gain Darkvision out to 60 feet.')).toBeNull();
+    expect(detectUsesFromText('When you finish a Long Rest, you can change your choice.')).toBeNull();
+    expect(detectUsesFromText('Whenever you finish a Long Rest, you can create a new defender.')).toBeNull();
+    expect(detectUsesFromText('')).toBeNull();
+  });
+
+  it('is used for a feature the table does not list, when its text is given', () => {
+    const text = `You can use this feature a number of times equal to your Intelligence modifier (minimum of once). ${lr}`;
+    const opts = { className: 'Wizard', classLevel: 3, ruleset: '2024', abilityMods: { int: 4 } };
+    expect(getFeatureResource('Benign Transposition', opts)).toBeNull();
+    expect(getFeatureResource('Benign Transposition', { ...opts, description: text })).toEqual({ max: 4, resetOn: 'LR' });
+    // Proficiency Bonus: the character's, else worked out from the level
+    const pb = `You can use it a number of times equal to your Proficiency Bonus. ${lr}`;
+    expect(getFeatureResource('Call the Hunt', { ...opts, classLevel: 5, description: pb })).toEqual({ max: 3, resetOn: 'LR' });
+    expect(getFeatureResource('Call the Hunt', { ...opts, description: pb, proficiencyBonus: 6 })).toEqual({ max: 6, resetOn: 'LR' });
+  });
+
+  it('never overrides the table', () => {
+    const misleading = "Once you use this feature, you can't use it again until you finish a Long Rest.";
+    expect(getFeatureResource('Arcane Recovery', { className: 'Wizard', classLevel: 1, ruleset: '2024', description: misleading })).toEqual({
+      max: 1,
+      resetOn: 'LR',
+    });
+    expect(getFeatureResource('Action Surge', { className: 'Fighter', classLevel: 17, ruleset: '2024', description: misleading })).toEqual({
+      max: 2,
+      resetOn: 'SR',
+    });
   });
 });

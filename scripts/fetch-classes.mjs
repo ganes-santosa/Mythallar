@@ -3,6 +3,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { clean5eText, parseEntries } from '../src/utils/textCleaner.js';
 import { buildClassTable, buildClassFeatures } from './classTable.mjs';
+import { isExcludedSource } from './sources.mjs';
+import { classEdition, pickSubclasses } from './classSources.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -58,10 +60,6 @@ const CLASS_DESCRIPTIONS = {
   Artificer: 'A master of invention, utilizing ingenuity and magic to unlock wondrous capabilities in objects.',
 };
 
-const ALLOWED_SUBCLASS_SOURCES = new Set([
-  'XPHB', 'PHB', 'DMG', 'SCAG', 'XGE', 'TCE', 'BGG', 'VRGR', 'EGW', 'FTD', 'DSotDQ', 'PSA', 'PSK',
-]);
-
 async function fetchJSON(url) {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${url}`);
@@ -82,14 +80,14 @@ async function run() {
 
       // Look for 2024 (XPHB) and 2014 (PHB/TCE)
       for (const cls of rawClasses) {
-        if (cls.source !== 'XPHB' && cls.source !== 'PHB' && !(slug === 'artificer' && cls.source === 'TCE')) continue;
-        const edition = cls.source === 'XPHB' ? '2024' : '2014';
+        const edition = classEdition(cls);
+        if (!edition) continue;
         const hitDie = cls.hd?.faces || 8;
         const className = cls.name;
 
         // Level 1 features
         const lvl1Features = rawFeatures
-          .filter((f) => f.className === className && f.level === 1 && (f.source === cls.source || (cls.source === 'TCE' && f.source === 'TCE')))
+          .filter((f) => f.className === className && f.level === 1 && f.source === cls.source)
           .map((f) => ({
             name: clean5eText(f.name),
             description: clean5eText(parseEntries(f.entries).join('\n\n')),
@@ -141,20 +139,10 @@ async function run() {
           .map((p) => (typeof p === 'string' ? p.toLowerCase() : Object.keys(p)[0]?.toLowerCase()))
           .filter(Boolean);
 
-        // Filter subclasses appropriate for this class and edition from official sources
-        const targetClassSource = edition === '2024'
-          ? (slug === 'artificer' ? 'TCE' : 'XPHB')
-          : (slug === 'artificer' ? 'TCE' : 'PHB');
-
+        // Subclasses written for this class print, from every book that is read (see sources.mjs).
+        // When a 2024 book reprints a subclass, the older print is left to the 2014 class.
         const classSubs = [];
-        const seenSubsForEdition = new Set();
-        for (const s of rawSubclasses) {
-          if (!s.name || !ALLOWED_SUBCLASS_SOURCES.has(s.source)) continue;
-          if (s.classSource !== targetClassSource) continue;
-          const key = `${s.name}|${s.source}`;
-          if (seenSubsForEdition.has(key)) continue;
-          seenSubsForEdition.add(key);
-
+        for (const s of pickSubclasses(rawSubclasses, cls, isExcludedSource)) {
           const subFeatures = rawSubclassFeatures
             .filter((f) => {
               if (f.subclassShortName !== s.shortName) return false;
@@ -175,19 +163,19 @@ async function run() {
             name: clean5eText(s.name),
             shortName: s.shortName ? clean5eText(s.shortName) : clean5eText(s.name),
             source: s.source,
-            edition: s.source === 'XPHB' ? '2024' : '2014',
-            isLegacy: s.source !== 'XPHB',
+            edition: s.isModern ? '2024' : '2014',
+            isLegacy: !s.isModern,
             spellcastingAbility: s.spellcastingAbility?.toLowerCase() || null,
             casterProgression: s.casterProgression || null,
             features: subFeatures,
           });
         }
 
-        // Sort: modern (2024 / XPHB) first if 2024 edition, then alphabetical by name
+        // Sort: the class's own book first if 2024 edition, then alphabetical by name
         classSubs.sort((a, b) => {
           if (edition === '2024') {
-            if (a.source === 'XPHB' && b.source !== 'XPHB') return -1;
-            if (b.source === 'XPHB' && a.source !== 'XPHB') return 1;
+            if (a.source === cls.source && b.source !== cls.source) return -1;
+            if (b.source === cls.source && a.source !== cls.source) return 1;
           }
           return a.name.localeCompare(b.name);
         });
@@ -219,15 +207,6 @@ async function run() {
         };
 
         results.push(classRecord);
-
-        // If Artificer (TCE), ALSO produce a 2024-compatible class entry so 2024 builder users can play Artificer!
-        if (slug === 'artificer' && edition === '2014') {
-          results.push({
-            ...classRecord,
-            id: 'artificer-2024',
-            edition: '2024',
-          });
-        }
       }
     } catch (err) {
       console.warn(`Failed to process class ${slug}:`, err.message);

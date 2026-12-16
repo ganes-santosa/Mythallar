@@ -45,10 +45,12 @@ import { resolveFeatureOptions } from '../../utils/featureOptions';
 import { getSubclassLevel, getSubclassLabel } from '../../utils/levelUpRules';
 import { buildLevel1Character } from '../../utils/characterGenerator';
 import { loadItemsCatalogue } from '../../utils/itemsCatalogue';
-import { formatModifier } from '../../utils/dndCalculations';
+import { formatModifier, SKILLS_DEFINITION } from '../../utils/dndCalculations';
 import SmoothSize from '../Common/SmoothSize';
 import FeatCombobox from '../Common/FeatCombobox';
 import SkillPickChips from '../Common/SkillPickChips';
+import useModalEnter from '../../hooks/useModalEnter';
+import AutoGrowTextarea from '../Common/AutoGrowTextarea';
 import FeatureOptionPicker from '../Common/FeatureOptionPicker';
 import SlotNumber from '../Common/SlotNumber';
 import {
@@ -63,6 +65,7 @@ import ImageCropModal from '../Modal/ImageCropModal';
 import {
   loadFeatsCatalogue,
   findCatalogFeat,
+  backgroundFeatChoices,
   speciesGrantsFeat,
   getActiveSpeciesTraits,
   traitGrantsFeat,
@@ -77,6 +80,9 @@ import {
   resolveFinalLanguages,
 } from '../../utils/languageRules';
 
+
+// The backgrounds listed by default: the two Player's Handbooks (no source means hand-made data)
+const isCoreBackgroundBook = (source) => !source || source === 'XPHB' || source === 'PHB';
 
 export default function CharacterBuilderModal({
   isOpen,
@@ -111,6 +117,7 @@ export default function CharacterBuilderModal({
   const [selectedSubraceId, setSelectedSubraceId] = useState('');
   const [selectedBackgroundId, setSelectedBackgroundId] = useState('');
   const [speciesSearch, setSpeciesSearch] = useState('');
+  const [backgroundSearch, setBackgroundSearch] = useState('');
   const [selectedSpeciesFeat, setSelectedSpeciesFeat] = useState('');
 
   // Class skill picks & feature preview
@@ -144,6 +151,9 @@ export default function CharacterBuilderModal({
     cha: null,
   });
   const [bgBonusChoice, setBgBonusChoice] = useState({}); // e.g. { int: 2, con: 1 }
+  const [showMoreBackgroundBooks, setShowMoreBackgroundBooks] = useState(false); // list books beyond the Player's Handbooks
+  const [backgroundSkills, setBackgroundSkills] = useState([]); // picks where the background gives a skill choice
+  const [backgroundFeatPick, setBackgroundFeatPick] = useState(''); // pick where the background offers several feats
   const [racialChoice, setRacialChoice] = useState({});
 
   // Equipment
@@ -251,6 +261,22 @@ export default function CharacterBuilderModal({
         s.subraces?.some((sub) => sub.name.toLowerCase().includes(q))
     );
   }, [speciesForRuleset, speciesSearch]);
+  // Books other than the two Player's Handbooks stay out of the list until Show More Books is on.
+  // Hiding them again only hides their cards: a pick from one of them stays picked and stays in
+  // the detail card below. `hiddenBackgroundCount` is what the button would add.
+  const { filteredBackgrounds, hiddenBackgroundCount } = useMemo(() => {
+    const q = backgroundSearch.toLowerCase().trim();
+    const matches = !q
+      ? backgroundsForRuleset
+      : backgroundsForRuleset.filter((b) =>
+          [b.name, b.originFeat, b.feature?.name, b.source, b.sourceName].some((text) =>
+            String(text || '').toLowerCase().includes(q)
+          )
+        );
+    if (showMoreBackgroundBooks) return { filteredBackgrounds: matches, hiddenBackgroundCount: 0 };
+    const shown = matches.filter((b) => isCoreBackgroundBook(b.source));
+    return { filteredBackgrounds: shown, hiddenBackgroundCount: matches.length - shown.length };
+  }, [backgroundsForRuleset, backgroundSearch, showMoreBackgroundBooks]);
   const selectedSpecies = useMemo(
     () => speciesForRuleset.find((s) => s.id === selectedSpeciesId) || speciesForRuleset[0] || null,
     [speciesForRuleset, selectedSpeciesId]
@@ -259,10 +285,16 @@ export default function CharacterBuilderModal({
     () => selectedSpecies?.subraces?.find((s) => s.id === selectedSubraceId) || selectedSpecies?.subraces?.[0] || null,
     [selectedSpecies, selectedSubraceId]
   );
-  const selectedBackground = useMemo(
-    () => backgroundsForRuleset.find((b) => b.id === selectedBackgroundId) || backgroundsForRuleset[0] || null,
-    [backgroundsForRuleset, selectedBackgroundId]
+  // The default background is the first one from a Player's Handbook, not the first of every book
+  const firstCoreBackground = useMemo(
+    () => backgroundsForRuleset.find((b) => isCoreBackgroundBook(b.source)) || backgroundsForRuleset[0] || null,
+    [backgroundsForRuleset]
   );
+  const selectedBackground = useMemo(
+    () => backgroundsForRuleset.find((b) => b.id === selectedBackgroundId) || firstCoreBackground,
+    [backgroundsForRuleset, selectedBackgroundId, firstCoreBackground]
+  );
+
 
   // Persistent refs for closing animations (prevents abrupt unmount during collapse transitions)
   const hasSelectedClass = Boolean(selectedClass);
@@ -309,10 +341,10 @@ export default function CharacterBuilderModal({
     if (speciesForRuleset.length > 0 && !selectedSpeciesId) {
       setSelectedSpeciesId(speciesForRuleset[0].id);
     }
-    if (backgroundsForRuleset.length > 0 && !selectedBackgroundId) {
-      setSelectedBackgroundId(backgroundsForRuleset[0].id);
+    if (firstCoreBackground && !selectedBackgroundId) {
+      setSelectedBackgroundId(firstCoreBackground.id);
     }
-  }, [classesForRuleset, speciesForRuleset, backgroundsForRuleset, selectedClassId, selectedSpeciesId, selectedBackgroundId]);
+  }, [classesForRuleset, speciesForRuleset, firstCoreBackground, selectedClassId, selectedSpeciesId, selectedBackgroundId]);
 
   // Keep subrace synced with selected species
   useEffect(() => {
@@ -335,6 +367,12 @@ export default function CharacterBuilderModal({
   useEffect(() => {
     setRacialChoice({});
   }, [selectedSpeciesId, selectedSubraceId]);
+
+  // The background's own picks (skills, feat) belong to one background
+  useEffect(() => {
+    setBackgroundSkills([]);
+    setBackgroundFeatPick('');
+  }, [selectedBackgroundId]);
 
   // Reset 2024 Background ASI choices to 0/unfilled when background or ruleset changes
   const prevBgIdRef = useRef(selectedBackgroundId);
@@ -615,11 +653,12 @@ export default function CharacterBuilderModal({
     } else if (container && target) {
       const containerRect = container.getBoundingClientRect();
       const targetRect = target.getBoundingClientRect();
-      const relativeTop = targetRect.top - containerRect.top + container.scrollTop;
+      // Flush with the top of the scroll area: the section before it is fully out of view
+      const relativeTop = Math.max(0, Math.round(targetRect.top - containerRect.top + container.scrollTop));
       if (typeof container.scrollTo === 'function') {
-        container.scrollTo({ top: Math.max(0, relativeTop - 14), behavior: 'smooth' });
+        container.scrollTo({ top: relativeTop, behavior: 'smooth' });
       } else {
-        container.scrollTop = Math.max(0, relativeTop - 14);
+        container.scrollTop = relativeTop;
       }
     } else if (target && typeof target.scrollIntoView === 'function') {
       target.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -749,6 +788,8 @@ export default function CharacterBuilderModal({
       bgBonusChoice,
       racialChoice,
       chosenSkills,
+      backgroundSkills: selectedBackground?.skillChoice ? backgroundSkills : [],
+      backgroundFeat: backgroundFeatChoices(selectedBackground, featsCatalogue).includes(backgroundFeatPick) ? backgroundFeatPick : null,
       chosenLanguages: finalLanguages,
       startingWealthMode,
       rolledGold: wealthRoll && wealthRoll.className === selectedClass?.name ? wealthRoll.total : 0,
@@ -760,6 +801,8 @@ export default function CharacterBuilderModal({
     onCreate(finalProfile);
     onClose();
   };
+
+  const enter = useModalEnter(isOpen);
 
   if (!isOpen) return null;
 
@@ -1044,14 +1087,15 @@ export default function CharacterBuilderModal({
               <label className="block text-xs font-medium text-slate-300 mb-1">
                 Character Lore
               </label>
-              <textarea
-                rows={3}
+              {/* As tall as its text, like Character Lore on the sheet (4 to 16 lines, then it scrolls) */}
+              <AutoGrowTextarea
+                aria-label="Character Lore"
                 placeholder="Write character background, origin, or personal history..."
                 value={details.backstory}
                 onChange={(e) =>
                   setDetails((prev) => ({ ...prev, backstory: e.target.value }))
                 }
-                className="w-full block bg-dnd-panel rounded-lg px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-dnd-gold/40 resize-y leading-relaxed transition-colors"
+                className="block rounded-lg !px-3 text-slate-100 placeholder-slate-500 focus:ring-dnd-gold/40"
               />
             </div>
           </div>
@@ -1469,22 +1513,52 @@ export default function CharacterBuilderModal({
       case 'background':
         return (
           <div className="space-y-4">
-            <div>
-              <div className="flex items-center space-x-2">
-                <ScrollText size={14} className="text-dnd-gold shrink-0" />
-                <h4 className="text-sm font-bold text-slate-200 font-display">
-                  Choose Your Background
-                </h4>
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <ScrollText size={14} className="text-dnd-gold shrink-0" />
+                  <h4 className="text-sm font-bold text-slate-200 font-display">
+                    Choose Your Background
+                  </h4>
+                </div>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  {ruleset === '2024'
+                    ? 'Background determines ability score increases (+2/+1 or +1/+1/+1) and an Origin Feat.'
+                    : 'Background provides story origins, skill proficiencies, and starting gear.'}
+                </p>
               </div>
-              <p className="text-xs text-slate-400 mt-0.5">
-                {ruleset === '2024'
-                  ? 'Background determines ability score increases (+2/+1 or +1/+1/+1) and an Origin Feat.'
-                  : 'Background provides story origins, skill proficiencies, and starting gear.'}
-              </p>
+
+              {/* Search bar */}
+              <div className="relative w-full sm:w-64 shrink-0">
+                <Search size={13} className="absolute left-2.5 top-2.5 text-slate-500 pointer-events-none" />
+                <input
+                  type="text"
+                  aria-label="Search Backgrounds"
+                  placeholder="Search backgrounds (e.g. Harper)..."
+                  value={backgroundSearch}
+                  onChange={(e) => setBackgroundSearch(e.target.value)}
+                  className="w-full bg-dnd-panel rounded-lg pl-7 pr-12 py-1.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-dnd-gold/40 transition-colors"
+                />
+                {backgroundSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setBackgroundSearch('')}
+                    className="absolute right-2 top-2 text-[10px] text-slate-400 hover:text-slate-200 cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
-              {backgroundsForRuleset.map((bg) => {
+            {/* Cards from other books carry a third line (the book), so the list grows to keep three
+                rows in view; SmoothSize eases the change in height */}
+            <SmoothSize watchKey={[showMoreBackgroundBooks, filteredBackgrounds.length]} duration={300}>
+            <div
+              data-testid="background-grid"
+              className={`${showMoreBackgroundBooks ? 'max-h-[250px]' : 'max-h-48'} overflow-y-auto custom-scroll p-1 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2`}
+            >
+              {filteredBackgrounds.map((bg) => {
                 const isSel = selectedBackground?.id === bg.id;
                 return (
                   <button
@@ -1497,16 +1571,32 @@ export default function CharacterBuilderModal({
                         : 'bg-dnd-panel/50 hover:bg-dnd-panel'
                     }`}
                   >
-                    <div className="text-xs font-bold text-slate-100">{bg.name}</div>
-                    {bg.originFeat && (
+                    <div className="text-xs font-bold text-slate-100 truncate">{bg.name}</div>
+                    {(bg.originFeat || bg.originFeatCategory) && (
                       <div className="text-[10px] text-slate-400 mt-0.5 truncate">
-                        Feat: {bg.originFeat}
+                        Feat: {[...(bg.originFeatOptions || (bg.originFeat ? [bg.originFeat] : [])), ...(bg.originFeatCategory ? [`Any ${bg.originFeatCategory}`] : [])].join(' or ')}
+                      </div>
+                    )}
+                    {/* Which book, for everything outside the two Player's Handbooks */}
+                    {bg.source && bg.source !== 'XPHB' && bg.source !== 'PHB' && (
+                      <div className="text-[10px] text-slate-500 mt-0.5 truncate" title={bg.sourceName || bg.source}>
+                        {bg.sourceName || bg.source}
                       </div>
                     )}
                   </button>
                 );
               })}
             </div>
+            </SmoothSize>
+
+            <button
+              type="button"
+              aria-pressed={showMoreBackgroundBooks}
+              onClick={() => setShowMoreBackgroundBooks((on) => !on)}
+              className="btn-hover px-2.5 py-1.5 rounded-lg bg-dnd-panel text-xs font-medium text-slate-300 cursor-pointer"
+            >
+              {showMoreBackgroundBooks ? 'Show Fewer Books' : `Show More Books (${hiddenBackgroundCount})`}
+            </button>
 
             {/* Background Detail Viewer */}
             <div
@@ -1518,21 +1608,30 @@ export default function CharacterBuilderModal({
             >
               <div className="overflow-hidden">
                 {displayedBackground && (() => {
-                  const originFeatEntry = displayedBackground.originFeat
-                    ? findCatalogFeat(displayedBackground.originFeat, featsCatalogue, ruleset)
+                  const featChoices = backgroundFeatChoices(displayedBackground, featsCatalogue);
+                  const backgroundFeatName =
+                    (featChoices.includes(backgroundFeatPick) && backgroundFeatPick) || displayedBackground.originFeat;
+                  const originFeatEntry = backgroundFeatName
+                    ? findCatalogFeat(backgroundFeatName, featsCatalogue, ruleset)
                     : null;
+                  const skillChoice = displayedBackground.skillChoice;
+                  const skillChoiceFrom = skillChoice
+                    ? (skillChoice.from === 'all' ? SKILLS_DEFINITION.map((s) => s.key) : skillChoice.from).filter(
+                        (sk) => !(displayedBackground.skillProficiencies || []).includes(sk)
+                      )
+                    : [];
 
                   return (
                     <SmoothSize
-                      watchKey={[displayedBackground.id, ruleset, featsCatalogue.length]}
+                      watchKey={[displayedBackground.id, ruleset, featsCatalogue.length, backgroundFeatName]}
                       duration={300}
                       className="p-3.5 rounded-xl bg-dnd-panel/70 space-y-2 text-xs text-slate-300"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-bold text-slate-200 text-sm">{displayedBackground.name}</span>
-                        {displayedBackground.originFeat && (
+                        {backgroundFeatName && (
                           <span className="text-[10px] px-2 py-0.5 rounded-full bg-dnd-gold/15 text-dnd-gold font-semibold">
-                            Origin Feat: {displayedBackground.originFeat}
+                            {ruleset === '2024' ? 'Origin Feat' : 'Feat'}: {backgroundFeatName}
                           </span>
                         )}
                       </div>
@@ -1618,15 +1717,46 @@ export default function CharacterBuilderModal({
                           );
                         })()}
 
-                        {/* 2024 Origin Feat Details Card */}
-                        {ruleset === '2024' && displayedBackground.originFeat && (
+                        {/* Skills the background lets you pick (Cloistered Scholar, 2014 Haunted One) */}
+                        {skillChoice && (
+                          <div data-testid="background-skill-choice" className="space-y-1.5">
+                            <div className="text-[11px] font-medium text-slate-300">
+                              Choose {skillChoice.count} Skill {skillChoice.count === 1 ? 'Proficiency' : 'Proficiencies'} ({backgroundSkills.length}/{skillChoice.count}):
+                            </div>
+                            <SkillPickChips
+                              skills={skillChoiceFrom}
+                              picked={backgroundSkills}
+                              max={skillChoice.count}
+                              onChange={setBackgroundSkills}
+                            />
+                          </div>
+                        )}
+
+                        {/* Feat the background lets you pick (one of several, or any Dark Gift) */}
+                        {featChoices.length > 0 && (
+                          <div data-testid="background-feat-choice" className="space-y-1.5">
+                            <div className="text-[11px] font-medium text-slate-300">
+                              Choose 1 Feat{displayedBackground.originFeatCategory ? ` (or Any ${displayedBackground.originFeatCategory})` : ''}:
+                            </div>
+                            <SkillPickChips
+                              skills={featChoices}
+                              picked={backgroundFeatName ? [backgroundFeatName] : []}
+                              max={1}
+                              onChange={(next) => setBackgroundFeatPick(next[0] || backgroundFeatName || '')}
+                              getLabel={(name) => name}
+                            />
+                          </div>
+                        )}
+
+                        {/* Origin Feat Details Card (2024, and the few older backgrounds that give a feat) */}
+                        {backgroundFeatName && (
                           <div
                             data-testid="background-origin-feat-card"
                             className="p-2.5 rounded-lg bg-dnd-card shadow-sm space-y-1.5"
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div className="font-bold text-white text-xs">
-                                Origin Feat: {displayedBackground.originFeat}
+                                {ruleset === '2024' ? 'Origin Feat' : 'Feat'}: {backgroundFeatName}
                               </div>
                               {originFeatEntry?.trackedResource && (
                                 <span className="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded bg-dnd-gold/15 text-dnd-gold">
@@ -2426,8 +2556,10 @@ export default function CharacterBuilderModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-5 animate-in fade-in overscroll-contain">
-      <div className="bg-dnd-card rounded-2xl w-full max-w-3xl h-[88vh] sm:h-[90vh] max-h-[860px] flex flex-col shadow-2xl overflow-hidden">
+    <div className={`fixed inset-0 bg-black/50 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-5 ${enter.backdrop} overscroll-contain`}>
+      {/* No outer shell: header, each section and the footer are separate containers with the same left and right edges */}
+      <div className={`w-full max-w-3xl h-[88vh] sm:h-[90vh] max-h-[860px] flex flex-col gap-3 ${enter.panel}`}>
+        <div data-testid="builder-header-card" className="bg-dnd-card rounded-2xl shadow-2xl overflow-hidden shrink-0">
         {/* Wizard Header */}
         <div className="px-5 py-3.5 border-b border-white/5 flex items-center justify-between bg-dnd-card shrink-0">
           <div className="flex items-center space-x-2.5">
@@ -2457,7 +2589,7 @@ export default function CharacterBuilderModal({
         {/* Step Progress Pill Bar */}
         <div
           ref={pillBarRef}
-          className="px-5 py-2 bg-dnd-panel/40 border-b border-white/5 flex items-center space-x-1.5 overflow-x-auto no-scrollbar shrink-0"
+          className="px-5 py-2 bg-dnd-panel/40 flex items-center space-x-1.5 overflow-x-auto no-scrollbar shrink-0"
         >
           {steps.map((st, idx) => {
             const isActive = idx === stepIndex;
@@ -2487,11 +2619,13 @@ export default function CharacterBuilderModal({
           })}
         </div>
 
+        </div>
+
         {/* Long Form Scrollable Content Body */}
         <div
           ref={scrollContainerRef}
           onScroll={handleScroll}
-          className="flex-1 p-5 overflow-y-auto custom-scroll space-y-10"
+          className="flex-1 min-h-0 overflow-y-auto no-scrollbar space-y-3 rounded-2xl"
         >
           {isLoading ? (
             <div className="py-12 text-center text-slate-400 text-xs italic">
@@ -2502,7 +2636,7 @@ export default function CharacterBuilderModal({
               <section
                 key={st.key}
                 id={`builder-section-${st.key}`}
-                className="space-y-4 pt-6 first:pt-0 border-t border-white/5 first:border-0 scroll-mt-2"
+                className="space-y-4 p-4 sm:p-5 rounded-2xl bg-dnd-card shadow-sm"
               >
                 {renderSectionContent(st.key)}
               </section>
@@ -2511,7 +2645,7 @@ export default function CharacterBuilderModal({
         </div>
 
         {/* Wizard Persistent Footer Controls */}
-        <div className="px-5 py-3.5 border-t border-white/5 flex items-center justify-between bg-dnd-card shrink-0">
+        <div data-testid="builder-footer-card" className="px-5 py-3.5 flex items-center justify-between bg-dnd-card rounded-2xl shadow-2xl shrink-0">
           <button
             type="button"
             aria-label={stepIndex === 0 ? 'Back to options' : 'Previous step'}

@@ -11,6 +11,20 @@ describe('CreateCharacterModal', () => {
     expect(container.firstChild).toBeNull();
   });
 
+  it('is as wide as Character Profiles and goes back to it when opened from there', () => {
+    const onClose = vi.fn();
+    const onBack = vi.fn();
+    const { rerender } = render(<CreateCharacterModal isOpen={true} onClose={onClose} onCreate={vi.fn()} />);
+    expect(screen.getByTestId('create-character-panel')).toHaveClass('max-w-xl');
+    // Opened from anywhere else there is nowhere to go back to
+    expect(screen.queryByRole('button', { name: 'Back to Character Profiles' })).not.toBeInTheDocument();
+
+    rerender(<CreateCharacterModal isOpen={true} onClose={onClose} onCreate={vi.fn()} onBack={onBack} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Character Profiles' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
   it('renders entry screen with Character Builder and Manual Setup choices when open', () => {
     render(
       <CreateCharacterModal isOpen={true} onClose={vi.fn()} onCreate={vi.fn()} />

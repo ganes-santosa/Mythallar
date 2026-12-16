@@ -548,6 +548,66 @@
     "description": "Age: Like humans, aven reach adulthood in their late teens and can theoretically live into their 80s. Of course, most find a glorious (or inglorious) death long before that point. Alignment: Most aven lean toward some form of neutrality. Ibis-headed aven, focused more on knowledge than any other virtue, are usually neutral. Hawk-headed aven are inclined toward lawful neutral."
   },
   {
+    "id": "boggart-2024",
+    "name": "Boggart",
+    "edition": "2024",
+    "source": "LFL",
+    "speed": 30,
+    "size": "Small",
+    "darkvision": 60,
+    "abilityBonuses": {},
+    "traits": [
+      {
+        "name": "Darkvision",
+        "description": "You can see in dim light within 60 feet of you as if it were bright light and in darkness as if it were in dim light. You discern colors in that darkness only as shades of gray."
+      },
+      {
+        "name": "Fey Ancestry",
+        "description": "You have advantage on saving throws you make to avoid or end the charmed condition on yourself."
+      },
+      {
+        "name": "Fury of the Small",
+        "description": "When you damage a creature with an attack or a spell and the creature's size is larger than yours, you can cause the attack or spell to deal extra damage to the creature. The extra damage equals your proficiency bonus.\n\nYou can use this trait a number of times equal to your proficiency bonus, regaining all expended uses when you finish a long rest, and you can use it no more than once per turn."
+      },
+      {
+        "name": "Nimble Escape",
+        "description": "You can take the Disengage or Hide action as a bonus action on each of your turns."
+      }
+    ],
+    "subraces": [],
+    "description": "Creature Type: You are a Humanoid. You are also considered a goblinoid for any prerequisite or effect that requires you to be a goblinoid. Darkvision: You can see in dim light within 60 feet of you as if it were bright light and in darkness as if it were in dim light. You discern colors in that darkness only as shades of gray."
+  },
+  {
+    "id": "boggart-2014",
+    "name": "Boggart",
+    "edition": "2014",
+    "source": "LFL",
+    "speed": 30,
+    "size": "Small",
+    "darkvision": 60,
+    "abilityBonuses": {},
+    "traits": [
+      {
+        "name": "Darkvision",
+        "description": "You can see in dim light within 60 feet of you as if it were bright light and in darkness as if it were in dim light. You discern colors in that darkness only as shades of gray."
+      },
+      {
+        "name": "Fey Ancestry",
+        "description": "You have advantage on saving throws you make to avoid or end the charmed condition on yourself."
+      },
+      {
+        "name": "Fury of the Small",
+        "description": "When you damage a creature with an attack or a spell and the creature's size is larger than yours, you can cause the attack or spell to deal extra damage to the creature. The extra damage equals your proficiency bonus.\n\nYou can use this trait a number of times equal to your proficiency bonus, regaining all expended uses when you finish a long rest, and you can use it no more than once per turn."
+      },
+      {
+        "name": "Nimble Escape",
+        "description": "You can take the Disengage or Hide action as a bonus action on each of your turns."
+      }
+    ],
+    "subraces": [],
+    "description": "Creature Type: You are a Humanoid. You are also considered a goblinoid for any prerequisite or effect that requires you to be a goblinoid. Darkvision: You can see in dim light within 60 feet of you as if it were bright light and in darkness as if it were in dim light. You discern colors in that darkness only as shades of gray."
+  },
+  {
     "id": "bugbear-2024",
     "name": "Bugbear",
     "edition": "2024",
@@ -693,7 +753,7 @@
     "id": "changeling-2024",
     "name": "Changeling",
     "edition": "2024",
-    "source": "MPMM",
+    "source": "EFA",
     "speed": 30,
     "size": "Small or Medium",
     "darkvision": 0,
@@ -701,15 +761,15 @@
     "traits": [
       {
         "name": "Changeling Instincts",
-        "description": "Thanks to your connection to the fey realm, you gain proficiency with two of the following skills of your choice: Deception, Insight, Intimidation, Performance, or Persuasion."
+        "description": "Thanks to your connection to the fey realm, you gain proficiency in two of the following skills of your choice: Deception, Insight, Intimidation, Performance, or Persuasion."
       },
       {
-        "name": "Shapechanger",
-        "description": "As an action, you change your appearance and your voice. You determine the specifics of the changes, including your coloration, hair length, and sex. You can also adjust your height between Medium and Small. You can make yourself appear as a member of another race, though none of your game statistics change. You can't duplicate the appearance of an individual you've never seen, and you must adopt a form that has the same basic arrangement of limbs that you have. Your clothing and equipment aren't changed by this trait.\n\nYou stay in the new form until you use an action to revert to your true form or until you die."
+        "name": "Shape-Shifter",
+        "description": "As an action, you can shape-shift to change your appearance and your voice. You determine the specifics of the changes, including your coloration, hair length, and sex. You can also adjust your height and weight and can change your size between Medium and Small. You can make yourself appear as a member of another playable species, though none of your game statistics change. You can't duplicate the appearance of an individual you've never seen, and you must adopt a form that has the same basic arrangement of limbs that you have. This trait doesn't change your clothing and equipment.\n\nWhile shape-shifted with this trait, you have Advantage on Charisma checks.\n\nYou stay in the new form until you take an action to revert to your true form."
       }
     ],
     "subraces": [],
-    "description": "Creature Type: You are a Fey. Size: You are Medium or Small. You choose the size when you select this race."
+    "description": "Changeling Instincts: Thanks to your connection to the fey realm, you gain proficiency in two of the following skills of your choice: Deception, Insight, Intimidation, Performance, or Persuasion. Shape-Shifter: As an action, you can shape-shift to change your appearance and your voice. You determine the specifics of the changes, including your coloration, hair length, and sex. You can also adjust your height and weight and can change your size between Medium and Small. You can make yourself appear as a member of another playable species, though none of your game statistics change. You can't duplicate the appearance of an individual you've never seen, and you must adopt a form that has the same basic arrangement of limbs that you have. This trait doesn't change your clothing and equipment. While shape-shifted with this trait, you have Advantage on Charisma checks. You stay in the new form until you take an action to revert to your true form."
   },
   {
     "id": "changeling-2014",
@@ -867,35 +927,31 @@
     "id": "dhampir-2024",
     "name": "Dhampir",
     "edition": "2024",
-    "source": "VRGR",
+    "source": "RHW",
     "speed": 35,
     "size": "Small or Medium",
     "darkvision": 60,
     "abilityBonuses": {},
     "traits": [
       {
-        "name": "Ancestral Legacy",
-        "description": "If you replace a race with this lineage, you can keep the following elements of that race: any skill proficiencies you gained from it and any climbing, flying, or swimming speed you gained from it.\n\nIf you don't keep any of those elements or you choose this lineage at character creation, you gain proficiency in two skills of your choice."
-      },
-      {
         "name": "Darkvision",
-        "description": "You can see in dim light within 60 feet of you as if it were bright light and in darkness as if it were dim light. You discern colors in that darkness as shades of gray."
-      },
-      {
-        "name": "Deathless Nature",
-        "description": "You don't need to breathe."
+        "description": "You have Darkvision with a range of 60 feet."
       },
       {
         "name": "Spider Climb",
-        "description": "You have a climbing speed equal to your walking speed. In addition, at 3rd level, you can move up, down, and across vertical surfaces and upside down along ceilings, while leaving your hands free."
+        "description": "You have a Climb Speed equal to your Speed. When you reach character level 3, you can move up, down, and across vertical surfaces and along ceilings while leaving your hands free."
+      },
+      {
+        "name": "Trace of Undeath",
+        "description": "You have Resistance to Necrotic damage."
       },
       {
         "name": "Vampiric Bite",
-        "description": "Your fanged bite is a natural weapon, which counts as a simple melee weapon with which you are proficient. You add your Constitution modifier, instead of your Strength modifier, to the attack and damage rolls when you attack with this bite. It deals 1d4 piercing damage on a hit. While you are missing half or more of your hit points, you have advantage on attack rolls you make with this bite.\n\nWhen you attack with this bite and hit a creature that isn't a Construct or an Undead, you can empower yourself in one of the following ways of your choice:\n\n• You regain hit points equal to the piercing damage dealt by the bite.\n\n• You gain a bonus to the next ability check or attack roll you make; the bonus equals the piercing damage dealt by the bite\n\nYou can empower yourself with this bite a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
+        "description": "When you use your Unarmed Strike and deal damage, you can choose to bite with your fangs. You deal Piercing damage equal to 1d4 plus your Constitution modifier instead of the normal damage of an Unarmed Strike.\n\nIn addition, when you deal this damage to a creature that isn't a Construct or an Undead, you can empower yourself in one of the following ways:\n\n• Drain: You regain Hit Points equal to the Piercing damage dealt.\n\n• Strengthen: You gain a bonus to the next ability check or attack roll you make within the next minute; the bonus is equal to the Piercing damage dealt.\n\nYou can empower yourself with this trait a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest."
       }
     ],
     "subraces": [],
-    "description": "Size: You are Medium or Small. You choose the size when you gain this lineage. Ancestral Legacy: If you replace a race with this lineage, you can keep the following elements of that race: any skill proficiencies you gained from it and any climbing, flying, or swimming speed you gained from it. If you don't keep any of those elements or you choose this lineage at character creation, you gain proficiency in two skills of your choice."
+    "description": "Darkvision: You have Darkvision with a range of 60 feet. Spider Climb: You have a Climb Speed equal to your Speed. When you reach character level 3, you can move up, down, and across vertical surfaces and along ceilings while leaving your hands free."
   },
   {
     "id": "dhampir-2014",
@@ -2529,6 +2585,40 @@
     "description": "Age: Although elves reach physical maturity at about the same age as humans, the elven understanding of adulthood goes beyond physical growth to encompass worldly experience. An elf typically claims adulthood and an adult name around the age of 100 and can live to be 750 years old. Alignment: Elves love freedom, variety, and self-expression, so they lean strongly toward the gentler aspects of chaos. They value and protect others' freedom as well as their own, and they are more often good than not."
   },
   {
+    "id": "elf-lfl-2024",
+    "name": "Elf (Lorwyn: First Light)",
+    "edition": "2024",
+    "source": "LFL",
+    "speed": 30,
+    "size": "Medium",
+    "darkvision": 60,
+    "abilityBonuses": {},
+    "traits": [
+      {
+        "name": "Darkvision",
+        "description": "You have Darkvision with a range of 60 feet."
+      },
+      {
+        "name": "Elven Lineage",
+        "description": "You are part of a lineage that grants you supernatural abilities. Choose a lineage from the Elven Lineages table. You gain the level 1 benefit of that lineage.\n\nWhen you reach character levels 3 and 5, you learn a higher-level spell, as shown on the table. You always have that spell prepared. You can cast it once without a spell slot, and you regain the ability to cast it in that way when you finish a Long Rest. You can also cast the spell using any spell slots you have of the appropriate level.\n\nIntelligence, Wisdom, or Charisma is your spellcasting ability for the spells you cast with this trait (choose the ability when you select the lineage).\n\nElven Lineages:\nLorwyn: Level 1: You know the Thorn Whip cantrip. Whenever you finish a Long Rest, you can replace that cantrip with a different cantrip from the Druid spell list.; Level 3: Command; Level 5: Silence\nShadowmoor: Level 1: The range of your Darkvision increases to 120 feet. You also know the Starry Wisp cantrip.; Level 3: Heroism; Level 5: Gentle Repose"
+      },
+      {
+        "name": "Fey Ancestry",
+        "description": "You have Advantage on saving throws you make to avoid or end the Charmed condition."
+      },
+      {
+        "name": "Keen Senses",
+        "description": "You have proficiency in the Insight, Perception, or Survival skill."
+      },
+      {
+        "name": "Trance",
+        "description": "You don't need to sleep, and magic can't put you to sleep. You can finish a Long Rest in 4 hours if you spend those hours in a trancelike meditation, during which you retain consciousness."
+      }
+    ],
+    "subraces": [],
+    "description": "Darkvision: You have Darkvision with a range of 60 feet. Elven Lineage: You are part of a lineage that grants you supernatural abilities. Choose a lineage from the Elven Lineages table. You gain the level 1 benefit of that lineage. When you reach character levels 3 and 5, you learn a higher-level spell, as shown on the table. You always have that spell prepared. You can cast it once without a spell slot, and you regain the ability to cast it in that way when you finish a Long Rest. You can also cast the spell using any spell slots you have of the appropriate level. Intelligence, Wisdom, or Charisma is your spellcasting ability for the spells you cast with this trait (choose the ability when you select the lineage). Elven Lineages:\nLorwyn: Level 1: You know the Thorn Whip cantrip. Whenever you finish a Long Rest, you can replace that cantrip with a different cantrip from the Druid spell list.; Level 3: Command; Level 5: Silence\nShadowmoor: Level 1: The range of your Darkvision increases to 120 feet. You also know the Starry Wisp cantrip.; Level 3: Heroism; Level 5: Gentle Repose"
+  },
+  {
     "id": "elf-(zendikar)-2024",
     "name": "Elf (Zendikar)",
     "edition": "2024",
@@ -2721,6 +2811,58 @@
     "description": "Age: Although elves reach physical maturity at about the same age as humans, the elven understanding of adulthood goes beyond physical growth to encompass worldly experience. An elf typically claims adulthood and an adult name around the age of 100 and can live to be 750 years old. Alignment: Elves love freedom, variety, and self-expression, so they lean strongly toward the gentler aspects of chaos. They value and protect others' freedom as well as their own, and they are more often good than not."
   },
   {
+    "id": "faerie-2024",
+    "name": "Faerie",
+    "edition": "2024",
+    "source": "LFL",
+    "speed": 30,
+    "size": "Small",
+    "darkvision": 0,
+    "abilityBonuses": {},
+    "traits": [
+      {
+        "name": "Fairy Magic",
+        "description": "You know the druidcraft cantrip. Starting at 3rd level, you can cast the faerie fire spell with this trait. Starting at 5th level, you can also cast the enlarge/reduce spell with this trait. Once you cast faerie fire or enlarge/reduce with this trait, you can't cast that spell with it again until you finish a long rest. You can also cast either of those spells using any spell slots you have of the appropriate level.\n\nIntelligence, Wisdom, or Charisma is your spellcasting ability for these spells when you cast them with this trait (choose when you select this race)."
+      },
+      {
+        "name": "Flight",
+        "description": "Because of your wings, you have a flying speed equal to your walking speed. You can't use this flying speed if you're wearing medium or heavy armor."
+      },
+      {
+        "name": "Faerie Lineage",
+        "description": "As a native of either Lorwyn and Shadowmoor, you may gain additional traits.\n\n• Lorwyn: You do not gain any additional traits.\n\n• Shadowmoor: You have Darkvision with a range of 120 feet."
+      }
+    ],
+    "subraces": [],
+    "description": "Creature Type: You are a Fey. Fairy Magic: You know the druidcraft cantrip. Starting at 3rd level, you can cast the faerie fire spell with this trait. Starting at 5th level, you can also cast the enlarge/reduce spell with this trait. Once you cast faerie fire or enlarge/reduce with this trait, you can't cast that spell with it again until you finish a long rest. You can also cast either of those spells using any spell slots you have of the appropriate level. Intelligence, Wisdom, or Charisma is your spellcasting ability for these spells when you cast them with this trait (choose when you select this race)."
+  },
+  {
+    "id": "faerie-2014",
+    "name": "Faerie",
+    "edition": "2014",
+    "source": "LFL",
+    "speed": 30,
+    "size": "Small",
+    "darkvision": 0,
+    "abilityBonuses": {},
+    "traits": [
+      {
+        "name": "Fairy Magic",
+        "description": "You know the druidcraft cantrip. Starting at 3rd level, you can cast the faerie fire spell with this trait. Starting at 5th level, you can also cast the enlarge/reduce spell with this trait. Once you cast faerie fire or enlarge/reduce with this trait, you can't cast that spell with it again until you finish a long rest. You can also cast either of those spells using any spell slots you have of the appropriate level.\n\nIntelligence, Wisdom, or Charisma is your spellcasting ability for these spells when you cast them with this trait (choose when you select this race)."
+      },
+      {
+        "name": "Flight",
+        "description": "Because of your wings, you have a flying speed equal to your walking speed. You can't use this flying speed if you're wearing medium or heavy armor."
+      },
+      {
+        "name": "Faerie Lineage",
+        "description": "As a native of either Lorwyn and Shadowmoor, you may gain additional traits.\n\n• Lorwyn: You do not gain any additional traits.\n\n• Shadowmoor: You have Darkvision with a range of 120 feet."
+      }
+    ],
+    "subraces": [],
+    "description": "Creature Type: You are a Fey. Fairy Magic: You know the druidcraft cantrip. Starting at 3rd level, you can cast the faerie fire spell with this trait. Starting at 5th level, you can also cast the enlarge/reduce spell with this trait. Once you cast faerie fire or enlarge/reduce with this trait, you can't cast that spell with it again until you finish a long rest. You can also cast either of those spells using any spell slots you have of the appropriate level. Intelligence, Wisdom, or Charisma is your spellcasting ability for these spells when you cast them with this trait (choose when you select this race)."
+  },
+  {
     "id": "fairy-2024",
     "name": "Fairy",
     "edition": "2024",
@@ -2826,6 +2968,58 @@
     ],
     "subraces": [],
     "description": "Age: As humanoids related to the fey, firbolg have long lifespans. A firbolg reaches adulthood around 30, and the oldest of them can live for 500 years. Size: Firbolg are between 7 and 8 feet tall and weigh between 240 and 300 pounds. Your size is Medium."
+  },
+  {
+    "id": "flamekin-2024",
+    "name": "Flamekin",
+    "edition": "2024",
+    "source": "LFL",
+    "speed": 30,
+    "size": "Small or Medium",
+    "darkvision": 60,
+    "abilityBonuses": {},
+    "traits": [
+      {
+        "name": "Darkvision",
+        "description": "You can see in dim light within 60 feet of you as if it were bright light and in darkness as if it were dim light. You discern colors in that darkness only as shades of gray."
+      },
+      {
+        "name": "Fire Resistance",
+        "description": "You have resistance to fire damage."
+      },
+      {
+        "name": "Reach to the Blaze",
+        "description": "You know the produce flame cantrip. Starting at 3rd level, you can cast the burning hands spell with this trait. Starting at 5th level, you can also cast the flame blade spell with this trait, without a material component. Once you cast burning hands or flame blade with this trait, you can't cast that spell with it again until you finish a long rest. You can also cast either of those spells using any spell slots you have of the appropriate level.\n\nIntelligence, Wisdom, or Charisma is your spellcasting ability for these spells when you cast them with this trait (choose when you select this race)."
+      }
+    ],
+    "subraces": [],
+    "description": "Size: You are Medium or Small. You choose the size when you select this race. Darkvision: You can see in dim light within 60 feet of you as if it were bright light and in darkness as if it were dim light. You discern colors in that darkness only as shades of gray."
+  },
+  {
+    "id": "flamekin-2014",
+    "name": "Flamekin",
+    "edition": "2014",
+    "source": "LFL",
+    "speed": 30,
+    "size": "Small or Medium",
+    "darkvision": 60,
+    "abilityBonuses": {},
+    "traits": [
+      {
+        "name": "Darkvision",
+        "description": "You can see in dim light within 60 feet of you as if it were bright light and in darkness as if it were dim light. You discern colors in that darkness only as shades of gray."
+      },
+      {
+        "name": "Fire Resistance",
+        "description": "You have resistance to fire damage."
+      },
+      {
+        "name": "Reach to the Blaze",
+        "description": "You know the produce flame cantrip. Starting at 3rd level, you can cast the burning hands spell with this trait. Starting at 5th level, you can also cast the flame blade spell with this trait, without a material component. Once you cast burning hands or flame blade with this trait, you can't cast that spell with it again until you finish a long rest. You can also cast either of those spells using any spell slots you have of the appropriate level.\n\nIntelligence, Wisdom, or Charisma is your spellcasting ability for these spells when you cast them with this trait (choose when you select this race)."
+      }
+    ],
+    "subraces": [],
+    "description": "Size: You are Medium or Small. You choose the size when you select this race. Darkvision: You can see in dim light within 60 feet of you as if it were bright light and in darkness as if it were dim light. You discern colors in that darkness only as shades of gray."
   },
   {
     "id": "genasi-2024",
@@ -5009,31 +5203,23 @@
     "id": "hexblood-2024",
     "name": "Hexblood",
     "edition": "2024",
-    "source": "VRGR",
+    "source": "RHW",
     "speed": 30,
     "size": "Small or Medium",
     "darkvision": 60,
     "abilityBonuses": {},
     "traits": [
       {
-        "name": "Ancestral Legacy",
-        "description": "If you replace a race with this lineage, you can keep the following elements of that race: any skill proficiencies you gained from it and any climbing, flying, or swimming speed you gained from it.\n\nIf you don't keep any of those elements or you choose this lineage at character creation, you gain proficiency in two skills of your choice."
-      },
-      {
         "name": "Darkvision",
-        "description": "You can see in dim light within 60 feet of you as if it were bright light and in darkness as if it were dim light. You discern colors in that darkness as shades of gray."
+        "description": "You have Darkvision with a range of 60 feet."
       },
       {
         "name": "Eerie Token",
-        "description": "As a bonus action, you can harmlessly remove a lock of your hair, one of your nails, or one of your teeth. This token is imbued with magic until you finish a long rest. While the token is imbued in this way, you can take these actions:\n\n• Telepathic Message: As an action, you can send a telepathic message to the creature holding or carrying the token, as long as you are within 10 miles of it. The message can contain up to twenty-five words.\n\n• Remote Viewing: If you are within 10 miles of the token, you can enter a trance as an action. The trance lasts for 1 minute, but it ends early if you dismiss it (no action required) or are incapacitated. During this trance, you can see and hear from the token as if you were located where it is. While you are using your senses at the token's location, you are blinded and deafened in regard to your own surroundings. When the trance ends, the token is harmlessly destroyed.\n\nOnce you create a token using this feature, you can't do so again until you finish a long rest, at which point your missing part regrows."
-      },
-      {
-        "name": "Hex Magic",
-        "description": "You can cast the disguise self and hex spells with this trait. Once you cast either of these spells with this trait, you can't cast that spell with it again until you finish a long rest. You can also cast these spells using any spell slots you have.\n\nIntelligence, Wisdom, or Charisma is your spellcasting ability for these spells (choose the ability when you gain this lineage)."
+        "description": "As a Bonus Action, you can create a magical token by harmlessly removing a lock of hair, detaching a nail, or using some other method. While the token exists, you gain the following benefits:\n\n• Distant Message: As a Magic action, you can send a telepathic message of 25 words or fewer to a creature holding or carrying the token, as long as you are within 10 miles of it.\n\n• Remote Viewing: If you are within 10 miles of the token, you can take a Magic action to extend your senses through the token for 1 minute, until you have the Incapacitated condition, or until you end this state (no action required). During this state, you can see and hear from the token as if you were located where it is. When this state ends, the token is harmlessly destroyed. Unless the token is destroyed early, it lasts until you finish a Long Rest. Once you create a token using this feature, you can't do so again until you finish a Long Rest.\n\n• Hex Magic: You always have the Disguise Self and Hex spells prepared. You can cast each spell once without a spell slot, and you regain the ability to cast it in that way when you finish a Long Rest. You can also cast the spell using any spell slots you have of the appropriate level. Intelligence, Wisdom, or Charisma is your spellcasting ability for the spells you cast with this trait (choose the ability when you select this species)."
       }
     ],
     "subraces": [],
-    "description": "Creature Type: You are a Fey. Size: You are Medium or Small. You choose the size when you gain this lineage."
+    "description": "Darkvision: You have Darkvision with a range of 60 feet. Eerie Token: As a Bonus Action, you can create a magical token by harmlessly removing a lock of hair, detaching a nail, or using some other method. While the token exists, you gain the following benefits: • Distant Message: As a Magic action, you can send a telepathic message of 25 words or fewer to a creature holding or carrying the token, as long as you are within 10 miles of it. • Remote Viewing: If you are within 10 miles of the token, you can take a Magic action to extend your senses through the token for 1 minute, until you have the Incapacitated condition, or until you end this state (no action required). During this state, you can see and hear from the token as if you were located where it is. When this state ends, the token is harmlessly destroyed. Unless the token is destroyed early, it lasts until you finish a Long Rest. Once you create a token using this feature, you can't do so again until you finish a Long Rest. • Hex Magic: You always have the Disguise Self and Hex spells prepared. You can cast each spell once without a spell slot, and you regain the ability to cast it in that way when you finish a Long Rest. You can also cast the spell using any spell slots you have of the appropriate level. Intelligence, Wisdom, or Charisma is your spellcasting ability for the spells you cast with this trait (choose the ability when you select this species)."
   },
   {
     "id": "hexblood-2014",
@@ -5882,7 +6068,7 @@
       }
     ],
     "subraces": [],
-    "description": ""
+    "description": "Age: Humans reach adulthood in their late teens and live less than a century. Size: Humans vary widely in height and build, from barely 5 feet to well over 6 feet tall. Regardless of your position in that range, your size is Medium."
   },
   {
     "id": "human-(ixalan)-2014",
@@ -5907,7 +6093,7 @@
       }
     ],
     "subraces": [],
-    "description": ""
+    "description": "Age: Humans reach adulthood in their late teens and live less than a century. Size: Humans vary widely in height and build, from barely 5 feet to well over 6 feet tall. Regardless of your position in that range, your size is Medium."
   },
   {
     "id": "human-(kaladesh)-2024",
@@ -5925,7 +6111,7 @@
       }
     ],
     "subraces": [],
-    "description": ""
+    "description": "Age: Humans reach adulthood in their late teens and live less than a century. Size: Humans vary widely in height and build, from barely 5 feet to well over 6 feet tall. Regardless of your position in that range, your size is Medium."
   },
   {
     "id": "human-(kaladesh)-2014",
@@ -5950,7 +6136,7 @@
       }
     ],
     "subraces": [],
-    "description": ""
+    "description": "Age: Humans reach adulthood in their late teens and live less than a century. Size: Humans vary widely in height and build, from barely 5 feet to well over 6 feet tall. Regardless of your position in that range, your size is Medium."
   },
   {
     "id": "human-(zendikar)-2024",
@@ -5968,7 +6154,7 @@
       }
     ],
     "subraces": [],
-    "description": ""
+    "description": "Age: Humans reach adulthood in their late teens and live less than a century. Size: Humans vary widely in height and build, from barely 5 feet to well over 6 feet tall. Regardless of your position in that range, your size is Medium."
   },
   {
     "id": "human-(zendikar)-2014",
@@ -5993,13 +6179,13 @@
       }
     ],
     "subraces": [],
-    "description": ""
+    "description": "Age: Humans reach adulthood in their late teens and live less than a century. Size: Humans vary widely in height and build, from barely 5 feet to well over 6 feet tall. Regardless of your position in that range, your size is Medium."
   },
   {
     "id": "kalashtar-2024",
     "name": "Kalashtar",
     "edition": "2024",
-    "source": "ERLW",
+    "source": "EFA",
     "speed": 30,
     "size": "Medium",
     "darkvision": 0,
@@ -6007,23 +6193,23 @@
     "traits": [
       {
         "name": "Dual Mind",
-        "description": "You have advantage on all Wisdom saving throws."
+        "description": "You have Advantage on Wisdom and Charisma saving throws."
       },
       {
         "name": "Mental Discipline",
-        "description": "You have resistance to psychic damage."
+        "description": "You have Resistance to Psychic damage."
       },
       {
         "name": "Mind Link",
-        "description": "You can speak telepathically to any creature you can see, provided the creature is within a number of feet of you equal to 10 times your level. You don't need to share a language with the creature for it to understand your telepathic utterances, but the creature must be able to understand at least one language.\n\nWhen you're using this trait to speak telepathically to a creature, you can use your action to give that creature the ability to speak telepathically with you for 1 hour or until you end this effect as an action. To use this ability, the creature must be able to see you and must be within this trait's range. You can give this ability to only one creature at a time; giving it to a creature takes it away from another creature who has it."
+        "description": "You have telepathy with a range in feet equal to 10 times your level. When you're using this trait to speak telepathically to a creature, you can take a Magic action to give that creature the ability to speak telepathically with you for 1 hour or until you take another Magic action to end this effect."
       },
       {
         "name": "Severed from Dreams",
-        "description": "Kalashtar sleep, but they don't connect to the plane of dreams as other creatures do. Instead, their minds draw from the memories of their otherworldly spirit while they sleep. As such, you are immune to spells and other magical effects that require you to dream, like dream, but not to spells and other magical effects that put you to sleep, like sleep."
+        "description": "You can't be the target of the Dream spell. In addition, when you finish a Long Rest, you gain proficiency in one skill of your choice. This proficiency lasts until you finish another Long Rest."
       }
     ],
     "subraces": [],
-    "description": "Age: Kalashtar mature and age at the same rate as humans. Alignment: The noble spirit tied to a kalashtar drives it toward lawful and good behavior. Most kalashtar combine strong self-discipline with compassion for all beings, but some kalashtar resist the virtuous influence of their spirit."
+    "description": "Dual Mind: You have Advantage on Wisdom and Charisma saving throws. Mental Discipline: You have Resistance to Psychic damage."
   },
   {
     "id": "kalashtar-2014",
@@ -6211,6 +6397,142 @@
     ],
     "subraces": [],
     "description": "Age: Khenra mature quickly, reaching adulthood in their early teens. Khenra initiates are usually the youngest in a crop, completing the trials by their late teens. Even without a violent death, they rarely live past 60. Alignment: Most khenra lean toward chaotic alignments. They have no particular inclination toward good or evil."
+  },
+  {
+    "id": "khoravar-2024",
+    "name": "Khoravar",
+    "edition": "2024",
+    "source": "EFA",
+    "speed": 30,
+    "size": "Small or Medium",
+    "darkvision": 60,
+    "abilityBonuses": {},
+    "traits": [
+      {
+        "name": "Darkvision",
+        "description": "You have Darkvision with a range of 60 feet."
+      },
+      {
+        "name": "Fey Ancestry",
+        "description": "You have Advantage on saving throws you make to avoid or end the Charmed condition."
+      },
+      {
+        "name": "Fey Gift",
+        "description": "You know the Friends cantrip. Whenever you finish a Long Rest, you can replace that cantrip with a different cantrip from the Cleric, Druid, or Wizard spell list. Intelligence, Wisdom, or Charisma is your spellcasting ability for it (choose the ability when you select this species)."
+      },
+      {
+        "name": "Lethargy Resilience",
+        "description": "When you fail a saving throw to avoid or end the Unconscious condition, you can succeed instead. Once you use this trait, you can't do so again until you finish 1d4 Long Rests."
+      },
+      {
+        "name": "Skill Versatility",
+        "description": "You gain proficiency in one skill or with one tool of your choice. Whenever you finish a Long Rest, you can replace it with another skill or tool proficiency."
+      }
+    ],
+    "subraces": [],
+    "description": "Darkvision: You have Darkvision with a range of 60 feet. Fey Ancestry: You have Advantage on saving throws you make to avoid or end the Charmed condition."
+  },
+  {
+    "id": "khoravar-2014",
+    "name": "Khoravar",
+    "edition": "2014",
+    "source": "EFA",
+    "speed": 30,
+    "size": "Small or Medium",
+    "darkvision": 60,
+    "abilityBonuses": {},
+    "traits": [
+      {
+        "name": "Darkvision",
+        "description": "You have Darkvision with a range of 60 feet."
+      },
+      {
+        "name": "Fey Ancestry",
+        "description": "You have Advantage on saving throws you make to avoid or end the Charmed condition."
+      },
+      {
+        "name": "Fey Gift",
+        "description": "You know the Friends cantrip. Whenever you finish a Long Rest, you can replace that cantrip with a different cantrip from the Cleric, Druid, or Wizard spell list. Intelligence, Wisdom, or Charisma is your spellcasting ability for it (choose the ability when you select this species)."
+      },
+      {
+        "name": "Lethargy Resilience",
+        "description": "When you fail a saving throw to avoid or end the Unconscious condition, you can succeed instead. Once you use this trait, you can't do so again until you finish 1d4 Long Rests."
+      },
+      {
+        "name": "Skill Versatility",
+        "description": "You gain proficiency in one skill or with one tool of your choice. Whenever you finish a Long Rest, you can replace it with another skill or tool proficiency."
+      }
+    ],
+    "subraces": [],
+    "description": "Darkvision: You have Darkvision with a range of 60 feet. Fey Ancestry: You have Advantage on saving throws you make to avoid or end the Charmed condition."
+  },
+  {
+    "id": "kithkin-2024",
+    "name": "Kithkin",
+    "edition": "2024",
+    "source": "LFL",
+    "speed": 30,
+    "size": "Small",
+    "darkvision": 120,
+    "abilityBonuses": {},
+    "traits": [
+      {
+        "name": "Brave",
+        "description": "You have Advantage on saving throws you make to avoid or end the Frightened condition."
+      },
+      {
+        "name": "Halfling Nimbleness",
+        "description": "You can move through the space of any creature that is a size larger than you, but you can't stop in the same space."
+      },
+      {
+        "name": "Luck",
+        "description": "When you roll a 1 on the d20 of a D20 Test, you can reroll the die, and you must use the new roll."
+      },
+      {
+        "name": "Naturally Stealthy",
+        "description": "You can take the Hide action even when you are obscured only by a creature that is at least one size larger than you."
+      },
+      {
+        "name": "Kithkin Lineage",
+        "description": "As a native of either Lorwyn and Shadowmoor, you may gain additional traits.\n\n• Lorwyn: You do not gain any additional traits.\n\n• Shadowmoor: You have Darkvision with a range of 120 feet."
+      }
+    ],
+    "subraces": [],
+    "description": "Brave: You have Advantage on saving throws you make to avoid or end the Frightened condition. Halfling Nimbleness: You can move through the space of any creature that is a size larger than you, but you can't stop in the same space."
+  },
+  {
+    "id": "kithkin-2014",
+    "name": "Kithkin",
+    "edition": "2014",
+    "source": "LFL",
+    "speed": 30,
+    "size": "Small",
+    "darkvision": 120,
+    "abilityBonuses": {},
+    "traits": [
+      {
+        "name": "Brave",
+        "description": "You have Advantage on saving throws you make to avoid or end the Frightened condition."
+      },
+      {
+        "name": "Halfling Nimbleness",
+        "description": "You can move through the space of any creature that is a size larger than you, but you can't stop in the same space."
+      },
+      {
+        "name": "Luck",
+        "description": "When you roll a 1 on the d20 of a D20 Test, you can reroll the die, and you must use the new roll."
+      },
+      {
+        "name": "Naturally Stealthy",
+        "description": "You can take the Hide action even when you are obscured only by a creature that is at least one size larger than you."
+      },
+      {
+        "name": "Kithkin Lineage",
+        "description": "As a native of either Lorwyn and Shadowmoor, you may gain additional traits.\n\n• Lorwyn: You do not gain any additional traits.\n\n• Shadowmoor: You have Darkvision with a range of 120 feet."
+      }
+    ],
+    "subraces": [],
+    "description": "Brave: You have Advantage on saving throws you make to avoid or end the Frightened condition. Halfling Nimbleness: You can move through the space of any creature that is a size larger than you, but you can't stop in the same space."
   },
   {
     "id": "kobold-2024",
@@ -6547,6 +6869,66 @@
     "description": "Age: Locathah mature to adulthood by the age of 10 but have been known to live up to 80 years. Alignment: Most locathah are true neutral or have some aspect of neutrality in their alignment. They tend toward good, coming from a culture where compassion for the downtrodden is a commonality."
   },
   {
+    "id": "lorwyn-changeling-2024",
+    "name": "Lorwyn Changeling",
+    "edition": "2024",
+    "source": "LFL",
+    "speed": 30,
+    "size": "Small or Medium",
+    "darkvision": 120,
+    "abilityBonuses": {},
+    "traits": [
+      {
+        "name": "Shape Self",
+        "description": "As an action, you can reshape your body to a two-legged Humanoid shape or to a four-legged Beast shape. While you have a Humanoid shape, you can wear clothing and armor made for a Humanoid of your size."
+      },
+      {
+        "name": "Darkvision",
+        "description": "You have Darkvision with a range of 120 feet."
+      },
+      {
+        "name": "Delightful Imitator",
+        "description": "You have proficiency in the Deception or Performance skill."
+      },
+      {
+        "name": "Unpredictable Movement",
+        "description": "When you roll Initiative, you can immediately move up to half your Speed, provided you don't have Disadvantage on the Initiative roll."
+      }
+    ],
+    "subraces": [],
+    "description": "Shape Self: As an action, you can reshape your body to a two-legged Humanoid shape or to a four-legged Beast shape. While you have a Humanoid shape, you can wear clothing and armor made for a Humanoid of your size. Darkvision: You have Darkvision with a range of 120 feet."
+  },
+  {
+    "id": "lorwyn-changeling-2014",
+    "name": "Lorwyn Changeling",
+    "edition": "2014",
+    "source": "LFL",
+    "speed": 30,
+    "size": "Small or Medium",
+    "darkvision": 120,
+    "abilityBonuses": {},
+    "traits": [
+      {
+        "name": "Shape Self",
+        "description": "As an action, you can reshape your body to a two-legged Humanoid shape or to a four-legged Beast shape. While you have a Humanoid shape, you can wear clothing and armor made for a Humanoid of your size."
+      },
+      {
+        "name": "Darkvision",
+        "description": "You have Darkvision with a range of 120 feet."
+      },
+      {
+        "name": "Delightful Imitator",
+        "description": "You have proficiency in the Deception or Performance skill."
+      },
+      {
+        "name": "Unpredictable Movement",
+        "description": "When you roll Initiative, you can immediately move up to half your Speed, provided you don't have Disadvantage on the Initiative roll."
+      }
+    ],
+    "subraces": [],
+    "description": "Shape Self: As an action, you can reshape your body to a two-legged Humanoid shape or to a four-legged Beast shape. While you have a Humanoid shape, you can wear clothing and armor made for a Humanoid of your size. Darkvision: You have Darkvision with a range of 120 feet."
+  },
+  {
     "id": "loxodon-2024",
     "name": "Loxodon",
     "edition": "2024",
@@ -6616,6 +6998,66 @@
     ],
     "subraces": [],
     "description": "Age: Loxodons physically mature at the same rate as humans, but they live about 450 years. They highly value the weight of wisdom and experience and are considered young until they reach the age of 60. Alignment: Most loxodons are lawful, believing in the value of a peaceful, ordered life. They also tend toward good."
+  },
+  {
+    "id": "lupin-2024",
+    "name": "Lupin",
+    "edition": "2024",
+    "source": "RHW",
+    "speed": 30,
+    "size": "Small or Medium",
+    "darkvision": 60,
+    "abilityBonuses": {},
+    "traits": [
+      {
+        "name": "Darkvision",
+        "description": "You have Darkvision with a range of 60 feet."
+      },
+      {
+        "name": "Feral Pounce",
+        "description": "Your Unarmed Strikes deal Slashing damage instead of Bludgeoning damage. In addition, when you hit a creature with an Unarmed Strike as part of the Attack action on your turn, you can use both the Damage and the Shove options. You can use this benefit only once per turn."
+      },
+      {
+        "name": "Howl",
+        "description": "As a Bonus Action, you let out an unearthly howl. Each creature of your choice within 15 feet of you must succeed on a Wisdom saving throw (DC 8 plus your Constitution modifier and Proficiency Bonus) or have Disadvantage on attack rolls and saving throws until the start of your next turn.\n\nYou can use this trait a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest."
+      },
+      {
+        "name": "Werewolf Instincts",
+        "description": "You have proficiency in the Perception, Stealth, or Survival skill."
+      }
+    ],
+    "subraces": [],
+    "description": "Darkvision: You have Darkvision with a range of 60 feet. Feral Pounce: Your Unarmed Strikes deal Slashing damage instead of Bludgeoning damage. In addition, when you hit a creature with an Unarmed Strike as part of the Attack action on your turn, you can use both the Damage and the Shove options. You can use this benefit only once per turn."
+  },
+  {
+    "id": "lupin-2014",
+    "name": "Lupin",
+    "edition": "2014",
+    "source": "RHW",
+    "speed": 30,
+    "size": "Small or Medium",
+    "darkvision": 60,
+    "abilityBonuses": {},
+    "traits": [
+      {
+        "name": "Darkvision",
+        "description": "You have Darkvision with a range of 60 feet."
+      },
+      {
+        "name": "Feral Pounce",
+        "description": "Your Unarmed Strikes deal Slashing damage instead of Bludgeoning damage. In addition, when you hit a creature with an Unarmed Strike as part of the Attack action on your turn, you can use both the Damage and the Shove options. You can use this benefit only once per turn."
+      },
+      {
+        "name": "Howl",
+        "description": "As a Bonus Action, you let out an unearthly howl. Each creature of your choice within 15 feet of you must succeed on a Wisdom saving throw (DC 8 plus your Constitution modifier and Proficiency Bonus) or have Disadvantage on attack rolls and saving throws until the start of your next turn.\n\nYou can use this trait a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest."
+      },
+      {
+        "name": "Werewolf Instincts",
+        "description": "You have proficiency in the Perception, Stealth, or Survival skill."
+      }
+    ],
+    "subraces": [],
+    "description": "Darkvision: You have Darkvision with a range of 60 feet. Feral Pounce: Your Unarmed Strikes deal Slashing damage instead of Bludgeoning damage. In addition, when you hit a creature with an Unarmed Strike as part of the Attack action on your turn, you can use both the Damage and the Shove options. You can use this benefit only once per turn."
   },
   {
     "id": "minotaur-2024",
@@ -7052,27 +7494,31 @@
     "id": "reborn-2024",
     "name": "Reborn",
     "edition": "2024",
-    "source": "VRGR",
+    "source": "RHW",
     "speed": 30,
     "size": "Small or Medium",
     "darkvision": 0,
     "abilityBonuses": {},
     "traits": [
       {
-        "name": "Ancestral Legacy",
-        "description": "If you replace a race with this lineage, you can keep the following elements of that race: any skill proficiencies you gained from it and any climbing, flying, or swimming speed you gained from it.\n\nIf you don't keep any of those elements or you choose this lineage at character creation, you gain proficiency in two skills of your choice."
+        "name": "Escaped Death",
+        "description": "You have Advantage on Death Saving Throws."
       },
       {
-        "name": "Deathless Nature",
-        "description": "You have escaped death, a fact represented by the following benefits:\n\n• You have advantage on saving throws against disease and being poisoned, and you have resistance to poison damage.\n\n• You have advantage on death saving throws.\n\n• You don't need to eat, drink, or breathe.\n\n• You don't need to sleep, and magic can't put you to sleep. You can finish a long rest in 4 hours if you spend those hours in an inactive, motionless state, during which you retain consciousness."
+        "name": "Everlasting",
+        "description": "You don't gain Exhaustion levels from dehydration, malnutrition, or suffocation. You don't need to sleep, and magic can't put you to sleep. You can finish a Long Rest in 4 hours if you spend those hours in an inactive, motionless state, during which you retain consciousness."
       },
       {
         "name": "Knowledge from a Past Life",
-        "description": "You temporarily remember glimpses of the past, perhaps faded memories from ages ago or a previous life. When you make an ability check that uses a skill, you can roll a d6 immediately after seeing the number on the d20 and add the number on the d6 to the check. You can use this feature a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
+        "description": "You gain proficiency in one skill of your choice.\n\nIn addition, you can temporarily peer into the past to aid you in the present. When you fail an ability check, you can roll 1d6 and add the number rolled to the d20, potentially turning the failure into a success. You can do this a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest."
+      },
+      {
+        "name": "Strange Endurance",
+        "description": "You have Resistance to one of the following damage types of your choice: Cold, Necrotic, or Poison."
       }
     ],
     "subraces": [],
-    "description": "Size: You are Medium or Small. You choose the size when you gain this lineage. Ancestral Legacy: If you replace a race with this lineage, you can keep the following elements of that race: any skill proficiencies you gained from it and any climbing, flying, or swimming speed you gained from it. If you don't keep any of those elements or you choose this lineage at character creation, you gain proficiency in two skills of your choice."
+    "description": "Escaped Death: You have Advantage on Death Saving Throws. Everlasting: You don't gain Exhaustion levels from dehydration, malnutrition, or suffocation. You don't need to sleep, and magic can't put you to sleep. You can finish a Long Rest in 4 hours if you spend those hours in an inactive, motionless state, during which you retain consciousness."
   },
   {
     "id": "reborn-2014",
@@ -7099,6 +7545,58 @@
     ],
     "subraces": [],
     "description": "Size: You are Medium or Small. You choose the size when you gain this lineage. Ancestral Legacy: If you replace a race with this lineage, you can keep the following elements of that race: any skill proficiencies you gained from it and any climbing, flying, or swimming speed you gained from it. If you don't keep any of those elements or you choose this lineage at character creation, you gain proficiency in two skills of your choice."
+  },
+  {
+    "id": "rimekin-2024",
+    "name": "Rimekin",
+    "edition": "2024",
+    "source": "LFL",
+    "speed": 30,
+    "size": "Small or Medium",
+    "darkvision": 60,
+    "abilityBonuses": {},
+    "traits": [
+      {
+        "name": "Cold Fire Magic",
+        "description": "You know the Ray of Frost cantrip. When you reach character levels 3 and 5, you learn the Ice Knife spell and the Flame Blade spell, respectively. You always have those spells prepared. You can cast each once without a spell slot, and you regain the ability to cast these spells in this way when you finish a Long Rest. You can also cast the spells using any spell slots you have of the appropriate level. When you cast Flame Blade using this trait, the spell deals Cold damage instead of Fire damage.\n\nIntelligence, Wisdom, or Charisma is your spellcasting ability for these spells (choose the ability when you select this species)."
+      },
+      {
+        "name": "Cold Resistance",
+        "description": "You have Resistance to Cold damage."
+      },
+      {
+        "name": "Darkvision",
+        "description": "You have Darkvision with a range of 60 feet."
+      }
+    ],
+    "subraces": [],
+    "description": "Cold Fire Magic: You know the Ray of Frost cantrip. When you reach character levels 3 and 5, you learn the Ice Knife spell and the Flame Blade spell, respectively. You always have those spells prepared. You can cast each once without a spell slot, and you regain the ability to cast these spells in this way when you finish a Long Rest. You can also cast the spells using any spell slots you have of the appropriate level. When you cast Flame Blade using this trait, the spell deals Cold damage instead of Fire damage. Intelligence, Wisdom, or Charisma is your spellcasting ability for these spells (choose the ability when you select this species). Cold Resistance: You have Resistance to Cold damage."
+  },
+  {
+    "id": "rimekin-2014",
+    "name": "Rimekin",
+    "edition": "2014",
+    "source": "LFL",
+    "speed": 30,
+    "size": "Small or Medium",
+    "darkvision": 60,
+    "abilityBonuses": {},
+    "traits": [
+      {
+        "name": "Cold Fire Magic",
+        "description": "You know the Ray of Frost cantrip. When you reach character levels 3 and 5, you learn the Ice Knife spell and the Flame Blade spell, respectively. You always have those spells prepared. You can cast each once without a spell slot, and you regain the ability to cast these spells in this way when you finish a Long Rest. You can also cast the spells using any spell slots you have of the appropriate level. When you cast Flame Blade using this trait, the spell deals Cold damage instead of Fire damage.\n\nIntelligence, Wisdom, or Charisma is your spellcasting ability for these spells (choose the ability when you select this species)."
+      },
+      {
+        "name": "Cold Resistance",
+        "description": "You have Resistance to Cold damage."
+      },
+      {
+        "name": "Darkvision",
+        "description": "You have Darkvision with a range of 60 feet."
+      }
+    ],
+    "subraces": [],
+    "description": "Cold Fire Magic: You know the Ray of Frost cantrip. When you reach character levels 3 and 5, you learn the Ice Knife spell and the Flame Blade spell, respectively. You always have those spells prepared. You can cast each once without a spell slot, and you regain the ability to cast these spells in this way when you finish a Long Rest. You can also cast the spells using any spell slots you have of the appropriate level. When you cast Flame Blade using this trait, the spell deals Cold damage instead of Fire damage. Intelligence, Wisdom, or Charisma is your spellcasting ability for these spells (choose the ability when you select this species). Cold Resistance: You have Resistance to Cold damage."
   },
   {
     "id": "satyr-2024",
@@ -7323,104 +7821,27 @@
     "id": "shifter-2024",
     "name": "Shifter",
     "edition": "2024",
-    "source": "MPMM",
+    "source": "EFA",
     "speed": 30,
-    "size": "Medium",
+    "size": "Small or Medium",
     "darkvision": 60,
     "abilityBonuses": {},
     "traits": [
       {
         "name": "Bestial Instincts",
-        "description": "Channeling the beast within, you have proficiency in one of the following skills of your choice: Acrobatics, Athletics, Intimidation, or Survival."
+        "description": "Channeling the beast within, you gain proficiency in one of the following skills of your choice: Acrobatics, Athletics, Intimidation, or Survival."
       },
       {
         "name": "Darkvision",
-        "description": "You can see in dim light within 60 feet of you as if it were bright light, and in darkness as if it were in dim light. You discern colors in that darkness only as shades of gray."
+        "description": "You have Darkvision with a range of 60 feet."
       },
       {
         "name": "Shifting",
-        "description": "As a bonus action, you can assume a more bestial appearance. This transformation lasts for 1 minute, until you die, or until you revert to your normal appearance as a bonus action. When you shift, you gain temporary hit points equal to 2 × your proficiency bonus. You can shift a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest.\n\nWhenever you shift, you gain an additional benefit based on one of the following options (choose when you select this race):\n\n• Beasthide: You gain 1d6 additional temporary hit points. While shifted, you have a +1 bonus to your Armor Class.\n\n• Longtooth: When you shift and as a bonus action on your other turns while shifted, you can use your elongated fangs to make an unarmed strike. If you hit with your fangs, you can deal piercing damage equal to 1d6 + your Strength modifier, instead of the bludgeoning damage normal for an unarmed strike.\n\n• Swiftstride: While shifted, your walking speed increases by 10 feet. Additionally, you can move up to 10 feet as a reaction when a creature ends its turn within 5 feet of you. This reactive movement doesn't provoke opportunity attacks.\n\n• Wildhunt: While shifted, you have advantage on Wisdom checks, and no creature within 30 feet of you can make an attack roll with advantage against you unless you're incapacitated."
+        "description": "As a Bonus Action, you can shape-shift to assume a more bestial appearance. This transformation lasts for 1 minute or until you revert to your normal appearance as a Bonus Action. When you shift, you gain Temporary Hit Points equal to 2 times your Proficiency Bonus. You can shift a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest.\n\nWhenever you shift, you gain the benefit of one of the following options (choose when you select this species)\n\n• Beasthide: You gain 1d6 additional Temporary Hit Points. While shifted, you have a +1 bonus to your Armor Class.\n\n• Longtooth: When you shift and as a Bonus Action on your other turns while shifted, you can use your elongated fangs to make an Unarmed Strike. If you hit with this Unarmed Strike and deal damage, you can deal Piercing damage equal to 1d6 plus your Strength modifier, instead of the normal damage of an Unarmed Strike.\n\n• Swiftstride: While you are shifted, your Speed increases by 10 feet. Additionally, you can move up to 10 feet as a Reaction when a creature ends its turn within 5 feet of you. This reactive movement doesn't provoke Opportunity Attacks.\n\n• Wildhunt: While shifted, you have Advantage on Wisdom checks. Additionally, no creature within 30 feet of you can have Advantage on an attack roll against you unless you have the Incapacitated condition."
       }
     ],
-    "subraces": [
-      {
-        "id": "shifter-beasthide-2024",
-        "name": "Beasthide Shifter",
-        "subraceName": "Beasthide",
-        "source": "ERLW",
-        "abilityBonuses": {},
-        "traits": [
-          {
-            "name": "Natural Athlete",
-            "description": "You have proficiency in the Athletics skill."
-          },
-          {
-            "name": "Shifting Feature",
-            "description": "Whenever you shift, you gain 1d6 additional temporary hit points. While shifted, you have a +1 bonus to your Armor Class."
-          }
-        ],
-        "speed": 30,
-        "darkvision": 0
-      },
-      {
-        "id": "shifter-longtooth-2024",
-        "name": "Longtooth Shifter",
-        "subraceName": "Longtooth",
-        "source": "ERLW",
-        "abilityBonuses": {},
-        "traits": [
-          {
-            "name": "Fierce",
-            "description": "You have proficiency in the Intimidation skill."
-          },
-          {
-            "name": "Shifting Feature",
-            "description": "While shifted, you can use your elongated fangs to make an unarmed strike as a bonus action. If you hit with your fangs, you can deal piercing damage equal to 1d6 + your Strength modifier, instead of the bludgeoning damage normal for an unarmed strike."
-          }
-        ],
-        "speed": 30,
-        "darkvision": 0
-      },
-      {
-        "id": "shifter-swiftstride-2024",
-        "name": "Swiftstride Shifter",
-        "subraceName": "Swiftstride",
-        "source": "ERLW",
-        "abilityBonuses": {},
-        "traits": [
-          {
-            "name": "Graceful",
-            "description": "You have proficiency in the Acrobatics skill."
-          },
-          {
-            "name": "Shifting Feature",
-            "description": "While shifted, your walking speed increases by 10 feet. Additionally, you can move up to 10 feet as a reaction when a creature ends its turn within 5 feet of you. This reactive movement doesn't provoke opportunity attacks."
-          }
-        ],
-        "speed": 30,
-        "darkvision": 0
-      },
-      {
-        "id": "shifter-wildhunt-2024",
-        "name": "Wildhunt Shifter",
-        "subraceName": "Wildhunt",
-        "source": "ERLW",
-        "abilityBonuses": {},
-        "traits": [
-          {
-            "name": "Natural Tracker",
-            "description": "You have proficiency in the Survival skill."
-          },
-          {
-            "name": "Shifting Feature",
-            "description": "While shifted, you have advantage on Wisdom checks, and no creature within 30 feet of you can make an attack roll with advantage against you, unless you're incapacitated."
-          }
-        ],
-        "speed": 30,
-        "darkvision": 0
-      }
-    ],
-    "description": "Bestial Instincts: Channeling the beast within, you have proficiency in one of the following skills of your choice: Acrobatics, Athletics, Intimidation, or Survival. Darkvision: You can see in dim light within 60 feet of you as if it were bright light, and in darkness as if it were in dim light. You discern colors in that darkness only as shades of gray."
+    "subraces": [],
+    "description": "Bestial Instincts: Channeling the beast within, you gain proficiency in one of the following skills of your choice: Acrobatics, Athletics, Intimidation, or Survival. Darkvision: You have Darkvision with a range of 60 feet."
   },
   {
     "id": "shifter-2014",
@@ -8534,31 +8955,35 @@
     "id": "warforged-2024",
     "name": "Warforged",
     "edition": "2024",
-    "source": "ERLW",
+    "source": "EFA",
     "speed": 30,
-    "size": "Medium",
+    "size": "Small or Medium",
     "darkvision": 0,
     "abilityBonuses": {},
     "traits": [
       {
-        "name": "Constructed Resilience",
-        "description": "You were created to have remarkable fortitude, represented by the following benefits:\n\n• You have advantage on saving throws against being poisoned, and you have resistance to poison damage.\n\n• You don't need to eat, drink, or breathe.\n\n• You are immune to disease.\n\n• You don't need to sleep, and magic can't put you to sleep."
-      },
-      {
-        "name": "Sentry's Rest",
-        "description": "When you take a long rest, you must spend at least six hours in an inactive, motionless state, rather than sleeping. In this state, you appear inert, but it doesn't render you unconscious, and you can see and hear as normal."
+        "name": "Construct Resilience",
+        "description": "You have Resistance to Poison damage. You also have Advantage on saving throws to avoid or end the Poisoned condition."
       },
       {
         "name": "Integrated Protection",
-        "description": "Your body has built-in defensive layers, which can be enhanced with armor:\n\n• You gain a +1 bonus to Armor Class.\n\n• You can don only armor with which you have proficiency. To don armor other than a shield, you must incorporate it into your body over the course of 1 hour, during which you remain in contact with the armor. To doff armor, you must spend 1 hour removing it. You can rest while donning or doffing armor in this way.\n\n• While you live, the armor incorporated into your body can't be removed against your will."
+        "description": "You gain a +1 bonus to your Armor Class. In addition, armor you have donned can't be removed against your will while you're alive."
+      },
+      {
+        "name": "Sentry's Rest",
+        "description": "You don't need to sleep, and magic can't put you to sleep. You can finish a Long Rest in 6 hours if you spend those hours in an inactive, motionless state. During this time, you appear inert but remain conscious."
       },
       {
         "name": "Specialized Design",
         "description": "You gain one skill proficiency and one tool proficiency of your choice."
+      },
+      {
+        "name": "Tireless",
+        "description": "You don't gain Exhaustion levels from dehydration, malnutrition, or suffocation."
       }
     ],
     "subraces": [],
-    "description": "Age: A typical warforged is between two and thirty years old. The maximum warforged lifespan remains a mystery; so far, warforged have shown no signs of deterioration due to age. You are immune to magical aging effects. Alignment: Most warforged take comfort in order and discipline, tending toward law and neutrality. But some have absorbed the morality, or lack thereof, of the beings with which they served."
+    "description": "Construct Resilience: You have Resistance to Poison damage. You also have Advantage on saving throws to avoid or end the Poisoned condition. Integrated Protection: You gain a +1 bonus to your Armor Class. In addition, armor you have donned can't be removed against your will while you're alive."
   },
   {
     "id": "warforged-2014",

@@ -266,7 +266,7 @@ export default function ImageCropModal({ isOpen, imageSrc, onClose, onApplyCrop 
       role="dialog"
       aria-modal="true"
       aria-labelledby="image-crop-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-150"
     >
       <div className="relative w-full max-w-lg bg-dnd-card rounded-2xl shadow-2xl overflow-hidden border border-white/5 flex flex-col">
         {/* Header */}

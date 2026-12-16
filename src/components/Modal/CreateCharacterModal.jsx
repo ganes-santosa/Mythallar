@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Feather, User, ChevronLeft } from 'lucide-react';
 import HandEye from '../Common/HandEye';
 import { useScrollLock } from '../../hooks/useScrollLock';
+import useModalEnter from '../../hooks/useModalEnter';
 
 export const DND_CLASSES = [
   'Artificer',
@@ -19,7 +20,7 @@ export const DND_CLASSES = [
   'Wizard',
 ];
 
-export default function CreateCharacterModal({ isOpen, onClose, onCreate, onStartBuilder }) {
+export default function CreateCharacterModal({ isOpen, onClose, onCreate, onStartBuilder, onBack }) {
   const [mode, setMode] = useState('choose'); // 'choose' | 'manual'
   const [name, setName] = useState('');
   const [className, setClassName] = useState('Wizard');
@@ -33,6 +34,8 @@ export default function CreateCharacterModal({ isOpen, onClose, onCreate, onStar
       setClassName('Wizard');
     }
   }, [isOpen]);
+
+  const enter = useModalEnter(isOpen);
 
   if (!isOpen) return null;
 
@@ -50,8 +53,9 @@ export default function CreateCharacterModal({ isOpen, onClose, onCreate, onStar
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-950/75 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in overscroll-contain">
-      <div className="bg-dnd-card rounded-2xl p-5 sm:p-6 max-w-md w-full shadow-2xl space-y-4">
+    <div className={`fixed inset-0 bg-black/50 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-4 ${enter.backdrop} overscroll-contain`}>
+      {/* Same width as Character Profiles, the step before it */}
+      <div data-testid="create-character-panel" className={`bg-dnd-card rounded-2xl p-4 sm:p-5 max-w-xl w-full shadow-2xl space-y-4 ${enter.panel}`}>
         {mode === 'choose' ? (
           <>
             {/* Modal Header */}
@@ -125,6 +129,24 @@ export default function CreateCharacterModal({ isOpen, onClose, onCreate, onStar
                 </div>
               </button>
             </div>
+
+            {/* Back to Character Profiles, when that is where New Character was clicked */}
+            {onBack && (
+              <div className="flex items-center pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose?.();
+                    onBack();
+                  }}
+                  className="flex items-center space-x-1 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-white/5 transition-colors cursor-pointer"
+                  aria-label="Back to Character Profiles"
+                >
+                  <ChevronLeft size={14} />
+                  <span>Back</span>
+                </button>
+              </div>
+            )}
           </>
         ) : (
           <>

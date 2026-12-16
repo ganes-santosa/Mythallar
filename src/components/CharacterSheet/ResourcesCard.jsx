@@ -135,6 +135,69 @@ function ResourceViewerDeleteButton({ resourceName, onDelete }) {
   );
 }
 
+/**
+ * The Track Uses tick box with its Max and Reset fields beside it, for the bottom-left of the
+ * feature and feat forms (where the item form has Requires Attunement and Weapon).
+ * On a feat it reads Add Linked Feature: the feat stays a feat, and its counter is a linked Features entry.
+ */
+function TrackUsesFields({
+  checked,
+  onToggle,
+  max,
+  setMax,
+  reset,
+  setReset,
+  label = 'Track Uses',
+  hint = '',
+  maxLabel = 'Max Uses',
+  resetLabel = 'Reset Timing',
+}) {
+  return (
+    <div className="min-w-0">
+    <div className="flex flex-wrap items-center gap-2 min-h-[24px]">
+      <label className="flex items-center space-x-2 text-slate-300 text-xs cursor-pointer select-none">
+        <input
+          type="checkbox"
+          aria-label={label}
+          checked={checked}
+          onChange={(e) => onToggle(e.target.checked)}
+          className="rounded bg-dnd-panel text-dnd-gold focus:ring-0"
+        />
+        <span>{label}</span>
+      </label>
+
+      {checked && (
+        <div className="flex items-center space-x-1.5 pl-1">
+          <label className="flex items-center space-x-1 text-[10px] text-slate-400">
+            <span>Max</span>
+            <input
+              type="number"
+              min="1"
+              aria-label={maxLabel}
+              value={max}
+              onChange={(e) => setMax(e.target.value)}
+              className="w-12 px-1.5 py-0.5 rounded bg-dnd-panel text-slate-200 text-xs text-center focus:outline-none focus:ring-1 focus:ring-white/20"
+            />
+          </label>
+          <select
+            aria-label={resetLabel}
+            value={reset}
+            onChange={(e) => setReset(e.target.value)}
+            className="px-1.5 py-0.5 rounded bg-dnd-panel text-slate-200 text-xs focus:outline-none focus:ring-1 focus:ring-white/20"
+          >
+            <option value="LR">Long Rest</option>
+            <option value="SR">Short Rest</option>
+            <option value="Dawn">Dawn</option>
+            <option value="Manual">Manual</option>
+          </select>
+        </div>
+      )}
+    </div>
+      {checked && hint && <p className="mt-0.5 text-[10px] text-slate-500">{hint}</p>}
+    </div>
+  );
+}
+
 function ResourceEditForm({
   formRef,
   resource,
@@ -217,56 +280,6 @@ function ResourceEditForm({
         </div>
 
         <div className="flex items-end gap-2 shrink-0 flex-wrap">
-          <button
-            type="button"
-            aria-pressed={Boolean(editTracked)}
-            onClick={() => setEditTracked((prev) => !prev)}
-            className={`px-2 py-1 rounded text-xs font-medium transition-colors cursor-pointer h-[26px] whitespace-nowrap ${
-              editTracked
-                ? 'bg-dnd-gold/15 text-dnd-gold'
-                : 'bg-dnd-panel/70 text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            Track Uses
-          </button>
-
-          {editTracked && (
-            <>
-              <div className="w-16">
-                <label htmlFor={resource ? `edit-res-max-${resource.id}` : 'edit-res-max'} className="block text-[10px] text-slate-400 mb-0.5 text-center">
-                  Max Uses
-                </label>
-                <input
-                  id={resource ? `edit-res-max-${resource.id}` : 'edit-res-max'}
-                  aria-label="Edit Max Uses"
-                  type="number"
-                  min="1"
-                  value={editMax}
-                  onChange={(e) => setEditMax(e.target.value)}
-                  className="w-full px-2 py-1 rounded bg-dnd-panel/70 text-slate-200 text-xs text-center focus:outline-none focus:ring-1 focus:ring-white/20 h-[26px]"
-                />
-              </div>
-
-              <div className="w-28">
-                <label htmlFor={resource ? `edit-res-reset-${resource.id}` : 'edit-res-reset'} className="block text-[10px] text-slate-400 mb-0.5">
-                  Reset Timing
-                </label>
-                <select
-                  id={resource ? `edit-res-reset-${resource.id}` : 'edit-res-reset'}
-                  aria-label="Edit Reset Timing"
-                  value={editReset}
-                  onChange={(e) => setEditReset(e.target.value)}
-                  className="w-full px-2 py-1 rounded bg-dnd-panel/70 text-slate-200 text-xs focus:outline-none focus:ring-1 focus:ring-white/20 h-[26px]"
-                >
-                  <option value="LR">Long Rest</option>
-                  <option value="SR">Short Rest</option>
-                  <option value="Dawn">Dawn</option>
-                  <option value="Manual">Manual</option>
-                </select>
-              </div>
-            </>
-          )}
-
           <ColorDropdown
             colors={RESOURCE_COLORS}
             color={editColor}
@@ -292,12 +305,22 @@ function ResourceEditForm({
         />
       </div>
 
-      <div className="flex items-center justify-between pt-1">
-        {onDelete ? (
-          <ResourceDeleteButton resourceName={resource.name} onDelete={() => onDelete(resource.id)} />
-        ) : <div />}
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <TrackUsesFields
+          checked={Boolean(editTracked)}
+          onToggle={setEditTracked}
+          max={editMax}
+          setMax={setEditMax}
+          reset={editReset}
+          setReset={setEditReset}
+          maxLabel="Edit Max Uses"
+          resetLabel="Edit Reset Timing"
+        />
 
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center space-x-2 ml-auto">
+          {onDelete && (
+            <ResourceDeleteButton resourceName={resource.name} onDelete={() => onDelete(resource.id)} />
+          )}
           <button
             type="button"
             onClick={onCancel}
@@ -676,45 +699,18 @@ function FeatForm({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="flex items-center space-x-2 text-slate-300 text-xs cursor-pointer select-none">
-            <input
-              type="checkbox"
-              aria-label="Track Resource"
-              checked={trackResource}
-              onChange={(e) => setTrackResource(e.target.checked)}
-              className="rounded bg-dnd-panel text-dnd-gold focus:ring-0"
-            />
-            <span>Track Resource</span>
-          </label>
-
-          {trackResource && (
-            <div className="flex items-center space-x-1.5 pl-1">
-              <label className="flex items-center space-x-1 text-[10px] text-slate-400">
-                <span>Max</span>
-                <input
-                  type="number"
-                  min="1"
-                  aria-label="Tracked Resource Max"
-                  value={resourceMax}
-                  onChange={(e) => setResourceMax(e.target.value)}
-                  className="w-12 px-1.5 py-0.5 rounded bg-dnd-panel text-slate-200 text-xs text-center focus:outline-none focus:ring-1 focus:ring-white/20"
-                />
-              </label>
-              <select
-                aria-label="Tracked Resource Reset"
-                value={resourceReset}
-                onChange={(e) => setResourceReset(e.target.value)}
-                className="px-1.5 py-0.5 rounded bg-dnd-panel text-slate-200 text-xs focus:outline-none focus:ring-1 focus:ring-white/20"
-              >
-                <option value="LR">Long Rest</option>
-                <option value="SR">Short Rest</option>
-                <option value="Dawn">Dawn</option>
-                <option value="Manual">Manual</option>
-              </select>
-            </div>
-          )}
-        </div>
+        <TrackUsesFields
+          checked={Boolean(trackResource)}
+          onToggle={setTrackResource}
+          max={resourceMax}
+          setMax={setResourceMax}
+          reset={resourceReset}
+          setReset={setResourceReset}
+          label="Add Linked Feature"
+          hint="Adds this feat to Features to track its uses"
+          maxLabel="Tracked Resource Max"
+          resetLabel="Tracked Resource Reset"
+        />
 
         <div className="flex items-center space-x-2 ml-auto">
           <button
@@ -1759,55 +1755,6 @@ export default function ResourcesCard({
               />
             </div>
             <div className="flex items-end gap-2 shrink-0 flex-wrap">
-              <button
-                type="button"
-                aria-pressed={Boolean(newResourceTracked)}
-                onClick={() => setNewResourceTracked((prev) => !prev)}
-                className={`px-2 py-1 rounded text-xs font-medium transition-colors cursor-pointer h-[26px] whitespace-nowrap ${
-                  newResourceTracked
-                    ? 'bg-dnd-gold/15 text-dnd-gold'
-                    : 'bg-dnd-panel/70 text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                Track Uses
-              </button>
-
-              {newResourceTracked && (
-                <>
-                  <div className="w-16">
-                    <label htmlFor="res-max" className="block text-[10px] text-slate-400 mb-0.5 text-center">
-                      Max Uses
-                    </label>
-                    <input
-                      id="res-max"
-                      aria-label="Max Uses"
-                      type="number"
-                      min="1"
-                      value={newResourceMax}
-                      onChange={(e) => setNewResourceMax(e.target.value)}
-                      className="w-full px-2 py-1 rounded bg-dnd-panel/70 text-slate-200 text-xs text-center focus:outline-none focus:ring-1 focus:ring-white/20 h-[26px]"
-                    />
-                  </div>
-                  <div className="w-28">
-                    <label htmlFor="res-reset" className="block text-[10px] text-slate-400 mb-0.5">
-                      Reset Timing
-                    </label>
-                    <select
-                      id="res-reset"
-                      aria-label="Reset Timing"
-                      value={newResourceReset}
-                      onChange={(e) => setNewResourceReset(e.target.value)}
-                      className="w-full px-2 py-1 rounded bg-dnd-panel/70 text-slate-200 text-xs focus:outline-none focus:ring-1 focus:ring-white/20 h-[26px]"
-                    >
-                      <option value="LR">Long Rest</option>
-                      <option value="SR">Short Rest</option>
-                      <option value="Dawn">Dawn</option>
-                      <option value="Manual">Manual</option>
-                    </select>
-                  </div>
-                </>
-              )}
-
               <ColorDropdown
                 colors={RESOURCE_COLORS}
                 color={newResourceColor}
@@ -1831,7 +1778,16 @@ export default function ResourcesCard({
               onChange={(e) => setNewResourceNote(e.target.value)}
             />
           </div>
-          <div className="flex items-center justify-end space-x-2 pt-1">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <TrackUsesFields
+              checked={Boolean(newResourceTracked)}
+              onToggle={setNewResourceTracked}
+              max={newResourceMax}
+              setMax={setNewResourceMax}
+              reset={newResourceReset}
+              setReset={setNewResourceReset}
+            />
+            <div className="flex items-center space-x-2 ml-auto">
             <button
               type="button"
               onClick={() => {
@@ -1852,6 +1808,7 @@ export default function ResourcesCard({
             >
               Save Feature
             </button>
+            </div>
           </div>
         </form>
       )}

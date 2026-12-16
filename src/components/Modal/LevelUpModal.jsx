@@ -405,7 +405,7 @@ export default function LevelUpModal({
   const visibleChoices = (summary?.choices || []).filter((t) => !(asiDue && t.id.startsWith('asi-')));
 
   return (
-    <div className="fixed inset-0 bg-slate-950/75 backdrop-blur-md z-50 flex items-center justify-center p-4 animate-in fade-in overscroll-contain">
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-md z-50 flex items-center justify-center p-4 animate-in fade-in overscroll-contain">
       <div className="bg-dnd-card rounded-2xl p-4 sm:p-5 max-w-md w-full shadow-2xl space-y-4">
         {/* Header */}
         <div className="flex items-center justify-between pb-2 border-b border-white/5">

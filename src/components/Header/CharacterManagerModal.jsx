@@ -2,6 +2,7 @@ import React, { useState, useMemo, useRef, useContext } from 'react';
 import { createPortal } from 'react-dom';
 import useTwoClickConfirm from '../../hooks/useTwoClickConfirm';
 import { useScrollLock } from '../../hooks/useScrollLock';
+import useModalEnter from '../../hooks/useModalEnter';
 import {
   X,
   User,
@@ -82,6 +83,7 @@ export default function CharacterManagerModal({
   onDeleteProfile,
   onExport,
   onImport,
+  onReopen, // opens this modal again; given to New Character as its way back
 }) {
   const { signedIn, getStatus, onSyncCharacter } = useContext(CloudSyncContext);
   const [search, setSearch] = useState('');
@@ -132,11 +134,12 @@ export default function CharacterManagerModal({
   }, [profiles, search, sortBy]);
 
   const handleCreateNew = () => {
-    onCreateProfile();
+    onCreateProfile(onReopen ? { onBack: onReopen } : undefined);
     onClose();
   };
 
   useScrollLock(isOpen);
+  const enter = useModalEnter(isOpen);
 
   if (!isOpen) return null;
 
@@ -147,8 +150,8 @@ export default function CharacterManagerModal({
 
   // ponytail: portal escapes ancestors with will-change/transform that trap `fixed` positioning
   return createPortal(
-    <div className="fixed inset-0 bg-slate-950/75 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in overscroll-contain">
-      <div className="bg-dnd-card rounded-2xl p-4 sm:p-5 max-w-xl w-full shadow-2xl space-y-4 max-h-[90vh] flex flex-col min-w-0">
+    <div className={`fixed inset-0 bg-black/50 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-4 ${enter.backdrop} overscroll-contain`}>
+      <div className={`bg-dnd-card rounded-2xl p-4 sm:p-5 max-w-xl w-full shadow-2xl space-y-4 max-h-[90vh] flex flex-col min-w-0 ${enter.panel}`}>
         {/* Modal Header */}
         <div className="flex items-center justify-between pb-3 flex-shrink-0">
           <div className="flex items-center space-x-2.5">

@@ -6,7 +6,7 @@
  * choices (ASI or feat, spells, ...) stay as checklist items.
  */
 
-import { getAbilityModifier, getClassHitDie, getEffectiveAbilities } from './dndCalculations';
+import { getAbilityModifier, getClassHitDie, getEffectiveAbilities, getProficiencyBonus } from './dndCalculations';
 import { baseFeatureName, getFeatureResource } from './featureResources';
 import { getLevelUpChecklist, getSubclassLevel } from './levelUpRules';
 import { calculateMulticlassSpellSlots, getCharacterClasses } from './spellSlots';
@@ -209,15 +209,21 @@ export function planLevelUp({ character, classRecord = null, className, subclass
     ruleset,
     abilityMods,
     classTable: classRecord?.table,
+    proficiencyBonus: getProficiencyBonus(totalLevel),
   });
-  const resourceOptsBefore = (level) => ({ ...resourceOpts(level), abilityMods: modsBefore });
+  const resourceOptsBefore = (level) => ({
+    ...resourceOpts(level),
+    abilityMods: modsBefore,
+    proficiencyBonus: getProficiencyBonus(Math.max(1, totalLevel - 1)),
+  });
 
   // 1. Existing resources whose uses follow the rules
   const resourceChanges = [];
   let resources = (Array.isArray(sheet.trackedResources) ? sheet.trackedResources : []).map((r) => {
     if (!r?.tracked || oldClassLevel === 0) return r;
-    const before = getFeatureResource(r.name, resourceOptsBefore(oldClassLevel));
-    const after = getFeatureResource(r.name, resourceOpts(newClassLevel));
+    // A feature the table does not list is read from its own text, as it was when it was added
+    const before = getFeatureResource(r.name, { ...resourceOptsBefore(oldClassLevel), description: r.note });
+    const after = getFeatureResource(r.name, { ...resourceOpts(newClassLevel), description: r.note });
     if (!before || !after) return r;
     const oldMax = Number(r.max) || 0;
     const follows = r.autoMax || oldMax === before.max;
@@ -312,7 +318,8 @@ export function planLevelUp({ character, classRecord = null, className, subclass
       upgradedFeatures.push({ name: existing.name, level: Number(f.level), description });
       continue;
     }
-    const uses = getFeatureResource(name, resourceOpts(newClassLevel));
+    // The table first; a feature it does not list is read from its own text
+    const uses = getFeatureResource(name, { ...resourceOpts(newClassLevel), description });
     const entry = buildFeatureEntry({
       id: newResourceId(resources.length),
       name,

@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 import React from 'react';
 import CharacterBuilderModal from './CharacterBuilderModal';
+import { resetBuilderDataCache } from '../../utils/builderData';
+import { resetFeatsCatalogueCache } from '../../utils/featsCatalogue';
 
 describe('CharacterBuilderModal', () => {
   const mockClasses = [
@@ -150,6 +152,137 @@ describe('CharacterBuilderModal', () => {
       if (url.includes('spells.json')) return Promise.resolve({ ok: true, json: async () => [] });
       return Promise.resolve({ ok: false });
     });
+  });
+
+  it('searches the backgrounds by name, feat or book and shows the book of the ones outside the Player\'s Handbook', async () => {
+    // Harper comes first, as Aberrant Heir does in the real list
+    const backgrounds = [
+      { id: 'harper-2024', name: 'Harper', edition: '2024', source: 'FRHoF', sourceName: 'Forgotten Realms: Heroes of Faerûn', eligibleAbilities: ['dex', 'int', 'cha'], originFeat: 'Harper Agent', skillProficiencies: [] },
+      ...mockBackgrounds,
+      { id: 'sage-2024', name: 'Sage', edition: '2024', source: 'XPHB', sourceName: "Player's Handbook (2024)", eligibleAbilities: ['con', 'int', 'wis'], originFeat: 'Magic Initiate (Wizard)', skillProficiencies: [] },
+    ];
+    global.fetch = vi.fn().mockImplementation((url) => {
+      if (url.includes('classes.json')) return Promise.resolve({ ok: true, json: async () => mockClasses });
+      if (url.includes('species.json')) return Promise.resolve({ ok: true, json: async () => mockSpecies });
+      if (url.includes('backgrounds.json')) return Promise.resolve({ ok: true, json: async () => backgrounds });
+      return Promise.resolve({ ok: true, json: async () => [] });
+    });
+    resetBuilderDataCache();
+    render(<CharacterBuilderModal isOpen={true} onClose={vi.fn()} onCreate={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: /Continue/i }));
+    fireEvent.change(await screen.findByPlaceholderText(/e\.g\. Gale of Waterdeep/i), { target: { value: 'Test' } });
+    fireEvent.click(screen.getByRole('button', { name: /Continue/i }));
+    expect(await screen.findByRole('heading', { name: /Choose your class/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Continue/i }));
+    expect(await screen.findByRole('heading', { name: /Choose your background/i })).toBeInTheDocument();
+
+    const grid = screen.getByTestId('background-grid');
+    const cards = () => within(grid).getAllByRole('button').map((b) => b.textContent);
+    const pressed = () => within(grid).getAllByRole('button').filter((b) => b.className.includes('ring-1')).map((b) => b.textContent);
+    // The default pick is the first Player's Handbook background, not the first of every book
+    expect(pressed()).toHaveLength(1);
+    expect(pressed()[0]).toContain('Soldier');
+    // Books other than the Player's Handbook stay out of the list until asked for
+    expect(cards()).toHaveLength(2);
+    expect(within(grid).queryByText('Harper')).not.toBeInTheDocument();
+    const moreBooks = screen.getByRole('button', { name: 'Show More Books (1)' });
+    expect(moreBooks).toHaveAttribute('aria-pressed', 'false');
+    expect(grid).toHaveClass('max-h-48');
+    // A search counts what it would find in the hidden books
+    fireEvent.change(screen.getByLabelText('Search Backgrounds'), { target: { value: 'zzz' } });
+    expect(screen.getByRole('button', { name: 'Show More Books (0)' })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Search Backgrounds'), { target: { value: '' } });
+    fireEvent.click(moreBooks);
+    expect(screen.getByRole('button', { name: 'Show Fewer Books' })).toHaveAttribute('aria-pressed', 'true');
+    // Taller, so three rows of the three-line cards stay in view
+    expect(grid).toHaveClass('max-h-[250px]');
+    expect(cards()).toHaveLength(3);
+    // Hiding the books again only hides their cards: a pick from one of them stays picked
+    fireEvent.click(within(grid).getByText('Harper'));
+    expect(pressed()[0]).toContain('Harper');
+    fireEvent.click(screen.getByRole('button', { name: 'Show Fewer Books' }));
+    expect(cards()).toHaveLength(2);
+    expect(pressed()).toHaveLength(0);
+    // ...and the detail card below still shows it
+    expect(screen.getByTestId('background-origin-feat-card')).toHaveTextContent('Origin Feat: Harper Agent');
+    fireEvent.click(screen.getByRole('button', { name: 'Show More Books (1)' }));
+    // The book is named only outside the Player's Handbook
+    expect(within(grid).getByText('Forgotten Realms: Heroes of Faerûn')).toBeInTheDocument();
+    expect(within(grid).queryByText("Player's Handbook (2024)")).not.toBeInTheDocument();
+
+    const search = screen.getByLabelText('Search Backgrounds');
+    fireEvent.change(search, { target: { value: 'harp' } });
+    expect(cards()).toHaveLength(1);
+    expect(cards()[0]).toContain('Harper');
+    fireEvent.change(search, { target: { value: 'magic initiate' } });
+    expect(cards()[0]).toContain('Sage');
+    fireEvent.change(search, { target: { value: 'faerûn' } });
+    expect(cards()[0]).toContain('Harper');
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(cards()).toHaveLength(3);
+    resetBuilderDataCache();
+  });
+
+  it('lets you pick the feat and the skills a background leaves open, and saves them', async () => {
+    const backgrounds = [
+      ...mockBackgrounds,
+      {
+        id: 'haunted-one-2024', name: 'Haunted One', edition: '2024', source: 'RHW', sourceName: 'Ravenloft', eligibleAbilities: ['con', 'int', 'wis'],
+        originFeat: 'Survivor', originFeatOptions: ['Survivor'], originFeatCategory: 'Dark Gift',
+        skillProficiencies: ['arcana'], skillChoice: { count: 1, from: ['history', 'religion'] },
+      },
+    ];
+    const feats = [
+      { name: 'Survivor', source: 'RHW', typeLine: 'Origin Feat', description: 'Origin Feat\n\nYou endure.' },
+      { name: 'Living Shadow', source: 'RHW', typeLine: 'Dark Gift', description: 'Dark Gift\n\nYour shadow moves.' },
+      { name: 'Watchers', source: 'RHW', typeLine: 'Dark Gift', description: 'Dark Gift\n\nEyes follow you.' },
+    ];
+    global.fetch = vi.fn().mockImplementation((url) => {
+      if (url.includes('classes.json')) return Promise.resolve({ ok: true, json: async () => mockClasses });
+      if (url.includes('species.json')) return Promise.resolve({ ok: true, json: async () => mockSpecies });
+      if (url.includes('backgrounds.json')) return Promise.resolve({ ok: true, json: async () => backgrounds });
+      if (url.includes('feats.json')) return Promise.resolve({ ok: true, json: async () => feats });
+      return Promise.resolve({ ok: true, json: async () => [] });
+    });
+    resetBuilderDataCache();
+    resetFeatsCatalogueCache();
+    const onCreate = vi.fn();
+    render(<CharacterBuilderModal isOpen={true} onClose={vi.fn()} onCreate={onCreate} />);
+    fireEvent.click(await screen.findByRole('button', { name: /Continue/i }));
+    fireEvent.change(await screen.findByPlaceholderText(/e\.g\. Gale of Waterdeep/i), { target: { value: 'Test' } });
+    fireEvent.click(screen.getByRole('button', { name: /Continue/i }));
+    expect(await screen.findByRole('heading', { name: /Choose your class/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Continue/i }));
+    expect(await screen.findByRole('heading', { name: /Choose your background/i })).toBeInTheDocument();
+
+    // A background with nothing to choose shows no pickers
+    expect(screen.queryByTestId('background-feat-choice')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('background-skill-choice')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Show More Books/ }));
+    fireEvent.click(within(screen.getByTestId('background-grid')).getByText('Haunted One'));
+    const featChoice = await screen.findByTestId('background-feat-choice');
+    // The feat the book names first is the starting pick
+    expect(within(featChoice).getByRole('button', { name: 'Survivor' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('background-origin-feat-description')).toHaveTextContent('You endure.');
+    fireEvent.click(within(featChoice).getByRole('button', { name: 'Living Shadow' }));
+    expect(screen.getByTestId('background-origin-feat-card')).toHaveTextContent('Origin Feat: Living Shadow');
+    expect(screen.getByTestId('background-origin-feat-description')).toHaveTextContent('Your shadow moves.');
+
+    const skillChoice = screen.getByTestId('background-skill-choice');
+    expect(skillChoice).toHaveTextContent('Choose 1 Skill Proficiency (0/1)');
+    fireEvent.click(within(skillChoice).getByRole('button', { name: 'Religion' }));
+    expect(skillChoice).toHaveTextContent('(1/1)');
+
+    fireEvent.click(screen.getByRole('button', { name: /8\.\s*Equipment/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Create Character/i }));
+    const created = onCreate.mock.calls[0][0];
+    expect(created.sheet.feats.map((f) => f.name)).toContain('Living Shadow');
+    expect(created.sheet.feats.map((f) => f.name)).not.toContain('Survivor');
+    expect(created.sheet.skills.religion).toBe('proficient');
+    expect(created.sheet.skills.arcana).toBe('proficient');
+    resetBuilderDataCache();
+    resetFeatsCatalogueCache();
   });
 
   it('does not render when isOpen is false', () => {
@@ -352,9 +485,17 @@ describe('CharacterBuilderModal', () => {
     // Verify modal has consistent, fixed height classes
     const modalPanel = container.querySelector('.max-w-3xl');
     expect(modalPanel).toHaveClass('h-[88vh]', 'sm:h-[90vh]', 'max-h-[860px]');
+    // No outer shell: the header, the sections and the footer are separate containers
+    expect(modalPanel).not.toHaveClass('bg-dnd-card');
+    expect(screen.getByTestId('builder-header-card')).toHaveClass('bg-dnd-card', 'rounded-2xl');
+    expect(screen.getByTestId('builder-footer-card')).toHaveClass('bg-dnd-card', 'rounded-2xl');
+    expect(container.querySelector('#builder-section-ruleset').parentElement).not.toHaveClass('p-3', 'bg-dnd-bg');
 
     // Verify all long-form sections are mounted in DOM
     expect(container.querySelector('#builder-section-ruleset')).toBeInTheDocument();
+    // Each section is its own container
+    expect(container.querySelector('#builder-section-ruleset')).toHaveClass('bg-dnd-card', 'rounded-2xl');
+    expect(container.querySelector('#builder-section-class')).not.toHaveClass('border-t');
     expect(container.querySelector('#builder-section-identity')).toBeInTheDocument();
     expect(container.querySelector('#builder-section-class')).toBeInTheDocument();
     expect(container.querySelector('#builder-section-background')).toBeInTheDocument();
@@ -526,6 +667,20 @@ describe('CharacterBuilderModal', () => {
     // Click 2024 card
     fireEvent.click(screen.getByText(/D&D 5th Edition 2024/i));
     expect(scrollContainer.scrollTo).toHaveBeenLastCalledWith({ top: 0, behavior: 'smooth' });
+  });
+
+  it('scrolls a section flush to the top, leaving no strip of the section before it', async () => {
+    render(<CharacterBuilderModal isOpen={true} onClose={vi.fn()} onCreate={vi.fn()} />);
+    expect(await screen.findByRole('heading', { name: /Choose your ruleset/i })).toBeInTheDocument();
+
+    const identitySection = document.getElementById('builder-section-identity');
+    const scrollContainer = identitySection.parentElement;
+    scrollContainer.scrollTo = vi.fn();
+    scrollContainer.getBoundingClientRect = () => ({ top: 100 });
+    identitySection.getBoundingClientRect = () => ({ top: 340 });
+
+    fireEvent.click(screen.getByRole('button', { name: /Continue/i }));
+    expect(scrollContainer.scrollTo).toHaveBeenLastCalledWith({ top: 240, behavior: 'smooth' });
   });
 
   it('scrolls to bottom when clicking either equipment option in Equipment step', async () => {
@@ -803,6 +958,10 @@ describe('CharacterBuilderModal', () => {
     const loreTextarea = screen.getByPlaceholderText(/Write character background, origin, or personal history/i);
     expect(loreTextarea).toBeInTheDocument();
     expect(loreTextarea).toHaveClass('block');
+    // Grows with its text like Character Lore on the sheet: no drag handle, four lines at least
+    expect(loreTextarea).toHaveClass('resize-none', 'transition-[height]');
+    expect(loreTextarea).not.toHaveClass('resize-y');
+    expect(loreTextarea.style.minHeight).toBe('90px');
   });
 
   it('opens ImageCropModal upon file selection in Identity step and sets portrait on apply without forcing aspect ratio', async () => {

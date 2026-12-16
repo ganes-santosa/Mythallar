@@ -38,6 +38,8 @@ export function buildLevel1Character({
   racialChoice = {}, // 2014 racial custom choice (e.g. Half-Elf)
   classOptionPicks = {}, // either/or class features: { 'Divine Order': 'Protector' }
   chosenSkills = [], // array of skill keys (e.g. 'athletics', 'perception')
+  backgroundSkills = [], // skill keys picked where the background gives a choice
+  backgroundFeat = null, // feat picked where the background offers several; default is its originFeat
   chosenLanguages = [], // array of chosen language names
   startingWealthMode = 'gear', // 2014: 'gear' | 'wealth'
   rolledGold = 0, // 2014 rolled starting wealth
@@ -84,6 +86,8 @@ export function buildLevel1Character({
   const allProficientSkills = new Set([
     ...(chosenSkills || []),
     ...(selectedBackground?.skillProficiencies || []),
+    // Skills picked where the background leaves a choice (Haunted One, Cloistered Scholar)
+    ...(backgroundSkills || []),
   ]);
   const skillsState = { ...defaultSheet.skills };
   for (const skillKey of allProficientSkills) {
@@ -151,9 +155,11 @@ export function buildLevel1Character({
     }
   };
 
-  if (ruleset === '2024' && selectedBackground?.originFeat) {
-    addStartingFeat(selectedBackground.originFeat, {
-      isOriginFeat: true,
+  // 2024 backgrounds give an Origin Feat; a few older ones (Strixhaven, Dragonlance) give a feat too
+  const backgroundFeatName = backgroundFeat || selectedBackground?.originFeat;
+  if (selectedBackground && backgroundFeatName) {
+    addStartingFeat(backgroundFeatName, {
+      isOriginFeat: ruleset === '2024',
       fallbackNote: `Granted by the ${selectedBackground.name} background.`,
     });
   }

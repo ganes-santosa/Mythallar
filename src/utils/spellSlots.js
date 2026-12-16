@@ -298,6 +298,8 @@ const PREPARED_SPELLS_2024 = {
   Warlock: [2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15],
   Paladin: HALF_PREPARED_2024,
   Ranger: HALF_PREPARED_2024,
+  // Eberron: Forge of the Artificer (the 2024 Artificer)
+  Artificer: HALF_PREPARED_2024,
 };
 
 // Eldritch Knight / Arcane Trickster: spells known (2014) or prepared (2024), from level 3
@@ -417,7 +419,7 @@ export function getEffectiveMaxPreparedInfo(character) {
   for (const { c, ability, mod, limit } of limits) {
     if (limit === null) continue;
     total += limit;
-    const fromTable = is2024(ruleset) && c.className !== 'Artificer';
+    const fromTable = is2024(ruleset);
     const halfLevel = c.className === 'Paladin' || c.className === 'Artificer';
     const modText = mod < 0 ? `- ${Math.abs(mod)}` : `+ ${mod}`;
     breakdown.push({

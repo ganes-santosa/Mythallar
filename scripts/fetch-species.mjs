@@ -2,6 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { clean5eText, parseEntries } from '../src/utils/textCleaner.js';
+import { resolveItemCopies } from './itemEntries.mjs';
+import { isExcludedSource, loadSourceInfo } from './sources.mjs';
+import { pickSpeciesVariants } from './speciesSources.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -9,11 +12,10 @@ const __dirname = path.dirname(__filename);
 const BASE_URL = 'https://raw.githubusercontent.com/5etools-mirror-3/5etools-src/main/data/races.json';
 const OUTPUT_FILE = path.resolve(__dirname, '../public/data/species.json');
 
-const ALLOWED_SOURCES = new Set([
-  'XPHB', 'PHB', 'MPMM', 'VGM', 'MTF', 'FTD', 'ERLW', 'GGR', 'MOT', 'VRGR',
-  'WBtW', 'AAG', 'EGW', 'DSotDQ', 'SCC', 'EEPC', 'TCE', 'AI', 'OGA', 'LR', 'SCAG', 'DMG',
-  'PSA', 'PSK', 'PSX', 'PSZ', 'PSI', 'PSD',
-]);
+// Every book is read (see sources.mjs) except these two, which are older prints of a species the
+// app already has from a later book (Tortle, Goblin).
+const SKIPPED_SPECIES_SOURCES = new Set(['TTP', 'AWM']);
+const readsSource = (source) => !isExcludedSource(source) && !SKIPPED_SPECIES_SOURCES.has(source);
 
 const EXCLUDE_MONSTERS = new Set([
   'Skeleton', 'Zombie', 'Troglodyte', 'Grimlock', 'Bullywug', 'Kuo-Toa', 'Gnoll', 'Merfolk',
@@ -88,17 +90,19 @@ const GNOME_2024_LINEAGES = [
 async function run() {
   console.log('Fetching comprehensive races & species from 5etools mirror (main branch)...');
   const data = await fetchJSON(BASE_URL);
-  const rawRaces = data.race || [];
+  const sourceInfo = await loadSourceInfo();
+  // Written out first: some species are "the same as X, with these changes"
+  const rawRaces = resolveItemCopies(data.race || []);
   const rawSubraces = data.subrace || [];
 
   // Filter out invalid/monster records
-  const validRaces = rawRaces.filter((r) => ALLOWED_SOURCES.has(r.source) && !EXCLUDE_MONSTERS.has(r.name));
+  const validRaces = rawRaces.filter((r) => readsSource(r.source) && !EXCLUDE_MONSTERS.has(r.name));
 
   // Map subraces by parent race name
   const subraceMap = {};
   for (const s of rawSubraces) {
     if (!s.name) continue;
-    if (!ALLOWED_SOURCES.has(s.source)) continue;
+    if (!readsSource(s.source)) continue;
     const parent = s.raceName || s._copy?.raceName;
     if (!parent) continue;
     if (!subraceMap[parent]) subraceMap[parent] = [];
@@ -115,12 +119,8 @@ async function run() {
   const results = [];
 
   for (const [raceName, variants] of Object.entries(raceGroups)) {
-    // 1. Check for 2024 print (XPHB)
-    const xphbVariant = variants.find((v) => v.source === 'XPHB');
-    // 2. Check for 2014 core (PHB) or premier source (MPMM, VGM, ERLW, EEPC, etc.)
-    const phbVariant = variants.find((v) => v.source === 'PHB');
-    const mpmmVariant = variants.find((v) => v.source === 'MPMM');
-    const classicVariant = phbVariant || variants.find((v) => v.source === 'VGM') || variants.find((v) => v.source === 'ERLW') || variants.find((v) => v.source === 'EEPC') || variants[0];
+    // Which print serves which ruleset (see speciesSources.mjs)
+    const { xphbVariant, modernVariant, mpmmVariant, classicVariant, extraModern } = pickSpeciesVariants(variants, sourceInfo);
 
     const sourceSubraces = subraceMap[raceName] || [];
 
@@ -173,7 +173,7 @@ async function run() {
 
     // --- CREATE 2024 ENTRY ---
     // If there is an XPHB variant, use it. Otherwise, adapt modern 5e race for 2024!
-    const target2024 = xphbVariant || mpmmVariant || classicVariant;
+    const target2024 = xphbVariant || modernVariant || mpmmVariant || classicVariant;
     if (target2024) {
       const traits = (target2024.entries || [])
         .filter((e) => e.name && !['Age', 'Alignment', 'Size', 'Speed', 'Languages', 'Creature Type'].includes(e.name))
@@ -266,8 +266,8 @@ async function run() {
             speed: s.speed ?? speed,
           })),
         ];
-      } else if (parsed2014Subraces.length > 0) {
-        // Reuse subraces for species that have subraces
+      } else if (parsed2014Subraces.length > 0 && target2024 !== modernVariant) {
+        // Reuse subraces for species that have subraces (a 2024 book's print has its options in its own traits)
         subraces2024 = parsed2014Subraces.map((s) => ({
           ...s,
           id: s.id.replace('-2014', '-2024'),
@@ -292,7 +292,7 @@ async function run() {
     }
 
     // --- CREATE 2014 ENTRY ---
-    const target2014 = classicVariant || xphbVariant;
+    const target2014 = classicVariant || xphbVariant || modernVariant;
     if (target2014) {
       const baseBonuses = parseAbilities(target2014.ability);
       const traits = (target2014.entries || [])
@@ -340,6 +340,31 @@ async function run() {
         traits: traits.length > 0 ? traits : [{ name: `${raceName} Traits`, description: `Racial traits of ${raceName}.` }],
         subraces: subraces2014,
         description: clean5eText(parseEntries(target2014.entries?.slice(0, 2) || []).join(' ')),
+      });
+    }
+
+    // A 2024 book's own version of a species the 2024 Player's Handbook already has (a Lorwyn Elf):
+    // a separate 2024 entry named after its book
+    for (const extra of extraModern) {
+      const traits = (extra.entries || [])
+        .filter((e) => e.name && !['Age', 'Alignment', 'Size', 'Speed', 'Languages', 'Creature Type'].includes(e.name))
+        .map((e) => ({
+          name: clean5eText(e.name),
+          description: clean5eText(parseEntries(e.entries || [e]).join('\n\n')),
+        }));
+      const sizes = Array.isArray(extra.size) ? extra.size.map((s) => (s === 'M' ? 'Medium' : s === 'S' ? 'Small' : s)) : ['Medium'];
+      results.push({
+        id: `${raceName.toLowerCase().replace(/\s+/g, '-')}-${extra.source.toLowerCase()}-2024`,
+        name: `${raceName} (${sourceInfo.bookName(extra.source)})`,
+        edition: '2024',
+        source: extra.source,
+        speed: typeof extra.speed === 'number' ? extra.speed : (extra.speed?.walk || 30),
+        size: sizes.join(' or '),
+        darkvision: extra.darkvision || 0,
+        abilityBonuses: {},
+        traits: traits.length > 0 ? traits : [{ name: `${raceName} Traits`, description: `Innate traits of ${raceName}.` }],
+        subraces: [],
+        description: clean5eText(parseEntries(extra.entries?.slice(0, 2) || []).join(' ')),
       });
     }
   }

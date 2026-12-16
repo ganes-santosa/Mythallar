@@ -11,7 +11,7 @@ export const SOURCE_NAMES = {
   AAG: "Astral Adventurer's Guide",
   AI: 'Acquisitions Incorporated',
   'AitFR-AVT': 'Adventures in the Forgotten Realms: A Verdant Tomb',
-  AU: 'Unearthed Arcana (third-party)',
+  AU: 'Arcana Unleashed',
   UA: 'Unearthed Arcana (third-party)',
   BMT: 'The Book of Many Things',
   EFA: 'Eberron: Forge of the Artificer',

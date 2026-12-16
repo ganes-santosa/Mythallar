@@ -325,3 +325,21 @@ export function filterFeatOptions(options = [], query = '') {
   }
   return [...starts, ...contains];
 }
+
+/**
+ * Feat names a background lets the player choose between: the ones it names, then every feat of
+ * the category it offers (`originFeatCategory`, e.g. "Dark Gift"). Empty when there is no choice.
+ */
+export function backgroundFeatChoices(background, catalogue = []) {
+  if (!background?.originFeatOptions && !background?.originFeatCategory) return [];
+  const names = [...(background.originFeatOptions || [])];
+  const category = String(background.originFeatCategory || '').toLowerCase();
+  if (category) {
+    const inCategory = (Array.isArray(catalogue) ? catalogue : [])
+      .filter((f) => String(f?.typeLine || '').toLowerCase().startsWith(category))
+      .map((f) => f.name)
+      .sort((a, b) => a.localeCompare(b));
+    for (const name of inCategory) if (!names.includes(name)) names.push(name);
+  }
+  return names.length > 1 ? names : [];
+}

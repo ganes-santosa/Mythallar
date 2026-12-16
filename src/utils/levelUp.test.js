@@ -142,6 +142,35 @@ describe('planLevelUp', () => {
     expect(summary.resourceChanges).toEqual([{ name: 'Second Wind', from: 2, to: 3 }]);
   });
 
+  it('gives a counter to a new feature whose own text states its uses', () => {
+    const record = {
+      ...FIGHTER_2024,
+      features: [
+        ...FIGHTER_2024.features,
+        { name: 'Grim Resolve', level: 2, description: 'You can use this feature a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest.' },
+      ],
+    };
+    const { next } = planLevelUp({ character: makeFighter(), classRecord: record, className: 'Fighter', hpGain: 6 });
+    expect(next.sheet.trackedResources.find((r) => r.name === 'Grim Resolve')).toEqual(
+      expect.objectContaining({ tracked: true, max: 2, current: 2, resetOn: 'LR', autoMax: true })
+    );
+  });
+
+  it('raises a counter read from the text when the Proficiency Bonus goes up', () => {
+    const note = 'Class Feature\n\nYou can use this feature a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest.';
+    const { next, summary } = planLevelUp({
+      character: makeFighter({
+        level: 4,
+        resources: [{ id: 'r9', name: 'Grim Resolve', tracked: true, max: 2, current: 1, resetOn: 'LR', note, color: 'none', autoMax: true }],
+      }),
+      classRecord: FIGHTER_2024,
+      className: 'Fighter',
+      hpGain: 6,
+    });
+    expect(next.sheet.trackedResources.find((r) => r.name === 'Grim Resolve')).toEqual(expect.objectContaining({ max: 3, current: 2 }));
+    expect(summary.resourceChanges).toEqual([{ name: 'Grim Resolve', from: 2, to: 3 }]);
+  });
+
   it('leaves a hand-set max alone', () => {
     const character = makeFighter({
       level: 3,

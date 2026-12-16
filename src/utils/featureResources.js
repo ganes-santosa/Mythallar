@@ -13,6 +13,9 @@
  *
  * Features that regain one use on a Short Rest and all on a Long Rest count as LR with
  * `srRegain: 1` (see getShortRestRegain).
+ *
+ * A feature the table does not list falls back to its own text (`detectUsesFromText`), so a new
+ * book's subclasses get a suggested counter without a line here. The table wins when both apply.
  */
 
 const RAGES = [[1, 2], [3, 3], [6, 4], [12, 5], [17, 6]];
@@ -136,7 +139,7 @@ function tableValue(classTable, column, classLevel) {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-function computeMax(spec, { classLevel, abilityMods = {}, classTable }) {
+function computeMax(spec, { classLevel, abilityMods = {}, classTable, proficiencyBonus }) {
   if (spec.column) {
     const fromTable = tableValue(classTable, spec.column, classLevel);
     if (fromTable !== null) return fromTable;
@@ -145,21 +148,63 @@ function computeMax(spec, { classLevel, abilityMods = {}, classTable }) {
   if (spec.classLevel) return classLevel + (spec.plus || 0);
   if (spec.perLevel) return spec.perLevel * classLevel;
   if (spec.ability) return Math.max(1, (Number(abilityMods[spec.ability]) || 0) + (spec.plus || 0)) * (spec.times || 1);
+  if (spec.proficiency) return Math.max(2, Number(proficiencyBonus) || 2 + Math.floor((classLevel - 1) / 4));
   return spec.fixed ?? 1;
+}
+
+const ABILITY_KEYS = { strength: 'str', dexterity: 'dex', constitution: 'con', intelligence: 'int', wisdom: 'wis', charisma: 'cha' };
+const COUNT_WORDS = { twice: 2, 'three times': 3, 'four times': 4 };
+const REST_RE = /(?:until|when|after) you finish a (short or long|short|long) rest|you must finish a (short or long|short|long) rest before/i;
+const ONCE_RES = [
+  /once you (?:use|do so|cast)[^.]*(?:until you finish a|you must finish a)/i,
+  /you (?:can't|cannot) (?:use|do so|cast)[^.]{0,60} again until you finish a/i,
+  /once[^.]{0,80}you (?:can't|cannot) [^.]{0,60}again until you finish a/i,
+  /can use (?:this|it)[^.]{0,40} once[^.]*until you finish a/i,
+  /you must finish a (?:short or long|short|long) rest before you can (?:do so|use|cast)[^.]{0,40} again/i,
+  /you regain the ability to (?:cast|use|do)[^.]{0,40} when you finish a/i,
+];
+
+/**
+ * Uses and reset read from a feature's own rules text, as `{ resetOn, max }` in the shape of a
+ * table rule, or null when the text does not describe counted uses that come back on a rest.
+ * Reads the common wordings only: "a number of times equal to your Wisdom modifier / Proficiency
+ * Bonus ... regain all expended uses when you finish a Long Rest", "twice ... regain all expended
+ * uses", and "once you use this feature, you can't use it again until you finish a ... Rest".
+ */
+export function detectUsesFromText(description) {
+  const text = String(description || '').replace(/\s+/g, ' ');
+  const rest = text.match(REST_RE);
+  if (!rest) return null;
+  const resetOn = /short/i.test(rest[1] || rest[2]) ? 'SR' : 'LR';
+
+  const regainsAll = /regain all (?:expended )?uses/i.test(text);
+  const ability = text.match(/number of times equal to your (strength|dexterity|constitution|intelligence|wisdom|charisma) modifier/i);
+  const count = text.match(/can (?:use|do so)[^.]{0,40}\b(twice|three times|four times)\b/i);
+  let max = null;
+  if (regainsAll && ability) max = { ability: ABILITY_KEYS[ability[1].toLowerCase()] };
+  else if (regainsAll && /number of times equal to your proficiency bonus/i.test(text)) max = { proficiency: true };
+  else if (regainsAll && count) max = { fixed: COUNT_WORDS[count[1].toLowerCase()] };
+  else if (ONCE_RES.some((re) => re.test(text))) max = { fixed: 1 };
+  return max ? { resetOn, max } : null;
 }
 
 /**
  * Uses and reset for a limited-use class feature at a class level, or null when the
- * feature has no counted uses (or isn't in the table).
+ * feature has no counted uses. The table decides; a feature it does not list is read from
+ * `description` when one is given. `proficiencyBonus` is the character's (it follows total level).
  */
-export function getFeatureResource(featureName, { className, classLevel = 1, ruleset = '2024', abilityMods = {}, classTable } = {}) {
+export function getFeatureResource(
+  featureName,
+  { className, classLevel = 1, ruleset = '2024', abilityMods = {}, classTable, description, proficiencyBonus } = {}
+) {
   const classRules = RULES[String(className || '').trim().toLowerCase()];
-  if (!classRules) return null;
-  const rule = classRules[baseFeatureName(featureName).toLowerCase()]?.[ruleset === '2014' ? 2014 : 2024];
+  const rule =
+    classRules?.[baseFeatureName(featureName).toLowerCase()]?.[ruleset === '2014' ? 2014 : 2024] ||
+    (description ? detectUsesFromText(description) : null);
   if (!rule) return null;
 
   const level = Math.max(1, Number(classLevel) || 1);
-  const max = computeMax(rule.max, { classLevel: level, abilityMods, classTable });
+  const max = computeMax(rule.max, { classLevel: level, abilityMods, classTable, proficiencyBonus });
   const resetOn = Array.isArray(rule.resetOn) ? byLevel(rule.resetOn, level) : rule.resetOn;
   return { max, resetOn };
 }

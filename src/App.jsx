@@ -66,6 +66,8 @@ export default function App() {
   // --- Character & Profile State ---
   const [profileData, setProfileData] = useState(() => loadCharacterProfiles());
   const [isCreateCharacterModalOpen, setIsCreateCharacterModalOpen] = useState(false);
+  const [createCharacterBack, setCreateCharacterBack] = useState(null); // reopens Character Profiles
+
   const [isCharacterBuilderModalOpen, setIsCharacterBuilderModalOpen] = useState(false);
   const [leftPaneView, setLeftPaneView] = useState('spells'); // 'spells' | 'sheet'
   const [mobileView, setMobileView] = useState(() => (profileData?.profiles?.length ? 'spellbook' : 'catalog')); // 'sheet' | 'spellbook' | 'catalog'
@@ -746,7 +748,11 @@ export default function App() {
     setProfileData((prev) => ({ ...prev, activeId: id }));
   }, []);
 
-  const handleOpenCreateCharacter = useCallback(() => {
+  // `options.onBack` is given by Character Profiles: the way back from the create choice.
+  // Other callers (empty state buttons) pass a click event or nothing.
+  const handleOpenCreateCharacter = useCallback((options) => {
+    const onBack = typeof options?.onBack === 'function' ? options.onBack : null;
+    setCreateCharacterBack(() => onBack);
     setIsCreateCharacterModalOpen(true);
   }, []);
 
@@ -2066,6 +2072,7 @@ export default function App() {
         onClose={() => setIsCreateCharacterModalOpen(false)}
         onCreate={handleSaveNewCharacter}
         onStartBuilder={handleStartCharacterBuilder}
+        onBack={createCharacterBack || undefined}
       />
 
       {/* Character Builder Modal */}

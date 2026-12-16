@@ -1379,6 +1379,7 @@ function CharacterSheetHeader({
       <CharacterManagerModal
         isOpen={showManagerModal}
         onClose={() => setShowManagerModal(false)}
+        onReopen={() => setShowManagerModal(true)}
         profiles={profiles}
         activeId={character.id}
         onSelectProfile={onSelectProfile}

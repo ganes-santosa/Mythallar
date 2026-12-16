@@ -239,6 +239,7 @@ export function matchFeatureSuggestions(query, list, { ruleset, classes = [], sp
       ruleset: f.edition,
       abilityMods,
       classTable,
+      description: f.description,
     });
     return uses && uses.max > 0 ? { ...entry, trackedResource: { max: uses.max, resetOn: uses.resetOn || 'LR' } } : entry;
   });

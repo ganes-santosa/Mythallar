@@ -7,18 +7,18 @@ describe('SourceHint', () => {
   it('shows the code and reveals the full name on click', () => {
     render(<SourceHint source="AU" />);
     expect(screen.getByText('AU')).toBeInTheDocument();
-    expect(screen.queryByText(/Unearthed Arcana/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Arcana Unleashed/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByLabelText('Full name of source AU'));
-    expect(screen.getByText(/Unearthed Arcana/)).toBeInTheDocument();
+    expect(screen.getByText(/Arcana Unleashed/)).toBeInTheDocument();
   });
 
   it('closes when clicking outside but not when clicking inside', () => {
     render(<SourceHint source="AU" />);
     fireEvent.click(screen.getByLabelText('Full name of source AU'));
-    fireEvent.mouseDown(screen.getByText(/Unearthed Arcana/));
-    expect(screen.getByText(/Unearthed Arcana/)).toBeInTheDocument();
+    fireEvent.mouseDown(screen.getByText(/Arcana Unleashed/));
+    expect(screen.getByText(/Arcana Unleashed/)).toBeInTheDocument();
     fireEvent.mouseDown(document.body);
-    expect(screen.queryByText(/Unearthed Arcana/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Arcana Unleashed/)).not.toBeInTheDocument();
   });
 
   it('falls back to the code for unknown sources and PHB when missing', () => {
