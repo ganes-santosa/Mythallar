@@ -1,6 +1,6 @@
 # HANDOFF
 
-## Release v3.4.2 (on master: phone Library windowing, item viewer toggle layout, subclass chip, Darkvision cell)
+## Release v3.4.3 (on master: feature autofill, tables as text, origin lines, measured text boxes, toast icons)
 
 ## Current state
 - **Branches**: `feat/weapons-table` and `feat/level-up-flow` are merged into master (v3.4.0, pushed with `[skip ci]`, so not deployed).
@@ -14,15 +14,17 @@
 - **v3.4.1 (2026-12-15)**: item and feature viewers are two cards (`*-viewer-top` with the colour glow, `*-viewer-body` plain); the Weapon tick box sits beside Requires Attunement and weapon fields show below the description; Attune button matches Equip / Master (`ItemAttuneButton`); Features split into Active and Passive groups. Item text: `scripts/itemEntries.mjs` resolves `{#itemEntry}`, `{=var}` and `_copy` / `_mod`; `clean5eText` handles nested and bare tags; `scripts/backgroundTools.mjs` writes tool choices; `fetch-spells` aborts if class lists fail to load. All data files re-fetched (no ids added or removed). Tests run with a 15s timeout.
 - **Mobile tab swaps**: `switchMobileView` in `src/App.jsx` highlights the tab and shows `mobile-swap-loader` (spinning logo, fades in after 80ms) for one frame before the pane swap; phone width only, desktop is direct. Showing the Library cost most because all 1,038 cards were in the DOM.
 - **v3.4.2 (2026-12-15)**: `SpellList` windows the Library at phone width only (under 768px, IntersectionObserver): strips of 20 cards render within 800px of the viewport, the rest are same-height placeholders (estimate 54px per card, measured height once seen) with pulsing dot rows next to rendered cards; the expanded spell's strip stays rendered; desktop renders every card (scrollbar and Ctrl+F unchanged). v3.4.1 is the rollback point. Item viewer: Attune / Equip / Master follow the name in a wrapping row (in line when they fit, below when not), Edit / Delete / Close pinned top right; stat chips moved to the details card; the description area carries the set height, not the card. Class chip reads `Wizard | School of Evocation`. Darkvision cell reads `Darkvision  60 ft` and wraps the value under the label in narrow cells.
-- **Verification**: 97 files, 1104 tests green; build clean. Swap timing and windowing measured in headless Chrome with 4x CPU throttle only; fast finger flicks and the swap loader not checked on a real phone yet.
+- **v3.4.3 (2026-12-16)**: Add Feature autofill (`src/utils/featuresCatalogue.js`): class, subclass, species and background features, feats (picking one opens Add Feat), and `public/data/feature-options.json` (587 invocations, metamagic, maneuvers, fighting styles, infusions, boons, blessings, charms; `npm run update-feature-options`, kinds in `scripts/featureOptionsData.mjs`). Auto-added features start with an origin line (`buildFeatureEntry`, `src/utils/featureEntries.js`). Tables are written as text lines by `parseEntries` (two columns `First: Second`, wider ones label each value); all data re-fetched, only table text changed; spell paragraphs keep line breaks. Viewers fit their text (no line buckets), form text boxes use `AutoGrowTextarea`, `SmoothSize` follows content, the note editor animates. Toasts are success / warning / error only. Item viewer toggles reserve their on-state width before wrapping.
+- **Verification**: 101 files, 1156 tests green; build clean. v3.4.3 autofill, tables and text boxes checked by tests and headless Chrome only, not by hand. Swap timing and windowing measured in headless Chrome with 4x CPU throttle only; fast finger flicks and the swap loader not checked on a real phone yet.
 
 ## Next up
-- Friction found, not fixed: duplicate starting gear rows (class + background), "(same as above)" item names, "[Table]" placeholders in item, spell and feature text, saved characters keep old item text, no mastery eligibility note in the Inventory card.
-- Hand-test v3.4.2 locally (on a phone for the Library), then push a commit without skip flags to deploy.
+- Friction found, not fixed: duplicate starting gear rows (class + background), "(same as above)" item names, saved characters keep old item and feature text (no origin line, old "[Table]"), tables of five or six columns (Teleport, Animate Objects) read as long labelled lines, no mastery eligibility note in the Inventory card.
+- Hand-test v3.4.3 locally (on a phone for the Library), then push a commit without skip flags to deploy.
 - Audit leftovers: class table cells that say Unlimited (level 20 Rage) fall back to the last number; feat prerequisites (STR 13+) are not checked; 2014 Rogue Expertise cannot pick Thieves' Tools; upcast choice and Concentration when casting; Extra cantrip from Thaumaturge / Magician is not counted.
 - v2: spell picker in the Review step; feature replacements (Fighting Style swaps).
 
 ## Open questions
+- Back-fill the origin line on saved characters? Should the two "sync starting" toasts be yellow instead of green?
 - Should 2014 mastery become a per-character setting instead of always on?
 - Homebrew spells have no `isLegacy`, so "2014 Legacy" filter hides them and "2024 Modern" shows them.
 - 2014 fighting styles are class features, not feats, so the weapon math only sees them if added as a feat.

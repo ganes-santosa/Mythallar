@@ -55,6 +55,57 @@ export function clean5eText(text) {
   return result;
 }
 
+function tableCellText(cell) {
+  if (cell === null || cell === undefined) return '';
+  if (typeof cell === 'string' || typeof cell === 'number') return clean5eText(String(cell)).trim();
+  if (typeof cell !== 'object') return '';
+  if (cell.roll) {
+    const { exact, min, max, pad } = cell.roll;
+    const show = (n) => (pad ? String(n).padStart(2, '0') : String(n));
+    return exact !== undefined ? show(exact) : `${show(min)}-${show(max)}`;
+  }
+  if (cell.entry !== undefined) return tableCellText(cell.entry);
+  if (Array.isArray(cell.entries)) return parseEntries(cell.entries).join(' ').trim();
+  return parseEntries([cell]).join(' ').trim();
+}
+
+const isBlankCell = (text) => text === '' || /^[—–-]$/.test(text);
+
+/**
+ * A table as plain text lines in one paragraph, since descriptions are plain text:
+ *   two columns:  "First: Second" under "Caption (Heading / Heading):"
+ *   wider tables: "First: Heading: value; Heading: value" under "Caption:"
+ */
+function tableToText(table) {
+  const labels = (table.colLabels || []).map(tableCellText);
+  const caption = table.caption ? clean5eText(table.caption).trim() : '';
+  const rows = (table.rows || [])
+    .map((row) => (Array.isArray(row) ? row : row?.row || []).map(tableCellText))
+    .filter((cells) => cells.some((c) => c !== ''));
+  const wide = Math.max(labels.length, ...rows.map((r) => r.length)) > 2;
+  const lines = [];
+
+  const headings = !wide && rows.length > 0 ? labels.filter(Boolean).join(' / ') : '';
+  if (caption && headings) lines.push(`${caption} (${headings}):`);
+  else if (caption || headings) lines.push(`${caption || headings}:`);
+
+  for (const cells of rows) {
+    const [first, ...rest] = cells;
+    const values = rest
+      .map((value, i) => ({ value, label: labels[i + 1] }))
+      .filter(({ value }) => !isBlankCell(value))
+      .map(({ value, label }) => (wide && label ? `${label}: ${value}` : value));
+    if (values.length === 0) lines.push(first);
+    else lines.push(first ? `${first}: ${values.join('; ')}` : values.join('; '));
+  }
+
+  for (const note of table.footnotes || []) {
+    const text = tableCellText(note);
+    if (text) lines.push(text);
+  }
+  return lines.join('\n');
+}
+
 /**
  * Normalizes entry items (which can be strings, lists, tables, or nested entry objects)
  * into an array of clean string paragraphs.
@@ -94,8 +145,8 @@ export function parseEntries(entries) {
           }
         }
       } else if (entry.type === 'table') {
-        const caption = entry.caption ? `${entry.caption}: ` : '';
-        result.push(`${caption}[Table]`);
+        const text = tableToText(entry);
+        if (text) result.push(text);
       }
     }
   }

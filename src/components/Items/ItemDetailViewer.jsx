@@ -1,9 +1,9 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { X, Pencil, Trash2 } from 'lucide-react';
 import useTwoClickConfirm from '../../hooks/useTwoClickConfirm';
-import ItemForm, { estimateLinesFromText, getLineBucket } from './ItemForm';
+import ItemForm from './ItemForm';
 import { getColorConfig, getCategoryConfig } from './itemConfig';
-import { getWeaponIcon, ItemAttuneButton } from './WeaponDetailExtras';
+import { getWeaponIcon, ItemAttuneButton, ToggleSizerContext } from './WeaponDetailExtras';
 import SmoothSize from '../Common/SmoothSize';
 
 function ItemViewerDeleteButton({ itemName, onDelete }) {
@@ -33,7 +33,8 @@ function ItemViewerDeleteButton({ itemName, onDelete }) {
  * Inline item detail card shared by the inventory and the Weapons panel.
  * The glowing top card holds the name row. Its toggles are Attune plus `extraActions` (Equip, Master):
  * they follow the name in a wrapping row, so they sit in line when there is room and drop below the
- * name when there is not. Edit, Delete and Close are pinned to the top right.
+ * name when there is not. The group always takes the width of its on labels (Attuned, Equipped,
+ * Mastered), so turning one on never moves the row. Edit, Delete and Close are pinned to the top right.
  * The details card below holds `tags` (stat chips), then `children`, the notes and `footer`.
  */
 export default function ItemDetailViewer({
@@ -100,9 +101,6 @@ function ItemViewerCard({ viewingItem, onClose, onStartEdit, onToggleAttune, onD
   const ViewerCategoryIcon = viewingItem.weapon ? getWeaponIcon(viewingItem.weapon) : viewerCatCfg.icon;
   const isViewerAttuned = Boolean(viewingItem.attuned && viewingItem.requiresAttunement);
 
-  const noteText = viewingItem.note || viewingItem.description || '';
-  const lineCount = estimateLinesFromText(noteText);
-  const bucket = getLineBucket(lineCount);
   const showAttune = Boolean(viewingItem.requiresAttunement && onToggleAttune);
   const toggles = [
     showAttune && (
@@ -111,6 +109,23 @@ function ItemViewerCard({ viewingItem, onClose, onStartEdit, onToggleAttune, onD
     ...React.Children.toArray(extraActions),
   ].filter(Boolean);
   const hasAboveNotes = Boolean(tags || children);
+
+  // The toggle group is as wide as its on labels. In line it sits against Edit, so the buttons align
+  // to its right edge; wrapped under the name they align to the left. CSS cannot tell which, so measure.
+  const togglesRef = useRef(null);
+  const [togglesWrapped, setTogglesWrapped] = useState(false);
+  useLayoutEffect(() => {
+    const el = togglesRef.current;
+    const nameEl = el?.previousElementSibling;
+    if (!el || !nameEl) return undefined;
+    const measure = () => setTogglesWrapped(el.offsetTop - nameEl.offsetTop > 8);
+    measure();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(measure);
+    observer.observe(el.parentElement);
+    return () => observer.disconnect();
+  }, [viewingItem.id, viewingItem.name, toggles.length]);
+
   // Width kept clear on the right for the pinned Edit, (Delete,) Close buttons, plus a gap
   const actionsWidth = onDelete ? 82 : 56;
 
@@ -145,8 +160,19 @@ function ItemViewerCard({ viewingItem, onClose, onStartEdit, onToggleAttune, onD
               </div>
 
               {toggles.length > 0 && (
-                <div data-testid="item-viewer-toggles" className="flex items-center gap-1.5 shrink-0">
-                  {toggles}
+                <div
+                  ref={togglesRef}
+                  data-testid="item-viewer-toggles"
+                  className={`grid shrink-0 ${togglesWrapped ? 'justify-items-start' : 'justify-items-end'}`}
+                >
+                  <div className="col-start-1 row-start-1 flex items-center gap-1.5">{toggles}</div>
+                  <div
+                    data-testid="item-viewer-toggles-sizer"
+                    aria-hidden="true"
+                    className="col-start-1 row-start-1 invisible pointer-events-none flex items-center gap-1.5"
+                  >
+                    <ToggleSizerContext.Provider value>{toggles}</ToggleSizerContext.Provider>
+                  </div>
                 </div>
               )}
 
@@ -193,12 +219,9 @@ function ItemViewerCard({ viewingItem, onClose, onStartEdit, onToggleAttune, onD
 
             <div
               data-testid="item-viewer-notes"
-              // A plain item's description gets a set height by line bucket; with chips or stats above it, a cap
-              style={hasAboveNotes ? { maxHeight: `${bucket * 19.5 + 9}px` } : { height: `${bucket * 19.5}px` }}
+              // The description is as tall as its text, up to 16 lines (312px), then it scrolls.
               // A divider between what sits above (chips, Hit, Damage) and the description
-              className={`shrink-0 ${hasAboveNotes ? 'pt-2 mt-2 border-t border-white/5' : ''} text-slate-300 text-xs pr-1 ${
-                lineCount > 16 ? 'overflow-y-auto custom-scroll' : 'overflow-y-hidden'
-              }`}
+              className={`shrink-0 max-h-[312px] overflow-y-auto custom-scroll ${hasAboveNotes ? 'pt-2 mt-2 border-t border-white/5' : ''} text-slate-300 text-xs pr-1`}
             >
               {viewingItem.note || viewingItem.description ? (
                 <p className="whitespace-pre-wrap leading-relaxed text-slate-300">

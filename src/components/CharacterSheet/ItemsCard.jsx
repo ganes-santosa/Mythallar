@@ -451,7 +451,7 @@ export default function ItemsCard({
     // The app suggests, you confirm: going over the limit is allowed, but said out loud
     const target = safeItems.find((item) => item.id === itemId);
     if (target?.requiresAttunement && !target.attuned && attunedCount >= maxAttunement) {
-      onShowToast?.(`Over the attunement limit: ${attunedCount + 1} of ${maxAttunement}`, 'info');
+      onShowToast?.(`Over the attunement limit: ${attunedCount + 1} of ${maxAttunement}`, 'warning');
     }
     const updated = safeItems.map((item) => {
       if (item.id !== itemId) return item;

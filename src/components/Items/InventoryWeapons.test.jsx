@@ -225,12 +225,32 @@ describe('Inventory weapon display', () => {
     expect(header.style.paddingRight).not.toBe('');
   });
 
+  it('reserves room for the widest labels so turning a toggle on never changes where the row wraps', () => {
+    const items = ITEMS.map((i) => (i.id === 'w2' ? { ...i, requiresAttunement: true, attuned: false } : i));
+    render(<ItemsCard items={items} onUpdateItems={vi.fn()} />);
+    fireEvent.click(screen.getByTestId('item-chip-w2'));
+    const toggles = screen.getByTestId('item-viewer-toggles');
+    // The buttons show their current (off) labels
+    expect(within(toggles).getByRole('button', { name: 'Attune Staff of Power' })).toHaveTextContent(/^Attune$/);
+    expect(within(toggles).getByRole('button', { name: 'Equip Staff of Power' })).toHaveTextContent(/^Equip$/);
+    // A hidden copy with the on labels shares their grid cell and sets the group's width
+    const sizer = within(toggles).getByTestId('item-viewer-toggles-sizer');
+    expect(toggles).toHaveClass('grid');
+    expect(sizer).toHaveClass('invisible', 'pointer-events-none', 'col-start-1', 'row-start-1');
+    expect(sizer).toHaveAttribute('aria-hidden', 'true');
+    expect(sizer).toHaveTextContent('AttunedEquipped');
+    expect(sizer.querySelector('button')).toBeNull();
+    expect(sizer.previousElementSibling).toHaveClass('col-start-1', 'row-start-1');
+    // Only the real buttons are reachable
+    expect(within(toggles).getAllByRole('button')).toHaveLength(2);
+  });
+
   it('sizes the description, not the whole card, so a wrapped toggle row cannot squeeze it', () => {
     const ring = [{ id: 'r1', name: 'Ring of Warmth', category: 'magic', color: 'sky', quantity: 1, note: 'Warm.', requiresAttunement: true, attuned: false }];
     render(<ItemsCard items={ring} onUpdateItems={vi.fn()} />);
     fireEvent.click(screen.getByTestId('item-chip-r1'));
     expect(screen.getByTestId('item-viewer-card').style.height).toBe('');
-    expect(screen.getByTestId('item-viewer-notes').style.height).toBe('78px');
+    expect(screen.getByTestId('item-viewer-notes').style.height).toBe('');
     expect(screen.getByTestId('item-viewer-top')).toHaveClass('shrink-0');
   });
 
@@ -246,8 +266,7 @@ describe('Inventory weapon display', () => {
     render(<ItemsCard items={items} onUpdateItems={vi.fn()} />);
     fireEvent.click(screen.getByTestId('item-chip-w2'));
     const notes = screen.getByTestId('item-viewer-notes');
-    expect(notes).toHaveClass('overflow-y-auto');
-    expect(notes.style.maxHeight).not.toBe('');
+    expect(notes).toHaveClass('overflow-y-auto', 'max-h-[312px]');
   });
 
   it('styles Attune like the Equip and Master buttons', () => {

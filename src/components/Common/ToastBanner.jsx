@@ -1,5 +1,13 @@
 import React, { useState, useRef } from 'react';
-import { CheckCircle2, AlertCircle, Sparkles } from 'lucide-react';
+import { CircleCheck, TriangleAlert, CircleX } from 'lucide-react';
+
+// Every toast shows one of three icons: a green check (it worked), a yellow exclamation (it worked,
+// but mind this) or a red x (it did not work). Any other or missing type shows the check.
+const TOAST_ICONS = {
+  success: { Icon: CircleCheck, color: 'text-emerald-400' },
+  warning: { Icon: TriangleAlert, color: 'text-amber-400' },
+  error: { Icon: CircleX, color: 'text-red-400' },
+};
 
 const SWIPE_THRESHOLD = 60;
 
@@ -72,6 +80,9 @@ export default function ToastBanner({ toast, onDismiss, className = '' }) {
     setDragOffset(0);
   };
 
+  const toastKind = TOAST_ICONS[toast.type] ? toast.type : 'success';
+  const { Icon: ToastIcon, color: toastIconColor } = TOAST_ICONS[toastKind];
+
   const offsetValue = Number.isFinite(dragOffset) ? Math.abs(dragOffset) : 0;
   const opacity = Math.max(0.2, 1 - offsetValue / 200);
 
@@ -91,9 +102,7 @@ export default function ToastBanner({ toast, onDismiss, className = '' }) {
       }}
       className={`flex items-center space-x-2 px-4 py-2.5 rounded-lg shadow-2xl text-xs font-semibold select-none cursor-grab active:cursor-grabbing bg-dnd-card ${className}`}
     >
-      {toast.type === 'success' && <CheckCircle2 size={16} data-testid="toast-icon-success" className="text-emerald-400 shrink-0" />}
-      {toast.type === 'error' && <AlertCircle size={16} data-testid="toast-icon-error" className="text-red-400 shrink-0" />}
-      {(toast.type === 'info' || !toast.type) && <Sparkles size={16} data-testid="toast-icon-info" className="text-dnd-gold shrink-0" />}
+      <ToastIcon size={16} data-testid={`toast-icon-${toastKind}`} className={`${toastIconColor} shrink-0`} />
       <span className="text-slate-100">{toast.message}</span>
       {toast.action && (
         <button

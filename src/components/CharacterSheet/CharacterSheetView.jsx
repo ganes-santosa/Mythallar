@@ -362,6 +362,10 @@ function CharacterSheetView({
             onUpdateResources={(trackedResources) => updateSheet({ trackedResources })}
             onUpdateNotes={(featuresNotes) => updateSheet({ featuresNotes })}
             onUpdateFeats={(feats) => updateSheet({ feats })}
+            ruleset={getCharacterRuleset(character)}
+            classes={getCharacterClasses(character)}
+            speciesName={sheet.identity?.race || ''}
+            abilities={effectiveAbilities}
           />
         </AccordionSection>
 

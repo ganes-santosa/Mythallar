@@ -685,7 +685,7 @@
     "entries": [
       "Objects come to life at your command. Choose up to ten nonmagical objects within range that are not being worn or carried. Medium targets count as two objects, Large targets count as four objects, Huge targets count as eight objects. You can't animate any object larger than Huge. Each target animates and becomes a creature under your control until the spell ends or until reduced to 0 hit points.",
       "As a bonus action, you can mentally command any creature you made with this spell if the creature is within 500 feet of you (if you control multiple creatures, you can command any or all of them at the same time, issuing the same command to each one). You decide what action the creature will take and where it will move during its next turn, or you can issue a general command, such as to guard a particular chamber or corridor. If you issue no commands, the creature only defends itself against hostile creatures. Once given an order, the creature continues to follow it until its task is complete.",
-      "Animated Object Statistics: [Table]",
+      "Animated Object Statistics:\nTiny: HP: 20; AC: 18; Attack: +8 to hit, 1d4 + 4 damage; Str: 4; Dex: 18\nSmall: HP: 25; AC: 16; Attack: +6 to hit, 1d8 + 2 damage; Str: 6; Dex: 14\nMedium: HP: 40; AC: 13; Attack: +5 to hit, 2d6 + 1 damage; Str: 10; Dex: 12\nLarge: HP: 50; AC: 10; Attack: +6 to hit, 2d10 + 2 damage; Str: 14; Dex: 10\nHuge: HP: 80; AC: 10; Attack: +8 to hit, 2d12 + 4 damage; Str: 18; Dex: 6",
       "An animated object is a construct with AC, hit points, attacks, Strength, and Dexterity determined by its size. Its Constitution is 10 and its Intelligence and Wisdom are 3, and its Charisma is 1. Its speed is 30 feet; if the object lacks legs or other appendages it can use for locomotion, it instead has a flying speed of 30 feet and can hover. If the object is securely attached to a surface or a larger object, such as a chain bolted to a wall, its speed is 0. It has blindsight with a radius of 30 feet and is blind beyond that distance. When the animated object drops to 0 hit points, it reverts to its original object form, and any remaining damage carries over to its original object form.",
       "If you command an object to attack, it can make a single melee attack against a creature within 5 feet of it. It makes a slam attack with an attack bonus and bludgeoning damage determined by its size. The DM might rule that a specific object inflicts slashing or piercing damage based on its form."
     ],
@@ -1388,7 +1388,7 @@
     ],
     "entries": [
       "You receive an omen from an otherworldly entity about the results of a course of action that you plan to take within the next 30 minutes. The DM chooses the omen from the Omens table.",
-      "Omens: [Table]",
+      "Omens (Omen / For Results That Will Be...):\nWeal: Good\nWoe: Bad\nWeal and woe: Good and bad\nIndifference: Neither good nor bad",
       "The spell doesn't account for circumstances, such as other spells, that might change the results.",
       "If you cast the spell more than once before finishing a Long Rest, there is a cumulative 25 percent chance for each casting after the first that you get no answer."
     ],
@@ -3503,7 +3503,7 @@
     ],
     "entries": [
       "You hurl an undulating, warbling mass of chaotic energy at one creature in range. Make a ranged spell attack against the target. On a hit, the target takes 2d8 + 1d6 damage. Choose one of the d8s. The number rolled on that die determines the attack's damage type, as shown below.",
-      "Chaos Bolt: [Table]",
+      "Chaos Bolt (d8 / Damage Type):\n1: Acid\n2: Cold\n3: Fire\n4: Force\n5: Lightning\n6: Poison\n7: Psychic\n8: Thunder",
       "If you roll the same number on both d8s, the chaotic energy leaps from the target to a different creature of your choice within 30 feet of it. Make a new attack roll against the new target, and make a new damage roll, which could cause the chaotic energy to leap again.",
       "A creature can be targeted only once by each casting of this spell."
     ],
@@ -4683,7 +4683,7 @@
     ],
     "entries": [
       "Each creature in a 10-foot-radius Sphere centered on a point you choose within range must succeed on a Wisdom saving throw, or that target can't take Bonus Actions or Reactions and must roll 1d10 at the start of each of its turns to determine its behavior for that turn, consulting the table below.",
-      "[Table]",
+      "1d10 / Behavior for the Turn:\n1: The target doesn't take an action, and it uses all its movement to move. Roll 1d4 for the direction: 1, north; 2, east; 3, south; or 4, west.\n2-6: The target doesn't move or take actions.\n7-8: The target doesn't move, and it takes the Attack action to make one melee attack against a random creature within reach. If none are within reach, the target takes no action.\n9-10: The target chooses its behavior.",
       "At the end of each of its turns, an affected target repeats the save, ending the spell on itself on a success."
     ],
     "higherLevels": "The Sphere's radius increases by 5 feet for each spell slot level above 4."
@@ -4714,7 +4714,7 @@
     "entries": [
       "This spell assaults and twists creatures' minds, spawning delusions and provoking uncontrolled action. Each creature in a 10-foot-radius sphere centered on a point you choose within range must succeed on a Wisdom saving throw when you cast this spell or be affected by it.",
       "An affected target can't take reactions and must roll a d10 at the start of each of its turns to determine its behavior for that turn.",
-      "Confusion Behavior: [Table]",
+      "Confusion Behavior (d10 / Behavior):\n1: The creature uses all its movement to move in a random direction. To determine the direction, roll a d8 and assign a direction to each die face. The creature doesn't take an action this turn.\n2-6: The creature doesn't move or take actions this turn.\n7-8: The creature uses its action to make a melee attack against a randomly determined creature within its reach. If there is no creature within its reach, the creature does nothing this turn.\n9-10: The creature can act and move normally.",
       "At the end of each of its turns, an affected target can make a Wisdom saving throw. If it succeeds, this effect ends for that target."
     ],
     "higherLevels": "When you cast this spell using a spell slot of 5th level or higher, the radius of the sphere increases by 5 feet for each slot level above 4th.",
@@ -5632,9 +5632,9 @@
       "You take control of the weather within 5 miles of you for the duration. You must be outdoors to cast this spell, and it ends early if you go indoors.",
       "When you cast the spell, you change the current weather conditions, which are determined by the DM. You can change precipitation, temperature, and wind. It takes 1d4 × 10 minutes for the new conditions to take effect. Once they do so, you can change the conditions again. When the spell ends, the weather gradually returns to normal.",
       "When you change the weather conditions, find a current condition on the following tables and change its stage by one, up or down. When changing the wind, you can change its direction.",
-      "Precipitation: [Table]",
-      "Temperature: [Table]",
-      "Wind: [Table]"
+      "Precipitation (Stage / Condition):\n1: Clear\n2: Light clouds\n3: Overcast or ground fog\n4: Rain, hail, or snow\n5: Torrential rain, driving hail, or blizzard",
+      "Temperature (Stage / Condition):\n1: Heat wave\n2: Hot\n3: Warm\n4: Cool\n5: Cold\n6: Freezing",
+      "Wind (Stage / Condition):\n1: Calm\n2: Moderate wind\n3: Strong wind\n4: Gale\n5: Storm"
     ],
     "higherLevels": ""
   },
@@ -5664,9 +5664,9 @@
       "You take control of the weather within 5 miles of you for the duration. You must be outdoors to cast this spell. Moving to a place where you don't have a clear path to the sky ends the spell early.",
       "When you cast the spell, you change the current weather conditions, which are determined by the DM based on the climate and season. You can change precipitation, temperature, and wind. It takes 1d4 × 10 minutes for the new conditions to take effect. Once they do so, you can change the conditions again. When the spell ends, the weather gradually returns to normal.",
       "When you change the weather conditions, find a current condition on the following tables and change its stage by one, up or down. When changing the wind, you can change its direction.",
-      "Precipitation: [Table]",
-      "Temperature: [Table]",
-      "Wind: [Table]"
+      "Precipitation (Stage / Condition):\n1: Clear\n2: Light clouds\n3: Overcast or ground fog\n4: Rain, hail, or snow\n5: Torrential rain, driving hail, or blizzard",
+      "Temperature (Stage / Condition):\n1: Unbearable heat\n2: Hot\n3: Warm\n4: Cool\n5: Cold\n6: Arctic cold",
+      "Wind (Stage / Condition):\n1: Calm\n2: Moderate wind\n3: Strong wind\n4: Gale\n5: Storm"
     ],
     "higherLevels": "",
     "variantEra": "Legacy"
@@ -6130,7 +6130,7 @@
     "entries": [
       "You pull wisps of shadow material from the Shadowfell to create an object within range. It is either an object of vegetable matter (soft goods, rope, wood, and the like) or mineral matter (stone, crystal, metal, and the like). The object must be no larger than a 5-foot Cube, and the object must be of a form and material that you have seen.",
       "The spell's duration depends on the object's material, as shown in the Materials table. If the object is composed of multiple materials, use the shortest duration. Using any object created by this spell as another spell's Material component causes the other spell to fail.",
-      "Materials: [Table]"
+      "Materials (Material / Duration):\nVegetable matter: 24 hours\nStone or crystal: 12 hours\nPrecious metals: 1 hour\nGems: 10 minutes\nAdamantine or mithral: 1 minute"
     ],
     "higherLevels": "The Cube increases by 5 feet for each spell slot level above 5."
   },
@@ -6159,7 +6159,7 @@
     "entries": [
       "You pull wisps of shadow material from the Shadowfell to create a nonliving object of vegetable matter within range: soft goods, rope, wood, or something similar. You can also use this spell to create mineral objects such as stone, crystal, or metal. The object created must be no larger than a 5-foot cube, and the object must be of a form and material that you have seen before.",
       "The duration depends on the object's material. If the object is composed of multiple materials, use the shortest duration.",
-      "Creation: [Table]",
+      "Creation (Material / Duration):\nVegetable matter: 1 day\nStone or crystal: 12 hours\nPrecious metals: 1 hour\nGems: 10 minutes\nAdamantine or mithral: 1 minute",
       "Using any material created by this spell as another spell's material component causes that spell to fail."
     ],
     "higherLevels": "When you cast this spell using a spell slot of 6th level or higher, the cube increases by 5 feet for each slot level above 5th.",
@@ -8082,7 +8082,7 @@
     ],
     "entries": [
       "You utter a word imbued with power from the Upper Planes. Each creature of your choice in range makes a Charisma saving throw. On a failed save, a target that has 50 Hit Points or fewer suffers an effect based on its current Hit Points, as shown in the Divine Word Effects table. Regardless of its Hit Points, a Celestial, an Elemental, a Fey, or a Fiend target that fails its save is forced back to its plane of origin (if it isn't there already) and can't return to the current plane for 24 hours by any means short of a Wish spell.",
-      "Divine Word Effects: [Table]"
+      "Divine Word Effects (Hit Points / Effect):\n0-20: The target dies.\n21-30: The target has the Blinded, Deafened, and Stunned conditions for 1 hour.\n31-40: The target has the Blinded and Deafened conditions for 10 minutes.\n41-50: The target has the Deafened condition for 1 minute."
     ],
     "higherLevels": ""
   },
@@ -19663,7 +19663,7 @@
     ],
     "entries": [
       "You fill a 20-foot cube you can see within range with fey and draconic magic. Roll on the Mischievous Surge table to determine the magical effect produced, and roll again at the start of each of your turns until the spell ends. You can move the cube up to 10 feet before you roll.",
-      "Mischievous Surge: [Table]"
+      "Mischievous Surge (d4 / Effect):\n1: The smell of apple pie fills the air, and each creature in the cube must succeed on a Wisdom saving throw or become charmed by you until the start of your next turn.\n2: Bouquets of flowers appear all around, and each creature in the cube must succeed on a Dexterity saving throw or be blinded until the start of your next turn as the flowers spray water in their faces.\n3: Each creature in the cube must succeed on a Wisdom saving throw or begin giggling until the start of your next turn. A giggling creature is incapacitated and uses all its movement to move in a random direction.\n4: Drops of molasses hover in the cube, making it difficult terrain until the start of your next turn."
     ],
     "higherLevels": ""
   },
@@ -21174,7 +21174,7 @@
     ],
     "entries": [
       "Eight rays of light flash from you in a 60-foot Cone. Each creature in the Cone makes a Dexterity saving throw. For each target, roll 1d8 to determine which color ray affects it, consulting the Prismatic Rays table.",
-      "Prismatic Rays: [Table]"
+      "Prismatic Rays (1d8 / Ray):\n1: Red. Failed Save: 12d6 Fire damage. Successful Save: Half as much damage.\n2: Orange. Failed Save: 12d6 Acid damage. Successful Save: Half as much damage.\n3: Yellow. Failed Save: 12d6 Lightning damage. Successful Save: Half as much damage.\n4: Green. Failed Save: 12d6 Poison damage. Successful Save: Half as much damage.\n5: Blue. Failed Save: 12d6 Cold damage. Successful Save: Half as much damage.\n6: Indigo. Failed Save: The target has the Restrained condition and makes a Constitution saving throw at the end of each of its turns. If it successfully saves three times, the condition ends. If it fails three times, it has the Petrified condition until it is freed by an effect like the Greater Restoration spell. The successes and failures needn't be consecutive; keep track of both until the target collects three of a kind.\n7: Violet. Failed Save: The target has the Blinded condition and makes a Wisdom saving throw at the start of your next turn. On a successful save, the condition ends. On a failed save, the condition ends, and the creature teleports to another plane of existence (DM's choice).\n8: Special. The target is struck by two rays. Roll twice, rerolling any 8."
     ],
     "higherLevels": ""
   },
@@ -21241,7 +21241,7 @@
       "The wall sheds Bright Light within 100 feet and Dim Light for an additional 100 feet. You and creatures you designate when you cast the spell can pass through and be near the wall without harm. If another creature that can see the wall moves within 20 feet of it or starts its turn there, the creature must succeed on a Constitution saving throw or have the Blinded condition for 1 minute.",
       "The wall consists of seven layers, each with a different color. When a creature reaches into or passes through the wall, it does so one layer at a time through all the layers. Each layer forces the creature to make a Dexterity saving throw or be affected by that layer's properties as described in the Prismatic Layers table.",
       "The wall, which has AC 10, can be destroyed one layer at a time, in order from red to violet, by means specific to each layer. If a layer is destroyed, it is gone for the duration. Antimagic Field has no effect on the wall, and Dispel Magic can affect only the violet layer.",
-      "Prismatic Layers: [Table]"
+      "Prismatic Layers (Order / Effects):\n1: Red. Failed Save: 12d6 Fire damage. Successful Save: Half as much damage. Additional Effects: Nonmagical ranged attacks can't pass through this layer, which is destroyed if it takes at least 25 Cold damage.\n2: Orange. Failed Save: 12d6 Acid damage. Successful Save: Half as much damage. Additional Effects: Magical ranged attacks can't pass through this layer, which is destroyed by a strong wind (such as the one created by Gust of Wind).\n3: Yellow. Failed Save: 12d6 Lightning damage. Successful Save: Half as much damage. Additional Effects: The layer is destroyed if it takes at least 60 Force damage.\n4: Green. Failed Save: 12d6 Poison damage. Successful Save: Half as much damage. Additional Effects: A Passwall spell, or another spell of equal or greater level that can open a portal on a solid surface, destroys this layer.\n5: Blue. Failed Save: 12d6 Cold damage. Successful Save: Half as much damage. Additional Effects: The layer is destroyed if it takes at least 25 Fire damage.\n6: Indigo. Failed Save: The target has the Restrained condition and makes a Constitution saving throw at the end of each of its turns. If it successfully saves three times, the condition ends. If it fails three times, it has the Petrified condition until it is freed by an effect like the Greater Restoration spell. The successes and failures needn't be consecutive; keep track of both until the target collects three of a kind. Additional Effects: Spells can't be cast through this layer, which is destroyed by Bright Light shed by the Daylight spell.\n7: Violet. Failed Save: The target has the Blinded condition and makes a Wisdom saving throw at the start of your next turn. On a successful save, the condition ends. On a failed save, the condition ends, and the creature teleports to another plane of existence (DM's choice). Additional Effects: This layer is destroyed by Dispel Magic."
     ],
     "higherLevels": ""
   },
@@ -22224,7 +22224,7 @@
     "entries": [
       "You shatter the barriers between realities and timelines, thrusting a creature into turmoil and madness. The target must succeed on a Wisdom saving throw, or it can't take reactions until the spell ends. The affected target must also roll a d10 at the start of each of its turns; the number rolled determines what happens to the target, as shown on the Reality Break Effects table.",
       "At the end of each of its turns, the affected target can repeat the Wisdom saving throw, ending the spell on itself on a success.",
-      "Reality Break Effects: [Table]"
+      "Reality Break Effects (d10 / Effect):\n1-2: Vision of the Far Realm. The target takes 6d12 psychic damage, and it is stunned until the end of the turn.\n3-5: Rending Rift. The target must make a Dexterity saving throw, taking 8d12 force damage on a failed save, or half as much damage on a successful one.\n6-8: Wormhole. The target is teleported, along with everything it is wearing and carrying, up to 30 feet to an unoccupied space of your choice that you can see. The target also takes 10d12 force damage and is knocked prone.\n9-10: Chill of the Dark Void. The target takes 10d12 cold damage, and it is blinded until the end of the turn."
     ],
     "higherLevels": "",
     "specializations": [
@@ -22337,7 +22337,7 @@
     ],
     "entries": [
       "You touch a dead Humanoid or a piece of one. If the creature has been dead no longer than 10 days, the spell forms a new body for it and calls the soul to enter that body. Roll 1d10 and consult the table below to determine the body's species, or the DM chooses another playable species.",
-      "[Table]",
+      "1d10 / Species:\n1: Aasimar\n2: Dragonborn\n3: Dwarf\n4: Elf\n5: Gnome\n6: Goliath\n7: Halfling\n8: Human\n9: Orc\n10: Tiefling",
       "The reincarnated creature makes any choices that a species' description offers, and the creature recalls its former life. It retains the capabilities it had in its original form, except it loses the traits of its previous species and gains the traits of its new one."
     ],
     "higherLevels": ""
@@ -22365,7 +22365,7 @@
     "entries": [
       "You touch a dead humanoid or a piece of a dead humanoid. Provided that the creature has been dead no longer than 10 days, the spell forms a new adult body for it and then calls the soul to enter that body. If the target's soul isn't free or willing to do so, the spell fails.",
       "The magic fashions a new body for the creature to inhabit, which likely causes the creature's race to change. The DM rolls a d100 and consults the following table to determine what form the creature takes when restored to life, or the DM chooses a form.",
-      "Reincarnate Races: [Table]",
+      "Reincarnate Races (d100 / Race):\n01-04: Dragonborn\n05-13: Dwarf, hill\n14-21: Dwarf, mountain\n22-25: Elf, dark\n26-34: Elf, high\n35-42: Elf, wood\n43-46: Gnome, forest\n47-52: Gnome, rock\n53-56: Half-elf\n57-60: Half-orc\n61-68: Halfling, lightfoot\n69-76: Halfling, stout\n77-96: Human\n97-00: Tiefling",
       "The reincarnated creature recalls its former life and experiences. It retains the capabilities it had in its original form, except it exchanges its original race for the new one and changes its racial traits accordingly."
     ],
     "higherLevels": "",
@@ -23172,8 +23172,8 @@
     ],
     "entries": [
       "You can see and hear a creature you choose that is on the same plane of existence as you. The target makes a Wisdom saving throw, which is modified (see the tables below) by how well you know the target and the sort of physical connection you have to it. The target doesn't know what it is making the save against, only that it feels uneasy.",
-      "[Table]",
-      "[Table]",
+      "Your Knowledge of the Target Is... / Save Modifier:\nSecondhand (heard of the target): +5\nFirsthand (met the target): +0\nExtensive (know the target well): -5",
+      "You Have the Target's... / Save Modifier:\nPicture or other likeness: -2\nGarment or other possession: -4\nBody part, lock of hair, or bit of nail: -10",
       "On a successful save, the target isn't affected, and you can't use this spell on it again for 24 hours.",
       "On a failed save, the spell creates an Invisible, intangible sensor within 10 feet of the target. You can see and hear through the sensor as if you were there. The sensor moves with the target, remaining within 10 feet of it for the duration. If something can see the sensor, it appears as a luminous orb about the size of your fist.",
       "Instead of targeting a creature, you can target a location you have seen. When you do so, the sensor appears at that location and doesn't move."
@@ -23206,8 +23206,8 @@
     ],
     "entries": [
       "You can see and hear a particular creature you choose that is on the same plane of existence as you. The target must make a Wisdom saving throw, which is modified by how well you know the target and the sort of physical connection you have to it. If a target knows you're casting this spell, it can fail the saving throw voluntarily if it wants to be observed.",
-      "Knowledge of Target: [Table]",
-      "Connection to Target: [Table]",
+      "Knowledge of Target (Knowledge / Save Modifier):\nSecondhand (you have heard of the target): +5\nFirsthand (you have met the target): +0\nFamiliar (you know the target well): -5",
+      "Connection to Target (Connection / Save Modifier):\nLikeness or picture: -2\nPossession or garment: -4\nBody part, lock of hair, bit of nail, or the like: -10",
       "On a successful save, the target isn't affected, and you can't use this spell against it again for 24 hours.",
       "On a failed save, the spell creates an invisible sensor within 10 feet of the target. You can see and hear through the sensor as if you were there. The sensor moves with the target, remaining within 10 feet of it for the duration. A creature that can see invisible objects sees the sensor as a luminous orb about the size of your fist.",
       "Instead of targeting a creature, you can choose a location you have seen before as the target of this spell. When you do, the sensor appears at that location and doesn't move."
@@ -25077,7 +25077,7 @@
       "When you cast this spell, you can designate creatures to be unaffected by it.",
       "Casting as a Circle Spell: In addition to the spell's usual components, you must provide a special component (a blue star sapphire worth 25,000+ GP), which the spell consumes. The spell's range increases to 1 mile, and it no longer requires Concentration. When the spell is cast, each secondary caster must expend a level 3+ spell slot; otherwise, the spell fails."
     ],
-    "higherLevels": "The damage increases by 4d10 for every spell slot level above 4.\nThe number of secondary casters determines the spell's area of effect and duration, as shown in the table below. The spell ends early if any caster who participated in this casting contributes to another casting of Spellfire Storm as a Circle spell.\n[Table]",
+    "higherLevels": "The damage increases by 4d10 for every spell slot level above 4.\nThe number of secondary casters determines the spell's area of effect and duration, as shown in the table below. The spell ends early if any caster who participated in this casting contributes to another casting of Spellfire Storm as a Circle spell.\n1-3: Area of Effect: 40-foot-radius, 40-foot-high Cylinder; Duration: 1 Hour\n4-6: Area of Effect: 60-foot-radius, 60-foot-high Cylinder; Duration: 8 Hours\n7+: Area of Effect: 100-foot-radius, 100-foot-high Cylinder; Duration: 24 Hours",
     "variantEra": "5.5e",
     "variantSource": "FRHoF"
   },
@@ -26463,7 +26463,7 @@
     ],
     "entries": [
       "You utter foul words, summoning demons from the chaos of the Abyss. Roll on the following table to determine what appears.",
-      "[Table]",
+      "d6 / Demons Summoned:\n1-2: Two demons of challenge rating 1 or lower\n3-4: Four demons of challenge rating 1/2 or lower\n5-6: Eight demons of challenge rating 1/4 or lower",
       "The DM chooses the demons, such as manes or dretches, and you choose the unoccupied spaces you can see within range where they appear. A summoned demon disappears when it drops to 0 hit points or when the spell ends.",
       "The demons are hostile to all creatures, including you. Roll initiative for the summoned demons as a group, which has its own turns. The demons pursue and attack the nearest non-demons to the best of their ability.",
       "As part of casting the spell, you can form a circle on the ground with the blood used as a material component. The circle is large enough to encompass your space. While the spell lasts, the summoned demons can't cross the circle or harm it, and they can't target anyone within it. Using the material component in this manner consumes it when the spell ends."
@@ -27282,7 +27282,7 @@
     "entries": [
       "This spell instantly transports you and up to eight willing creatures that you can see within range, or a single object that you can see within range, to a destination you select. If you target an object, it must be Large or smaller, and it can't be held or carried by an unwilling creature.",
       "The destination you choose must be known to you, and it must be on the same plane of existence as you. Your familiarity with the destination determines whether you arrive there successfully. The DM rolls 1d100 and consults the Teleportation Outcome table and the explanations after it.",
-      "Teleportation Outcome: [Table]",
+      "Teleportation Outcome:\nPermanent circle: On Target: 01-00\nLinked object: On Target: 01-00\nVery familiar: Mishap: 01-05; Similar Area: 06-13; Off Target: 14-24; On Target: 25-00\nSeen casually: Mishap: 01-33; Similar Area: 34-43; Off Target: 44-53; On Target: 54-00\nViewed once or described: Mishap: 01-43; Similar Area: 44-53; Off Target: 54-73; On Target: 74-00\nFalse destination: Mishap: 01-50; Similar Area: 51-00",
       "Familiarity: Here are the meanings of the terms in the table's Familiarity column:",
       "• \"Permanent circle\" means a permanent teleportation circle whose sigil sequence you know.",
       "• \"Linked object\" means you possess an object taken from the desired destination within the last six months, such as a book from a wizard's library.",
@@ -27322,7 +27322,7 @@
     "entries": [
       "This spell instantly transports you and up to eight willing creatures of your choice that you can see within range, or a single object that you can see within range, to a destination you select. If you target an object, it must be able to fit entirely inside a 10-foot cube, and it can't be held or carried by an unwilling creature.",
       "The destination you choose must be known to you, and it must be on the same plane of existence as you. Your familiarity with the destination determines whether you arrive there successfully. The DM rolls d100 and consults the table.",
-      "Teleportation: [Table]",
+      "Teleportation:\nPermanent circle: On Target: 01–100\nAssociated object: On Target: 01–100\nVery familiar: Mishap: 01–05; Similar Area: 06–13; Off Target: 14–24; On Target: 25–100\nSeen casually: Mishap: 01–33; Similar Area: 34–43; Off Target: 44–53; On Target: 54–100\nViewed once: Mishap: 01–43; Similar Area: 44–53; Off Target: 54–73; On Target: 74–100\nDescription: Mishap: 01–43; Similar Area: 44–53; Off Target: 54–73; On Target: 74–100\nFalse destination: Mishap: 01–50; Similar Area: 51–100",
       "Familiarity: \"Permanent circle\" means a permanent teleportation circle whose sigil sequence you know. \"Associated object\" means that you possess an object taken from the desired destination within the last six months, such as a book from a wizard's library, bed linen from a royal suite, or a chunk of marble from a lich's secret tomb.",
       "\"Very familiar\" is a place you have been very often, a place you have carefully studied, or a place you can see when you cast the spell. \"Seen casually\" is someplace you have seen more than once but with which you aren't very familiar. \"Viewed once\" is a place you have seen once, possibly using magic. \"Description\" is a place whose location and appearance you know through someone else's description, perhaps from a map.",
       "\"False destination\" is a place that doesn't exist. Perhaps you tried to scry an enemy's sanctum but instead viewed an illusion, or you are attempting to teleport to a familiar location that no longer exists.",

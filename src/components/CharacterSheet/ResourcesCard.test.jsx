@@ -1,8 +1,10 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import React from 'react';
 import ResourcesCard from './ResourcesCard';
 import { resetFeatsCatalogueCache } from '../../utils/featsCatalogue';
+import { resetBuilderDataCache } from '../../utils/builderData';
+import { resetFeaturesCatalogueCache } from '../../utils/featuresCatalogue';
 
 describe('ResourcesCard', () => {
   const mockResources = [
@@ -738,7 +740,11 @@ describe('ResourcesCard', () => {
     ]);
   });
 
-  it('dynamically expands description textarea in edit form matching line buckets', () => {
+  it('sizes the description textarea in the edit form to its measured text', () => {
+    const original = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'scrollHeight');
+    let contentHeight = 31;
+    Object.defineProperty(HTMLTextAreaElement.prototype, 'scrollHeight', { configurable: true, get: () => contentHeight });
+    try {
     render(
       <ResourcesCard
         trackedResources={mockResources}
@@ -754,23 +760,30 @@ describe('ResourcesCard', () => {
     fireEvent.click(editBtn);
 
     const descInput = screen.getByLabelText('Edit Feature Description');
-    // Lucky has 'Eldritch Adept' (1 line -> bucket 4)
-    expect(descInput).toHaveAttribute('rows', '4');
+    // A short note: the four-line minimum (4 * 19.5 + 12 = 90px)
+    expect(descInput.style.height).toBe('90px');
     expect(descInput.style.minHeight).toBe('90px');
     expect(descInput.className).toContain('leading-relaxed');
 
-    // Type 6 lines -> bucket 8 (8 * 19.5 + 12 = 168px)
+    // More text: exactly as tall as the browser says the text is, with no bucket rounding
+    contentHeight = 129;
     fireEvent.change(descInput, { target: { value: '1\n2\n3\n4\n5\n6' } });
-    expect(descInput).toHaveAttribute('rows', '8');
-    expect(descInput.style.minHeight).toBe('168px');
+    expect(descInput.style.height).toBe('129px');
 
-    // Type 10 lines -> bucket 12 (12 * 19.5 + 12 = 246px)
+    contentHeight = 207;
     fireEvent.change(descInput, { target: { value: '1\n2\n3\n4\n5\n6\n7\n8\n9\n10' } });
-    expect(descInput).toHaveAttribute('rows', '12');
-    expect(descInput.style.minHeight).toBe('246px');
+    expect(descInput.style.height).toBe('207px');
+    } finally {
+      if (original) Object.defineProperty(HTMLTextAreaElement.prototype, 'scrollHeight', original);
+      else delete HTMLTextAreaElement.prototype.scrollHeight;
+    }
   });
 
-  it('dynamically expands description textarea in add form matching line buckets', () => {
+  it('sizes the description textarea in the add form to its measured text', () => {
+    const original = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'scrollHeight');
+    let contentHeight = 31;
+    Object.defineProperty(HTMLTextAreaElement.prototype, 'scrollHeight', { configurable: true, get: () => contentHeight });
+    try {
     render(
       <ResourcesCard
         trackedResources={mockResources}
@@ -784,13 +797,15 @@ describe('ResourcesCard', () => {
     fireEvent.click(openAddBtn);
 
     const noteInput = screen.getByLabelText('Feature Description');
-    expect(noteInput).toHaveAttribute('rows', '4');
-    expect(noteInput.style.minHeight).toBe('90px');
+    expect(noteInput.style.height).toBe('90px');
 
-    // Type 6 lines -> bucket 8
+    contentHeight = 129;
     fireEvent.change(noteInput, { target: { value: '1\n2\n3\n4\n5\n6' } });
-    expect(noteInput).toHaveAttribute('rows', '8');
-    expect(noteInput.style.minHeight).toBe('168px');
+    expect(noteInput.style.height).toBe('129px');
+    } finally {
+      if (original) Object.defineProperty(HTMLTextAreaElement.prototype, 'scrollHeight', original);
+      else delete HTMLTextAreaElement.prototype.scrollHeight;
+    }
   });
 
   it('allows picking a color tag when adding a tracked resource', () => {
@@ -1428,5 +1443,155 @@ describe('ResourcesCard', () => {
     expect(saved).not.toHaveProperty('resetOn');
 
     expect(within(screen.getByTestId('features-passive')).getByTestId('tracked-resource-item')).toHaveTextContent('Passive');
+  });
+
+  describe('feature autofill', () => {
+    const CLASSES = [
+      {
+        name: 'Fighter',
+        edition: '2024',
+        source: 'XPHB',
+        table: { columns: ['Second Wind'], rows: [['2'], ['2'], ['2'], ['3']] },
+        features: [
+          { name: 'Second Wind', level: 1, description: 'Regain HP.' },
+          { name: 'Tactical Mind', level: 2, description: 'Add a d10 to a failed check.' },
+        ],
+        subclasses: [{ name: 'Champion', features: [{ name: 'Improved Critical', level: 3, description: 'Crit on 19.' }] }],
+      },
+    ];
+    const SPECIES = [{ name: 'Elf', edition: '2024', source: 'XPHB', traits: [{ name: 'Fey Ancestry', description: 'Advantage against Charmed.' }], subraces: [] }];
+    const originalFetch = global.fetch;
+
+    beforeEach(() => {
+      resetBuilderDataCache();
+      resetFeaturesCatalogueCache();
+      global.fetch = vi.fn().mockImplementation((url) =>
+        Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve(String(url).includes('classes') ? CLASSES : String(url).includes('species') ? SPECIES : []),
+        })
+      );
+    });
+    afterEach(() => {
+      global.fetch = originalFetch;
+      resetBuilderDataCache();
+      resetFeaturesCatalogueCache();
+    });
+
+    const renderAdding = (onUpdateResources = vi.fn()) =>
+      render(
+        <ResourcesCard
+          trackedResources={[]}
+          isAdding
+          onSetIsAdding={() => {}}
+          ruleset="2024"
+          classes={[{ className: 'Fighter', level: 4 }]}
+          onUpdateResources={onUpdateResources}
+          onUpdateNotes={() => {}}
+        />
+      );
+
+    it('suggests features as you type and fills the form when one is picked', async () => {
+      const handleUpdate = vi.fn();
+      renderAdding(handleUpdate);
+      const nameInput = screen.getByLabelText('Feature Name');
+      fireEvent.change(nameInput, { target: { value: 'second' } });
+
+      const option = await screen.findByRole('option', { name: /Second Wind/ });
+      expect(option).toHaveTextContent('Fighter 1 · Class Feature');
+      // Uses at the character's Fighter level (4)
+      expect(option).toHaveTextContent('3 / LR');
+      fireEvent.mouseDown(option);
+
+      expect(nameInput).toHaveValue('Second Wind');
+      expect(screen.getByLabelText('Feature Description')).toHaveValue('Class Feature\n\nRegain HP.');
+      expect(screen.getByRole('button', { name: 'Track Uses' })).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByLabelText('Max Uses')).toHaveValue(3);
+      expect(screen.getByLabelText('Reset Timing')).toHaveValue('LR');
+
+      fireEvent.submit(nameInput.closest('form'));
+      expect(handleUpdate).toHaveBeenCalledWith([
+        expect.objectContaining({ name: 'Second Wind', tracked: true, max: 3, current: 3, resetOn: 'LR', note: 'Class Feature\n\nRegain HP.' }),
+      ]);
+    });
+
+    it('fills a passive feature without turning on Track Uses', async () => {
+      renderAdding();
+      fireEvent.change(screen.getByLabelText('Feature Name'), { target: { value: 'fey' } });
+      const option = await screen.findByRole('option', { name: /Fey Ancestry/ });
+      expect(option).toHaveTextContent('Elf · Species Feature');
+      fireEvent.mouseDown(option);
+      expect(screen.getByLabelText('Feature Description')).toHaveValue('Species Feature\n\nAdvantage against Charmed.');
+      expect(screen.getByRole('button', { name: 'Track Uses' })).toHaveAttribute('aria-pressed', 'false');
+    });
+
+    it('offers feats too, and picking one opens the Add Feat form filled in', async () => {
+      resetFeatsCatalogueCache();
+      const FEATS = [
+        { name: 'Crafter', source: 'XPHB', typeLine: 'Origin Feat', trackedResource: { max: 1, resetOn: 'LR' }, description: 'Origin Feat\n\nYou craft.' },
+      ];
+      global.fetch = vi.fn().mockImplementation((url) =>
+        Promise.resolve({ ok: true, json: () => Promise.resolve(String(url).includes('feats') ? FEATS : []) })
+      );
+      const handleSetIsAdding = vi.fn();
+      render(
+        <ResourcesCard
+          trackedResources={[]}
+          feats={[]}
+          isAdding
+          onSetIsAdding={handleSetIsAdding}
+          ruleset="2024"
+          classes={[{ className: 'Fighter', level: 4 }]}
+          onUpdateResources={() => {}}
+          onUpdateFeats={() => {}}
+          onUpdateNotes={() => {}}
+        />
+      );
+      fireEvent.change(screen.getByLabelText('Feature Name'), { target: { value: 'craft' } });
+      const option = await screen.findByRole('option', { name: /Crafter/ });
+      expect(option).toHaveTextContent('Origin Feat');
+      fireEvent.mouseDown(option);
+
+      expect(handleSetIsAdding).toHaveBeenCalledWith(false);
+      expect(screen.getByLabelText('Feat Name')).toHaveValue('Crafter');
+      expect(screen.getByText('Add New Feat')).toBeInTheDocument();
+      resetFeatsCatalogueCache();
+    });
+
+    it('still lets you type any name of your own', async () => {
+      const handleUpdate = vi.fn();
+      renderAdding(handleUpdate);
+      const nameInput = screen.getByLabelText('Feature Name');
+      fireEvent.change(nameInput, { target: { value: 'My Homebrew Trick' } });
+      fireEvent.submit(nameInput.closest('form'));
+      expect(handleUpdate).toHaveBeenCalledWith([expect.objectContaining({ name: 'My Homebrew Trick', tracked: false, note: '' })]);
+    });
+  });
+
+  it('fits the feature viewer to its text, with no empty bucket space, and animates size changes', () => {
+    const resources = [
+      { id: 'f1', name: 'Talons', tracked: false, note: 'Species Feature\n\nYou have talons.' },
+      { id: 'f2', name: 'Long One', tracked: false, note: Array.from({ length: 40 }, (_, i) => `Line ${i + 1}`).join('\n') },
+    ];
+    render(<ResourcesCard trackedResources={resources} onUpdateResources={() => {}} onUpdateNotes={() => {}} />);
+    fireEvent.click(screen.getAllByTestId('tracked-resource-item')[0]);
+
+    const card = screen.getByTestId('resource-viewer-card');
+    expect(card.style.height).toBe('');
+    expect(card.className).not.toMatch(/transition-\[height\]/);
+    const notes = within(card).getByTestId('resource-viewer-notes');
+    expect(notes.style.height).toBe('');
+    // A long description scrolls after 16 lines (312px) instead of growing without limit
+    expect(notes).toHaveClass('max-h-[312px]', 'overflow-y-auto');
+    expect(within(card).getByTestId('resource-viewer-body').className).not.toMatch(/\bflex-1\b/);
+
+    // The card sits in a box that animates its height between features and between view and edit
+    const sizer = card.parentElement;
+    expect(sizer).toHaveAttribute('data-testid', 'resource-viewer-size');
+    expect(sizer).toHaveClass('p-0.5', 'pb-2');
+    expect(sizer.parentElement).toHaveClass('overflow-hidden');
+
+    fireEvent.click(screen.getByLabelText('Edit Talons'));
+    expect(screen.getByTestId('resource-viewer-size')).toContainElement(screen.getByLabelText('Edit Feature Name'));
   });
 });

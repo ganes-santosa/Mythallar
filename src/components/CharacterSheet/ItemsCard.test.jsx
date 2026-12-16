@@ -548,8 +548,11 @@ describe('ItemsCard', () => {
       const sizer = viewer.parentElement;
       expect(sizer).toHaveClass('p-0.5', 'pb-2');
       expect(sizer.parentElement).toHaveClass('overflow-hidden');
-      // The description area has a set height (4 lines * 19.5px); the card around it sizes itself
-      expect(screen.getByTestId('item-viewer-notes').style.height).toBe('78px');
+      // The card fits its text: no set heights, and a long description scrolls past 16 lines (312px)
+      const viewerNotes = screen.getByTestId('item-viewer-notes');
+      expect(viewerNotes.style.height).toBe('');
+      expect(viewerNotes.style.maxHeight).toBe('');
+      expect(viewerNotes).toHaveClass('max-h-[312px]', 'overflow-y-auto');
       expect(viewer.style.height).toBe('');
 
       // Header does not have redundant color dot
@@ -567,7 +570,9 @@ describe('ItemsCard', () => {
       expect(screen.queryByTestId('item-viewer-card')).toBeNull();
     });
 
-    it('expands edit textarea rows to match line bucket when editing an 8-line item', () => {
+    it('sizes the edit textarea to its measured text when editing a long item', () => {
+      const original = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'scrollHeight');
+      Object.defineProperty(HTMLTextAreaElement.prototype, 'scrollHeight', { configurable: true, get: () => 149 });
       const customItems = [
         {
           id: 'itm_long',
@@ -582,9 +587,11 @@ describe('ItemsCard', () => {
       fireEvent.click(screen.getByTestId('item-chip-itm_long'));
       fireEvent.click(screen.getByRole('button', { name: 'Edit Long Scroll' }));
 
-      // Textarea has rows={8} matching the bucket
+      // Exactly as tall as its text, not rounded up to a bucket
       const textarea = screen.getByLabelText('Item Description');
-      expect(textarea).toHaveAttribute('rows', '8');
+      expect(textarea.style.height).toBe('149px');
+      if (original) Object.defineProperty(HTMLTextAreaElement.prototype, 'scrollHeight', original);
+      else delete HTMLTextAreaElement.prototype.scrollHeight;
     });
   });
 
@@ -904,7 +911,7 @@ describe('ItemsCard', () => {
       <ItemsCard items={mockItems} maxAttunement={1} isAttuneMode={true} onUpdateItems={onUpdateItems} onShowToast={onShowToast} />
     );
     fireEvent.click(screen.getByTestId('item-chip-itm_2'));
-    expect(onShowToast).toHaveBeenCalledWith('Over the attunement limit: 2 of 1', 'info');
+    expect(onShowToast).toHaveBeenCalledWith('Over the attunement limit: 2 of 1', 'warning');
     expect(onUpdateItems.mock.calls[0][0].find((i) => i.id === 'itm_2').attuned).toBe(true);
   });
 });

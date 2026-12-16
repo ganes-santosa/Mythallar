@@ -354,7 +354,7 @@ function SpellbookCard({
                 className={`space-y-1.5 leading-relaxed text-xs ${isCopying ? 'text-slate-500' : 'text-slate-300'}`}
               >
                 {spell.entries.map((p, idx) => (
-                  <p key={idx}>{formatText(p, 20 + idx)}</p>
+                  <p key={idx} className="whitespace-pre-line">{formatText(p, 20 + idx)}</p>
                 ))}
               </div>
             )}

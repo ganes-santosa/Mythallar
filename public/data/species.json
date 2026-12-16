@@ -943,7 +943,7 @@
     "traits": [
       {
         "name": "Draconic Ancestry",
-        "description": "Your lineage stems from a dragon progenitor. Choose the kind of dragon from the Draconic Ancestors table. Your choice affects your Breath Weapon and Damage Resistance traits as well as your appearance.\n\nDraconic Ancestors: [Table]"
+        "description": "Your lineage stems from a dragon progenitor. Choose the kind of dragon from the Draconic Ancestors table. Your choice affects your Breath Weapon and Damage Resistance traits as well as your appearance.\n\nDraconic Ancestors (Dragon / Damage Type):\nBlack: Acid\nBlue: Lightning\nBrass: Fire\nBronze: Lightning\nCopper: Acid\nGold: Fire\nGreen: Poison\nRed: Fire\nSilver: Cold\nWhite: Cold"
       },
       {
         "name": "Breath Weapon",
@@ -1154,7 +1154,7 @@
         "darkvision": 60
       }
     ],
-    "description": "Draconic Ancestry: Your lineage stems from a dragon progenitor. Choose the kind of dragon from the Draconic Ancestors table. Your choice affects your Breath Weapon and Damage Resistance traits as well as your appearance. Draconic Ancestors: [Table] Breath Weapon: When you take the Attack action on your turn, you can replace one of your attacks with an exhalation of magical energy in either a 15-foot Cone or a 30-foot Line that is 5 feet wide (choose the shape each time). Each creature in that area must make a Dexterity saving throw (DC 8 plus your Constitution modifier and Proficiency Bonus). On a failed save, a creature takes 1d10 damage of the type determined by your Draconic Ancestry trait. On a successful save, a creature takes half as much damage. This damage increases by 1d10 when you reach character levels 5 (2d10), 11 (3d10), and 17 (4d10). You can use this Breath Weapon a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest."
+    "description": "Draconic Ancestry: Your lineage stems from a dragon progenitor. Choose the kind of dragon from the Draconic Ancestors table. Your choice affects your Breath Weapon and Damage Resistance traits as well as your appearance. Draconic Ancestors (Dragon / Damage Type):\nBlack: Acid\nBlue: Lightning\nBrass: Fire\nBronze: Lightning\nCopper: Acid\nGold: Fire\nGreen: Poison\nRed: Fire\nSilver: Cold\nWhite: Cold Breath Weapon: When you take the Attack action on your turn, you can replace one of your attacks with an exhalation of magical energy in either a 15-foot Cone or a 30-foot Line that is 5 feet wide (choose the shape each time). Each creature in that area must make a Dexterity saving throw (DC 8 plus your Constitution modifier and Proficiency Bonus). On a failed save, a creature takes 1d10 damage of the type determined by your Draconic Ancestry trait. On a successful save, a creature takes half as much damage. This damage increases by 1d10 when you reach character levels 5 (2d10), 11 (3d10), and 17 (4d10). You can use this Breath Weapon a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest."
   },
   {
     "id": "dragonborn-2014",
@@ -1171,7 +1171,7 @@
     "traits": [
       {
         "name": "Draconic Ancestry",
-        "description": "You have draconic ancestry. Choose one type of dragon from the Draconic Ancestry table. Your breath weapon and damage resistance are determined by the dragon type, as shown in the table.\n\nDraconic Ancestry: [Table]"
+        "description": "You have draconic ancestry. Choose one type of dragon from the Draconic Ancestry table. Your breath weapon and damage resistance are determined by the dragon type, as shown in the table.\n\nDraconic Ancestry:\nBlack: Damage Type: Acid; Breath Weapon: 5 by 30 ft. line (Dex. save)\nBlue: Damage Type: Lightning; Breath Weapon: 5 by 30 ft. line (Dex. save)\nBrass: Damage Type: Fire; Breath Weapon: 5 by 30 ft. line (Dex. save)\nBronze: Damage Type: Lightning; Breath Weapon: 5 by 30 ft. line (Dex. save)\nCopper: Damage Type: Acid; Breath Weapon: 5 by 30 ft. line (Dex. save)\nGold: Damage Type: Fire; Breath Weapon: 15 ft. cone (Dex. save)\nGreen: Damage Type: Poison; Breath Weapon: 15 ft. cone (Con. save)\nRed: Damage Type: Fire; Breath Weapon: 15 ft. cone (Dex. save)\nSilver: Damage Type: Cold; Breath Weapon: 15 ft. cone (Con. save)\nWhite: Damage Type: Cold; Breath Weapon: 15 ft. cone (Con. save)"
       },
       {
         "name": "Breath Weapon",
@@ -1204,7 +1204,7 @@
           },
           {
             "name": "Draconic Ancestry",
-            "description": "You have draconic ancestry. Choose one type of dragon from the Draconic Ancestry table. Your breath weapon is determined by the dragon type, as shown in the table.\n\nDraconic Ancestry: [Table]"
+            "description": "You have draconic ancestry. Choose one type of dragon from the Draconic Ancestry table. Your breath weapon is determined by the dragon type, as shown in the table.\n\nDraconic Ancestry:\nBlack: Damage Type: Acid; Breath Weapon: 5 by 30 ft. line (Dex. save)\nBlue: Damage Type: Lightning; Breath Weapon: 5 by 30 ft. line (Dex. save)\nBrass: Damage Type: Fire; Breath Weapon: 5 by 30 ft. line (Dex. save)\nBronze: Damage Type: Lightning; Breath Weapon: 5 by 30 ft. line (Dex. save)\nCopper: Damage Type: Acid; Breath Weapon: 5 by 30 ft. line (Dex. save)\nGold: Damage Type: Fire; Breath Weapon: 15 ft. cone (Dex. save)\nGreen: Damage Type: Poison; Breath Weapon: 15 ft. cone (Con. save)\nRed: Damage Type: Fire; Breath Weapon: 15 ft. cone (Dex. save)\nSilver: Damage Type: Cold; Breath Weapon: 15 ft. cone (Con. save)\nWhite: Damage Type: Cold; Breath Weapon: 15 ft. cone (Con. save)"
           }
         ],
         "speed": 30,
@@ -1231,7 +1231,7 @@
           },
           {
             "name": "Draconic Ancestry",
-            "description": "You have draconic ancestry. Choose one type of dragon from the Draconic Ancestry table. Your breath weapon is determined by the dragon type, as shown in the table.\n\nDraconic Ancestry: [Table]"
+            "description": "You have draconic ancestry. Choose one type of dragon from the Draconic Ancestry table. Your breath weapon is determined by the dragon type, as shown in the table.\n\nDraconic Ancestry:\nBlack: Damage Type: Acid; Breath Weapon: 5 by 30 ft. line (Dex. save)\nBlue: Damage Type: Lightning; Breath Weapon: 5 by 30 ft. line (Dex. save)\nBrass: Damage Type: Fire; Breath Weapon: 5 by 30 ft. line (Dex. save)\nBronze: Damage Type: Lightning; Breath Weapon: 5 by 30 ft. line (Dex. save)\nCopper: Damage Type: Acid; Breath Weapon: 5 by 30 ft. line (Dex. save)\nGold: Damage Type: Fire; Breath Weapon: 15 ft. cone (Dex. save)\nGreen: Damage Type: Poison; Breath Weapon: 15 ft. cone (Con. save)\nRed: Damage Type: Fire; Breath Weapon: 15 ft. cone (Dex. save)\nSilver: Damage Type: Cold; Breath Weapon: 15 ft. cone (Con. save)\nWhite: Damage Type: Cold; Breath Weapon: 15 ft. cone (Con. save)"
           }
         ],
         "speed": 30,
@@ -1442,7 +1442,7 @@
     "traits": [
       {
         "name": "Chromatic Ancestry",
-        "description": "You have a chromatic dragon ancestor, granting you a special magical affinity. Choose one kind of dragon from the Chromatic Ancestry table. This determines the damage type for your other traits, as shown in the table.\n\nChromatic Ancestry: [Table]"
+        "description": "You have a chromatic dragon ancestor, granting you a special magical affinity. Choose one kind of dragon from the Chromatic Ancestry table. This determines the damage type for your other traits, as shown in the table.\n\nChromatic Ancestry (Dragon / Damage Type):\nBlack: Acid\nBlue: Lightning\nGreen: Poison\nRed: Fire\nWhite: Cold"
       },
       {
         "name": "Breath Weapon",
@@ -1458,7 +1458,7 @@
       }
     ],
     "subraces": [],
-    "description": "Chromatic Ancestry: You have a chromatic dragon ancestor, granting you a special magical affinity. Choose one kind of dragon from the Chromatic Ancestry table. This determines the damage type for your other traits, as shown in the table. Chromatic Ancestry: [Table] Breath Weapon: When you take the Attack action on your turn, you can replace one of your attacks with an exhalation of magical energy in a 30-foot line that is 5 feet wide. Each creature in that area must make a Dexterity saving throw (DC = 8 + your Constitution modifier + your proficiency bonus). On a failed save, the creature takes 1d10 damage of the type associated with your Chromatic Ancestry. On a successful save, it takes half as much damage. This damage increases by 1d10 when you reach 5th level (2d10), 11th level (3d10), and 17th level (4d10). You can use your Breath Weapon a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
+    "description": "Chromatic Ancestry: You have a chromatic dragon ancestor, granting you a special magical affinity. Choose one kind of dragon from the Chromatic Ancestry table. This determines the damage type for your other traits, as shown in the table. Chromatic Ancestry (Dragon / Damage Type):\nBlack: Acid\nBlue: Lightning\nGreen: Poison\nRed: Fire\nWhite: Cold Breath Weapon: When you take the Attack action on your turn, you can replace one of your attacks with an exhalation of magical energy in a 30-foot line that is 5 feet wide. Each creature in that area must make a Dexterity saving throw (DC = 8 + your Constitution modifier + your proficiency bonus). On a failed save, the creature takes 1d10 damage of the type associated with your Chromatic Ancestry. On a successful save, it takes half as much damage. This damage increases by 1d10 when you reach 5th level (2d10), 11th level (3d10), and 17th level (4d10). You can use your Breath Weapon a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
   },
   {
     "id": "dragonborn-(chromatic)-2014",
@@ -1472,7 +1472,7 @@
     "traits": [
       {
         "name": "Chromatic Ancestry",
-        "description": "You have a chromatic dragon ancestor, granting you a special magical affinity. Choose one kind of dragon from the Chromatic Ancestry table. This determines the damage type for your other traits, as shown in the table.\n\nChromatic Ancestry: [Table]"
+        "description": "You have a chromatic dragon ancestor, granting you a special magical affinity. Choose one kind of dragon from the Chromatic Ancestry table. This determines the damage type for your other traits, as shown in the table.\n\nChromatic Ancestry (Dragon / Damage Type):\nBlack: Acid\nBlue: Lightning\nGreen: Poison\nRed: Fire\nWhite: Cold"
       },
       {
         "name": "Breath Weapon",
@@ -1488,7 +1488,7 @@
       }
     ],
     "subraces": [],
-    "description": "Chromatic Ancestry: You have a chromatic dragon ancestor, granting you a special magical affinity. Choose one kind of dragon from the Chromatic Ancestry table. This determines the damage type for your other traits, as shown in the table. Chromatic Ancestry: [Table] Breath Weapon: When you take the Attack action on your turn, you can replace one of your attacks with an exhalation of magical energy in a 30-foot line that is 5 feet wide. Each creature in that area must make a Dexterity saving throw (DC = 8 + your Constitution modifier + your proficiency bonus). On a failed save, the creature takes 1d10 damage of the type associated with your Chromatic Ancestry. On a successful save, it takes half as much damage. This damage increases by 1d10 when you reach 5th level (2d10), 11th level (3d10), and 17th level (4d10). You can use your Breath Weapon a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
+    "description": "Chromatic Ancestry: You have a chromatic dragon ancestor, granting you a special magical affinity. Choose one kind of dragon from the Chromatic Ancestry table. This determines the damage type for your other traits, as shown in the table. Chromatic Ancestry (Dragon / Damage Type):\nBlack: Acid\nBlue: Lightning\nGreen: Poison\nRed: Fire\nWhite: Cold Breath Weapon: When you take the Attack action on your turn, you can replace one of your attacks with an exhalation of magical energy in a 30-foot line that is 5 feet wide. Each creature in that area must make a Dexterity saving throw (DC = 8 + your Constitution modifier + your proficiency bonus). On a failed save, the creature takes 1d10 damage of the type associated with your Chromatic Ancestry. On a successful save, it takes half as much damage. This damage increases by 1d10 when you reach 5th level (2d10), 11th level (3d10), and 17th level (4d10). You can use your Breath Weapon a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
   },
   {
     "id": "dragonborn-(gem)-2024",
@@ -1502,7 +1502,7 @@
     "traits": [
       {
         "name": "Gem Ancestry",
-        "description": "You have a gem dragon ancestor, granting you a special magical affinity. Choose one kind of dragon from the Gem Ancestry table. This determines the damage type for your other traits, as shown in the table.\n\nGem Ancestry: [Table]"
+        "description": "You have a gem dragon ancestor, granting you a special magical affinity. Choose one kind of dragon from the Gem Ancestry table. This determines the damage type for your other traits, as shown in the table.\n\nGem Ancestry (Dragon / Damage Type):\nAmethyst: Force\nCrystal: Radiant\nEmerald: Psychic\nSapphire: Thunder\nTopaz: Necrotic"
       },
       {
         "name": "Breath Weapon",
@@ -1522,7 +1522,7 @@
       }
     ],
     "subraces": [],
-    "description": "Gem Ancestry: You have a gem dragon ancestor, granting you a special magical affinity. Choose one kind of dragon from the Gem Ancestry table. This determines the damage type for your other traits, as shown in the table. Gem Ancestry: [Table] Breath Weapon: When you take the Attack action on your turn, you can replace one of your attacks with an exhalation of magical energy in a 15-foot cone. Each creature in that area must make a Dexterity saving throw (DC = 8 + your Constitution modifier + your proficiency bonus). On a failed save, the creature takes 1d10 damage of the type associated with your Gem Ancestry. On a successful save, it takes half as much damage. This damage increases by 1d10 when you reach 5th level (2d10), 11th level (3d10), and 17th level (4d10). You can use your Breath Weapon a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
+    "description": "Gem Ancestry: You have a gem dragon ancestor, granting you a special magical affinity. Choose one kind of dragon from the Gem Ancestry table. This determines the damage type for your other traits, as shown in the table. Gem Ancestry (Dragon / Damage Type):\nAmethyst: Force\nCrystal: Radiant\nEmerald: Psychic\nSapphire: Thunder\nTopaz: Necrotic Breath Weapon: When you take the Attack action on your turn, you can replace one of your attacks with an exhalation of magical energy in a 15-foot cone. Each creature in that area must make a Dexterity saving throw (DC = 8 + your Constitution modifier + your proficiency bonus). On a failed save, the creature takes 1d10 damage of the type associated with your Gem Ancestry. On a successful save, it takes half as much damage. This damage increases by 1d10 when you reach 5th level (2d10), 11th level (3d10), and 17th level (4d10). You can use your Breath Weapon a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
   },
   {
     "id": "dragonborn-(gem)-2014",
@@ -1536,7 +1536,7 @@
     "traits": [
       {
         "name": "Gem Ancestry",
-        "description": "You have a gem dragon ancestor, granting you a special magical affinity. Choose one kind of dragon from the Gem Ancestry table. This determines the damage type for your other traits, as shown in the table.\n\nGem Ancestry: [Table]"
+        "description": "You have a gem dragon ancestor, granting you a special magical affinity. Choose one kind of dragon from the Gem Ancestry table. This determines the damage type for your other traits, as shown in the table.\n\nGem Ancestry (Dragon / Damage Type):\nAmethyst: Force\nCrystal: Radiant\nEmerald: Psychic\nSapphire: Thunder\nTopaz: Necrotic"
       },
       {
         "name": "Breath Weapon",
@@ -1556,7 +1556,7 @@
       }
     ],
     "subraces": [],
-    "description": "Gem Ancestry: You have a gem dragon ancestor, granting you a special magical affinity. Choose one kind of dragon from the Gem Ancestry table. This determines the damage type for your other traits, as shown in the table. Gem Ancestry: [Table] Breath Weapon: When you take the Attack action on your turn, you can replace one of your attacks with an exhalation of magical energy in a 15-foot cone. Each creature in that area must make a Dexterity saving throw (DC = 8 + your Constitution modifier + your proficiency bonus). On a failed save, the creature takes 1d10 damage of the type associated with your Gem Ancestry. On a successful save, it takes half as much damage. This damage increases by 1d10 when you reach 5th level (2d10), 11th level (3d10), and 17th level (4d10). You can use your Breath Weapon a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
+    "description": "Gem Ancestry: You have a gem dragon ancestor, granting you a special magical affinity. Choose one kind of dragon from the Gem Ancestry table. This determines the damage type for your other traits, as shown in the table. Gem Ancestry (Dragon / Damage Type):\nAmethyst: Force\nCrystal: Radiant\nEmerald: Psychic\nSapphire: Thunder\nTopaz: Necrotic Breath Weapon: When you take the Attack action on your turn, you can replace one of your attacks with an exhalation of magical energy in a 15-foot cone. Each creature in that area must make a Dexterity saving throw (DC = 8 + your Constitution modifier + your proficiency bonus). On a failed save, the creature takes 1d10 damage of the type associated with your Gem Ancestry. On a successful save, it takes half as much damage. This damage increases by 1d10 when you reach 5th level (2d10), 11th level (3d10), and 17th level (4d10). You can use your Breath Weapon a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
   },
   {
     "id": "dragonborn-(metallic)-2024",
@@ -1570,7 +1570,7 @@
     "traits": [
       {
         "name": "Metallic Ancestry",
-        "description": "You have a metallic dragon ancestor, granting you a special magical affinity. Choose one kind of dragon from the Metallic Ancestry table. This determines the damage type for your other traits, as shown in the table.\n\nMetallic Ancestry: [Table]"
+        "description": "You have a metallic dragon ancestor, granting you a special magical affinity. Choose one kind of dragon from the Metallic Ancestry table. This determines the damage type for your other traits, as shown in the table.\n\nMetallic Ancestry (Dragon / Damage Type):\nBrass: Fire\nBronze: Lightning\nCopper: Acid\nGold: Fire\nSilver: Cold"
       },
       {
         "name": "Breath Weapon",
@@ -1586,7 +1586,7 @@
       }
     ],
     "subraces": [],
-    "description": "Metallic Ancestry: You have a metallic dragon ancestor, granting you a special magical affinity. Choose one kind of dragon from the Metallic Ancestry table. This determines the damage type for your other traits, as shown in the table. Metallic Ancestry: [Table] Breath Weapon: When you take the Attack action on your turn, you can replace one of your attacks with an exhalation of magical energy in a 15-foot cone. Each creature in that area must make a Dexterity saving throw (DC = 8 + your Constitution modifier + your proficiency bonus). On a failed save, the creature takes 1d10 damage of the type associated with your Metallic Ancestry. On a successful save, it takes half as much damage. This damage increases by 1d10 when you reach 5th level (2d10), 11th level (3d10), and 17th level (4d10). You can use your Breath Weapon a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
+    "description": "Metallic Ancestry: You have a metallic dragon ancestor, granting you a special magical affinity. Choose one kind of dragon from the Metallic Ancestry table. This determines the damage type for your other traits, as shown in the table. Metallic Ancestry (Dragon / Damage Type):\nBrass: Fire\nBronze: Lightning\nCopper: Acid\nGold: Fire\nSilver: Cold Breath Weapon: When you take the Attack action on your turn, you can replace one of your attacks with an exhalation of magical energy in a 15-foot cone. Each creature in that area must make a Dexterity saving throw (DC = 8 + your Constitution modifier + your proficiency bonus). On a failed save, the creature takes 1d10 damage of the type associated with your Metallic Ancestry. On a successful save, it takes half as much damage. This damage increases by 1d10 when you reach 5th level (2d10), 11th level (3d10), and 17th level (4d10). You can use your Breath Weapon a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
   },
   {
     "id": "dragonborn-(metallic)-2014",
@@ -1600,7 +1600,7 @@
     "traits": [
       {
         "name": "Metallic Ancestry",
-        "description": "You have a metallic dragon ancestor, granting you a special magical affinity. Choose one kind of dragon from the Metallic Ancestry table. This determines the damage type for your other traits, as shown in the table.\n\nMetallic Ancestry: [Table]"
+        "description": "You have a metallic dragon ancestor, granting you a special magical affinity. Choose one kind of dragon from the Metallic Ancestry table. This determines the damage type for your other traits, as shown in the table.\n\nMetallic Ancestry (Dragon / Damage Type):\nBrass: Fire\nBronze: Lightning\nCopper: Acid\nGold: Fire\nSilver: Cold"
       },
       {
         "name": "Breath Weapon",
@@ -1616,7 +1616,7 @@
       }
     ],
     "subraces": [],
-    "description": "Metallic Ancestry: You have a metallic dragon ancestor, granting you a special magical affinity. Choose one kind of dragon from the Metallic Ancestry table. This determines the damage type for your other traits, as shown in the table. Metallic Ancestry: [Table] Breath Weapon: When you take the Attack action on your turn, you can replace one of your attacks with an exhalation of magical energy in a 15-foot cone. Each creature in that area must make a Dexterity saving throw (DC = 8 + your Constitution modifier + your proficiency bonus). On a failed save, the creature takes 1d10 damage of the type associated with your Metallic Ancestry. On a successful save, it takes half as much damage. This damage increases by 1d10 when you reach 5th level (2d10), 11th level (3d10), and 17th level (4d10). You can use your Breath Weapon a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
+    "description": "Metallic Ancestry: You have a metallic dragon ancestor, granting you a special magical affinity. Choose one kind of dragon from the Metallic Ancestry table. This determines the damage type for your other traits, as shown in the table. Metallic Ancestry (Dragon / Damage Type):\nBrass: Fire\nBronze: Lightning\nCopper: Acid\nGold: Fire\nSilver: Cold Breath Weapon: When you take the Attack action on your turn, you can replace one of your attacks with an exhalation of magical energy in a 15-foot cone. Each creature in that area must make a Dexterity saving throw (DC = 8 + your Constitution modifier + your proficiency bonus). On a failed save, the creature takes 1d10 damage of the type associated with your Metallic Ancestry. On a successful save, it takes half as much damage. This damage increases by 1d10 when you reach 5th level (2d10), 11th level (3d10), and 17th level (4d10). You can use your Breath Weapon a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."
   },
   {
     "id": "duergar-2024",
@@ -1765,7 +1765,7 @@
           },
           {
             "name": "Spells of the Mark",
-            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Warding Spells table are added to the spell list of your spellcasting class.\n\nMark of Warding Spells: [Table]"
+            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Warding Spells table are added to the spell list of your spellcasting class.\n\nMark of Warding Spells (Spell Level / Spells):\n1st: alarm, armor of Agathys\n2nd: arcane lock, knock\n3rd: glyph of warding, magic circle\n4th: Leomund's secret chest, Mordenkainen's faithful hound\n5th: antilife shell"
           }
         ],
         "speed": 30,
@@ -1888,7 +1888,7 @@
           },
           {
             "name": "Spells of the Mark",
-            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Warding Spells table are added to the spell list of your spellcasting class.\n\nMark of Warding Spells: [Table]"
+            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Warding Spells table are added to the spell list of your spellcasting class.\n\nMark of Warding Spells (Spell Level / Spells):\n1st: alarm, armor of Agathys\n2nd: arcane lock, knock\n3rd: glyph of warding, magic circle\n4th: Leomund's secret chest, Mordenkainen's faithful hound\n5th: antilife shell"
           }
         ],
         "speed": 25,
@@ -2061,7 +2061,7 @@
       },
       {
         "name": "Elven Lineage",
-        "description": "You are part of a lineage that grants you supernatural abilities. Choose a lineage from the Elven Lineages table. You gain the level 1 benefit of that lineage.\n\nWhen you reach character levels 3 and 5, you learn a higher-level spell, as shown on the table. You always have that spell prepared. You can cast it once without a spell slot, and you regain the ability to cast it in that way when you finish a Long Rest. You can also cast the spell using any spell slots you have of the appropriate level.\n\nIntelligence, Wisdom, or Charisma is your spellcasting ability for the spells you cast with this trait (choose the ability when you select the lineage).\n\nElven Lineages: [Table]"
+        "description": "You are part of a lineage that grants you supernatural abilities. Choose a lineage from the Elven Lineages table. You gain the level 1 benefit of that lineage.\n\nWhen you reach character levels 3 and 5, you learn a higher-level spell, as shown on the table. You always have that spell prepared. You can cast it once without a spell slot, and you regain the ability to cast it in that way when you finish a Long Rest. You can also cast the spell using any spell slots you have of the appropriate level.\n\nIntelligence, Wisdom, or Charisma is your spellcasting ability for the spells you cast with this trait (choose the ability when you select the lineage).\n\nElven Lineages:\nDrow: Level 1: The range of your Darkvision increases to 120 feet. You also know the Dancing Lights cantrip.; Level 3: Faerie Fire; Level 5: Darkness\nHigh Elf: Level 1: You know the Prestidigitation cantrip. Whenever you finish a Long Rest, you can replace that cantrip with a different cantrip from the Wizard spell list.; Level 3: Detect Magic; Level 5: Misty Step\nWood Elf: Level 1: Your Speed increases to 35 feet. You also know the Druidcraft cantrip.; Level 3: Longstrider; Level 5: Pass without Trace"
       },
       {
         "name": "Fey Ancestry",
@@ -2123,7 +2123,7 @@
         "darkvision": 60
       }
     ],
-    "description": "Darkvision: You have Darkvision with a range of 60 feet. Elven Lineage: You are part of a lineage that grants you supernatural abilities. Choose a lineage from the Elven Lineages table. You gain the level 1 benefit of that lineage. When you reach character levels 3 and 5, you learn a higher-level spell, as shown on the table. You always have that spell prepared. You can cast it once without a spell slot, and you regain the ability to cast it in that way when you finish a Long Rest. You can also cast the spell using any spell slots you have of the appropriate level. Intelligence, Wisdom, or Charisma is your spellcasting ability for the spells you cast with this trait (choose the ability when you select the lineage). Elven Lineages: [Table]"
+    "description": "Darkvision: You have Darkvision with a range of 60 feet. Elven Lineage: You are part of a lineage that grants you supernatural abilities. Choose a lineage from the Elven Lineages table. You gain the level 1 benefit of that lineage. When you reach character levels 3 and 5, you learn a higher-level spell, as shown on the table. You always have that spell prepared. You can cast it once without a spell slot, and you regain the ability to cast it in that way when you finish a Long Rest. You can also cast the spell using any spell slots you have of the appropriate level. Intelligence, Wisdom, or Charisma is your spellcasting ability for the spells you cast with this trait (choose the ability when you select the lineage). Elven Lineages:\nDrow: Level 1: The range of your Darkvision increases to 120 feet. You also know the Dancing Lights cantrip.; Level 3: Faerie Fire; Level 5: Darkness\nHigh Elf: Level 1: You know the Prestidigitation cantrip. Whenever you finish a Long Rest, you can replace that cantrip with a different cantrip from the Wizard spell list.; Level 3: Detect Magic; Level 5: Misty Step\nWood Elf: Level 1: Your Speed increases to 35 feet. You also know the Druidcraft cantrip.; Level 3: Longstrider; Level 5: Pass without Trace"
   },
   {
     "id": "elf-2014",
@@ -2266,7 +2266,7 @@
           },
           {
             "name": "Spells of the Mark",
-            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Shadow Spells table are added to the spell list of your spellcasting class.\n\nMark of Shadow Spells: [Table]"
+            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Shadow Spells table are added to the spell list of your spellcasting class.\n\nMark of Shadow Spells (Spell Level / Spells):\n1st: disguise self, silent image\n2nd: darkness, pass without trace\n3rd: clairvoyance, major image\n4th: greater invisibility, hallucinatory terrain\n5th: mislead"
           }
         ],
         "speed": 30,
@@ -3664,7 +3664,7 @@
           },
           {
             "name": "Spells of the Mark",
-            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Scribing Spells table are added to the spell list of your spellcasting class.\n\nMark of Scribing Spells: [Table]"
+            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Scribing Spells table are added to the spell list of your spellcasting class.\n\nMark of Scribing Spells (Spell Level / Spells):\n1st: comprehend languages, illusory script\n2nd: animal messenger, silence\n3rd: sending, tongues\n4th: arcane eye, confusion\n5th: dream"
           }
         ],
         "speed": 25,
@@ -4299,7 +4299,7 @@
           },
           {
             "name": "Spells of the Mark",
-            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Detection Spells table are added to the spell list of your spellcasting class.\n\nMark of Detection Spells: [Table]"
+            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Detection Spells table are added to the spell list of your spellcasting class.\n\nMark of Detection Spells (Spell Level / Spells):\n1st: detect evil and good, detect poison and disease\n2nd: detect thoughts, find traps\n3rd: clairvoyance, nondetection\n4th: arcane eye, divination\n5th: legend lore"
           }
         ],
         "speed": 30,
@@ -4327,7 +4327,7 @@
           },
           {
             "name": "Spells of the Mark",
-            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Storm Spells table are added to the spell list of your spellcasting class.\n\nMark of Storm Spells: [Table]"
+            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Storm Spells table are added to the spell list of your spellcasting class.\n\nMark of Storm Spells (Spell Level / Spells):\n1st: feather fall, fog cloud\n2nd: gust of wind, levitate\n3rd: sleet storm, wind wall\n4th: conjure minor elementals, control water\n5th: conjure elemental"
           }
         ],
         "speed": 30,
@@ -4464,7 +4464,7 @@
           },
           {
             "name": "Spells of the Mark",
-            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Detection Spells table are added to the spell list of your spellcasting class.\n\nMark of Detection Spells: [Table]"
+            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Detection Spells table are added to the spell list of your spellcasting class.\n\nMark of Detection Spells (Spell Level / Spells):\n1st: detect evil and good, detect poison and disease\n2nd: detect thoughts, find traps\n3rd: clairvoyance, nondetection\n4th: arcane eye, divination\n5th: legend lore"
           }
         ],
         "speed": 30,
@@ -4495,7 +4495,7 @@
           },
           {
             "name": "Spells of the Mark",
-            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Storm Spells table are added to the spell list of your spellcasting class.\n\nMark of Storm Spells: [Table]"
+            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Storm Spells table are added to the spell list of your spellcasting class.\n\nMark of Storm Spells (Spell Level / Spells):\n1st: feather fall, fog cloud\n2nd: gust of wind, levitate\n3rd: sleet storm, wind wall\n4th: conjure minor elementals, control water\n5th: conjure elemental"
           }
         ],
         "speed": 30,
@@ -4583,7 +4583,7 @@
           },
           {
             "name": "Spells of the Mark",
-            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Finding Spells table are added to the spell list of your spellcasting class.\n\nMark of Finding Spells: [Table]"
+            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Finding Spells table are added to the spell list of your spellcasting class.\n\nMark of Finding Spells (Spell Level / Spells):\n1st: faerie fire, longstrider\n2nd: locate animals or plants, locate object\n3rd: clairvoyance, speak with plants\n4th: divination, locate creature\n5th: commune with nature"
           }
         ],
         "speed": 30,
@@ -4644,7 +4644,7 @@
           },
           {
             "name": "Spells of the Mark",
-            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Finding Spells table are added to the spell list of your spellcasting class.\n\nMark of Finding Spells: [Table]"
+            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Finding Spells table are added to the spell list of your spellcasting class.\n\nMark of Finding Spells (Spell Level / Spells):\n1st: faerie fire, longstrider\n2nd: locate animals or plants, locate object\n3rd: clairvoyance, speak with plants\n4th: divination, locate creature\n5th: commune with nature"
           }
         ],
         "speed": 30,
@@ -4747,7 +4747,7 @@
           },
           {
             "name": "Spells of the Mark",
-            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Healing Spells table are added to the spell list of your spellcasting class.\n\nMark of Healing Spells: [Table]"
+            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Healing Spells table are added to the spell list of your spellcasting class.\n\nMark of Healing Spells (Spell Level / Spells):\n1st: cure wounds, healing word\n2nd: lesser restoration, prayer of healing\n3rd: aura of vitality, mass healing word\n4th: aura of purity, aura of life\n5th: greater restoration"
           }
         ],
         "speed": 30,
@@ -4770,7 +4770,7 @@
           },
           {
             "name": "Spells of the Mark",
-            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Hospitality Spells table are added to the spell list of your spellcasting class.\n\nMark of Hospitality Spells: [Table]"
+            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Hospitality Spells table are added to the spell list of your spellcasting class.\n\nMark of Hospitality Spells (Spell Level / Spells):\n1st: goodberry, sleep\n2nd: aid, calm emotions\n3rd: create food and water, Leomund's tiny hut\n4th: aura of purity, Mordenkainen's private sanctum\n5th: hallow"
           }
         ],
         "speed": 30,
@@ -4894,7 +4894,7 @@
           },
           {
             "name": "Spells of the Mark",
-            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Healing Spells table are added to the spell list of your spellcasting class.\n\nMark of Healing Spells: [Table]"
+            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Healing Spells table are added to the spell list of your spellcasting class.\n\nMark of Healing Spells (Spell Level / Spells):\n1st: cure wounds, healing word\n2nd: lesser restoration, prayer of healing\n3rd: aura of vitality, mass healing word\n4th: aura of purity, aura of life\n5th: greater restoration"
           }
         ],
         "speed": 25,
@@ -4919,7 +4919,7 @@
           },
           {
             "name": "Spells of the Mark",
-            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Hospitality Spells table are added to the spell list of your spellcasting class.\n\nMark of Hospitality Spells: [Table]"
+            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Hospitality Spells table are added to the spell list of your spellcasting class.\n\nMark of Hospitality Spells (Spell Level / Spells):\n1st: goodberry, sleep\n2nd: aid, calm emotions\n3rd: create food and water, Leomund's tiny hut\n4th: aura of purity, Mordenkainen's private sanctum\n5th: hallow"
           }
         ],
         "speed": 25,
@@ -5230,7 +5230,7 @@
           },
           {
             "name": "Spells of the Mark",
-            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Handling Spells table are added to the spell list of your spellcasting class.\n\nMark of Handling Spells: [Table]"
+            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Handling Spells table are added to the spell list of your spellcasting class.\n\nMark of Handling Spells (Spell Level / Spells):\n1st: animal friendship, speak with animals\n2nd: beast sense, calm emotions\n3rd: beacon of hope, conjure animals\n4th: aura of life, dominate beast\n5th: awaken"
           }
         ],
         "speed": 30,
@@ -5257,7 +5257,7 @@
           },
           {
             "name": "Spells of the Mark",
-            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Making Spells table are added to the spell list of your spellcasting class.\n\nMark of Making Spells: [Table]"
+            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Making Spells table are added to the spell list of your spellcasting class.\n\nMark of Making Spells (Spell Level / Spells):\n1st: identify, Tenser's floating disk\n2nd: continual flame, magic weapon\n3rd: conjure barrage, elemental weapon\n4th: fabricate, stone shape\n5th: creation"
           }
         ],
         "speed": 30,
@@ -5284,7 +5284,7 @@
           },
           {
             "name": "Spells of the Mark",
-            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Passage Spells table are added to the spell list of your spellcasting class.\n\nMark of Passage Spells: [Table]"
+            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Passage Spells table are added to the spell list of your spellcasting class.\n\nMark of Passage Spells (Spell Level / Spells):\n1st: expeditious retreat, jump\n2nd: misty step, pass without trace\n3rd: blink, phantom steed\n4th: dimension door, freedom of movement\n5th: teleportation circle"
           }
         ],
         "speed": 35,
@@ -5311,7 +5311,7 @@
           },
           {
             "name": "Spells of the Mark",
-            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Sentinel Spells table are added to the spell list of your spellcasting class.\n\nMark of Sentinel Spells: [Table]"
+            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Sentinel Spells table are added to the spell list of your spellcasting class.\n\nMark of Sentinel Spells (Spell Level / Spells):\n1st: compelled duel, shield of faith\n2nd: warding bond, zone of truth\n3rd: counterspell, protection from energy\n4th: death ward, guardian of faith\n5th: Bigby's hand"
           }
         ],
         "speed": 30,
@@ -5357,7 +5357,7 @@
           },
           {
             "name": "Spells of the Mark",
-            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Finding Spells table are added to the spell list of your spellcasting class.\n\nMark of Finding Spells: [Table]"
+            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Finding Spells table are added to the spell list of your spellcasting class.\n\nMark of Finding Spells (Spell Level / Spells):\n1st: faerie fire, longstrider\n2nd: locate animals or plants, locate object\n3rd: clairvoyance, speak with plants\n4th: divination, locate creature\n5th: commune with nature"
           }
         ],
         "speed": 30,
@@ -5479,7 +5479,7 @@
           },
           {
             "name": "Spells of the Mark",
-            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Handling Spells table are added to the spell list of your spellcasting class.\n\nMark of Handling Spells: [Table]"
+            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Handling Spells table are added to the spell list of your spellcasting class.\n\nMark of Handling Spells (Spell Level / Spells):\n1st: animal friendship, speak with animals\n2nd: beast sense, calm emotions\n3rd: beacon of hope, conjure animals\n4th: aura of life, dominate beast\n5th: awaken"
           }
         ],
         "speed": 30,
@@ -5519,7 +5519,7 @@
           },
           {
             "name": "Spells of the Mark",
-            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Making Spells table are added to the spell list of your spellcasting class.\n\nMark of Making Spells: [Table]"
+            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Making Spells table are added to the spell list of your spellcasting class.\n\nMark of Making Spells (Spell Level / Spells):\n1st: identify, Tenser's floating disk\n2nd: continual flame, magic weapon\n3rd: conjure barrage, elemental weapon\n4th: fabricate, stone shape\n5th: creation"
           }
         ],
         "speed": 30,
@@ -5559,7 +5559,7 @@
           },
           {
             "name": "Spells of the Mark",
-            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Passage Spells table are added to the spell list of your spellcasting class.\n\nMark of Passage Spells: [Table]"
+            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Passage Spells table are added to the spell list of your spellcasting class.\n\nMark of Passage Spells (Spell Level / Spells):\n1st: expeditious retreat, jump\n2nd: misty step, pass without trace\n3rd: blink, phantom steed\n4th: dimension door, freedom of movement\n5th: teleportation circle"
           }
         ],
         "speed": 35,
@@ -5589,7 +5589,7 @@
           },
           {
             "name": "Spells of the Mark",
-            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Sentinel Spells table are added to the spell list of your spellcasting class.\n\nMark of Sentinel Spells: [Table]"
+            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Sentinel Spells table are added to the spell list of your spellcasting class.\n\nMark of Sentinel Spells (Spell Level / Spells):\n1st: compelled duel, shield of faith\n2nd: warding bond, zone of truth\n3rd: counterspell, protection from energy\n4th: death ward, guardian of faith\n5th: Bigby's hand"
           }
         ],
         "speed": 30,
@@ -5651,7 +5651,7 @@
           },
           {
             "name": "Spells of the Mark",
-            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Finding Spells table are added to the spell list of your spellcasting class.\n\nMark of Finding Spells: [Table]"
+            "description": "If you have the Spellcasting or the Pact Magic class feature, the spells on the Mark of Finding Spells table are added to the spell list of your spellcasting class.\n\nMark of Finding Spells (Spell Level / Spells):\n1st: faerie fire, longstrider\n2nd: locate animals or plants, locate object\n3rd: clairvoyance, speak with plants\n4th: divination, locate creature\n5th: commune with nature"
           }
         ],
         "speed": 30,
@@ -7783,7 +7783,7 @@
       },
       {
         "name": "Fiendish Legacy",
-        "description": "You are the recipient of a legacy that grants you supernatural abilities. Choose a legacy from the Fiendish Legacies table. You gain the level 1 benefit of the chosen legacy.\n\nWhen you reach character levels 3 and 5, you learn a higher-level spell, as shown on the table. You always have that spell prepared. You can cast it once without a spell slot, and you regain the ability to cast it in that way when you finish a Long Rest. You can also cast the spell using any spell slots you have of the appropriate level. Intelligence, Wisdom, or Charisma is your spellcasting ability for the spells you cast with this trait (choose the ability when you select the legacy).\n\nFiendish Legacies: [Table]"
+        "description": "You are the recipient of a legacy that grants you supernatural abilities. Choose a legacy from the Fiendish Legacies table. You gain the level 1 benefit of the chosen legacy.\n\nWhen you reach character levels 3 and 5, you learn a higher-level spell, as shown on the table. You always have that spell prepared. You can cast it once without a spell slot, and you regain the ability to cast it in that way when you finish a Long Rest. You can also cast the spell using any spell slots you have of the appropriate level. Intelligence, Wisdom, or Charisma is your spellcasting ability for the spells you cast with this trait (choose the ability when you select the legacy).\n\nFiendish Legacies:\nAbyssal: Level 1: You have Resistance to Poison damage. You also know the Poison Spray cantrip.; Level 3: Ray of Sickness; Level 5: Hold Person\nChthonic: Level 1: You have Resistance to Necrotic damage. You also know the Chill Touch cantrip.; Level 3: False Life; Level 5: Ray of Enfeeblement\nInfernal: Level 1: You have Resistance to Fire damage. You also know the Fire Bolt cantrip.; Level 3: Hellish Rebuke; Level 5: Darkness"
       },
       {
         "name": "Otherworldly Presence",
@@ -7837,7 +7837,7 @@
         "darkvision": 60
       }
     ],
-    "description": "Darkvision: You have Darkvision with a range of 60 feet. Fiendish Legacy: You are the recipient of a legacy that grants you supernatural abilities. Choose a legacy from the Fiendish Legacies table. You gain the level 1 benefit of the chosen legacy. When you reach character levels 3 and 5, you learn a higher-level spell, as shown on the table. You always have that spell prepared. You can cast it once without a spell slot, and you regain the ability to cast it in that way when you finish a Long Rest. You can also cast the spell using any spell slots you have of the appropriate level. Intelligence, Wisdom, or Charisma is your spellcasting ability for the spells you cast with this trait (choose the ability when you select the legacy). Fiendish Legacies: [Table]"
+    "description": "Darkvision: You have Darkvision with a range of 60 feet. Fiendish Legacy: You are the recipient of a legacy that grants you supernatural abilities. Choose a legacy from the Fiendish Legacies table. You gain the level 1 benefit of the chosen legacy. When you reach character levels 3 and 5, you learn a higher-level spell, as shown on the table. You always have that spell prepared. You can cast it once without a spell slot, and you regain the ability to cast it in that way when you finish a Long Rest. You can also cast the spell using any spell slots you have of the appropriate level. Intelligence, Wisdom, or Charisma is your spellcasting ability for the spells you cast with this trait (choose the ability when you select the legacy). Fiendish Legacies:\nAbyssal: Level 1: You have Resistance to Poison damage. You also know the Poison Spray cantrip.; Level 3: Ray of Sickness; Level 5: Hold Person\nChthonic: Level 1: You have Resistance to Necrotic damage. You also know the Chill Touch cantrip.; Level 3: False Life; Level 5: Ray of Enfeeblement\nInfernal: Level 1: You have Resistance to Fire damage. You also know the Fire Bolt cantrip.; Level 3: Hellish Rebuke; Level 5: Darkness"
   },
   {
     "id": "tiefling-2014",

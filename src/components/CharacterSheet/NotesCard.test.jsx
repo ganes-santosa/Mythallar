@@ -339,6 +339,17 @@ describe('NotesCard', () => {
     expect(screen.getByRole('button', { name: 'Strikethrough' })).toBeInTheDocument();
   });
 
+  it('wraps the editor in a box that animates its height as lines are added or removed', () => {
+    render(<NotesCard notes={mockNotes} onUpdateNotes={vi.fn()} />);
+    fireEvent.click(screen.getByText('Quests'));
+    const editor = screen.getByRole('textbox', { name: 'Note Content' });
+    const sizer = screen.getByTestId('note-editor-size');
+    // Only the editor is inside it, so the toolbar and footer are never clipped while it animates
+    expect(sizer.children).toHaveLength(1);
+    expect(sizer.firstElementChild.children).toHaveLength(1);
+    expect(sizer.firstElementChild.firstElementChild).toBe(editor);
+  });
+
   it('allows selecting text sizes (Heading, Subheading, Body) via dropdown and applies inline size formatting to selection', () => {
     const handleUpdate = vi.fn();
     render(<NotesCard notes={mockNotes} onUpdateNotes={handleUpdate} />);

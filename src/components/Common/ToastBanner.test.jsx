@@ -24,10 +24,29 @@ describe('ToastBanner', () => {
     expect(screen.getByTestId('toast-icon-error')).toBeInTheDocument();
 
     rerender(
-      <ToastBanner toast={{ message: 'Cloud sync in progress', type: 'info' }} onDismiss={() => {}} />
+      <ToastBanner toast={{ message: 'Over the attunement limit: 4 of 3', type: 'warning' }} onDismiss={() => {}} />
     );
-    expect(screen.getByText('Cloud sync in progress')).toBeInTheDocument();
-    expect(screen.getByTestId('toast-icon-info')).toBeInTheDocument();
+    expect(screen.getByText('Over the attunement limit: 4 of 3')).toBeInTheDocument();
+    expect(screen.getByTestId('toast-icon-warning')).toBeInTheDocument();
+  });
+
+  it('only ever shows a green check, a yellow exclamation or a red x', () => {
+    const { rerender, container } = render(<ToastBanner toast={{ message: 'Done', type: 'success' }} onDismiss={() => {}} />);
+    const icon = () => container.querySelector('svg');
+    expect(icon()).toHaveClass('lucide-circle-check', 'text-emerald-400');
+
+    rerender(<ToastBanner toast={{ message: 'Careful', type: 'warning' }} onDismiss={() => {}} />);
+    expect(icon()).toHaveClass('lucide-triangle-alert', 'text-amber-400');
+
+    rerender(<ToastBanner toast={{ message: 'Failed', type: 'error' }} onDismiss={() => {}} />);
+    expect(icon()).toHaveClass('lucide-circle-x', 'text-red-400');
+
+    // An old or missing type falls back to the check, never to another icon
+    for (const type of ['info', undefined, 'something-else']) {
+      rerender(<ToastBanner toast={{ message: 'Note', type }} onDismiss={() => {}} />);
+      expect(container.querySelectorAll('svg')).toHaveLength(1);
+      expect(screen.getByTestId('toast-icon-success')).toBeInTheDocument();
+    }
   });
 
   it('calls onDismiss when swiped horizontally to the right beyond threshold', () => {

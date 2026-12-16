@@ -123,7 +123,8 @@ export default function SuggestionInput({
 
             return (
               <li
-                key={`${item.name}-${item.source || idx}`}
+                // Same-name entries exist (Extra Attack for several classes), so the key needs more than the name
+                key={`${item.name}-${item.typeLine || ''}-${item.source || ''}-${idx}`}
                 role="option"
                 aria-selected={isHighlighted}
                 onMouseEnter={() => setHighlightedIndex(idx)}
@@ -141,7 +142,7 @@ export default function SuggestionInput({
                 <div className="min-w-0 flex-1">
                   <div className="font-semibold text-slate-100 truncate">{item.name}</div>
                   {subtitle && (
-                    <div className="text-[10px] text-slate-400 capitalize truncate">{subtitle}</div>
+                    <div className={`text-[10px] text-slate-400 truncate ${item.typeLine ? '' : 'capitalize'}`}>{subtitle}</div>
                   )}
                 </div>
                 {item.requiresAttunement && (

@@ -5,6 +5,8 @@ import useTwoClickConfirm from '../../hooks/useTwoClickConfirm';
 import useAutoScrollOnExpand from '../../hooks/useAutoScrollOnExpand';
 import useClickOutside from '../../hooks/useClickOutside';
 import SuggestionInput from '../Common/SuggestionInput';
+import SmoothSize from '../Common/SmoothSize';
+import { loadFeaturesCatalogue, matchFeatureSuggestions, suggestionToFeatureFields } from '../../utils/featuresCatalogue';
 import {
   loadFeatsCatalogue,
   matchFeatSuggestions,
@@ -333,19 +335,7 @@ function ResourceDetailViewer({
   const activeItem = viewingResource || viewingFeat;
   if (!activeItem) return null;
 
-  if (isEditing && editFormProps) {
-    return (
-      <div
-        ref={viewerRef}
-        data-testid="resource-viewer-wrapper"
-        className={isClosing ? 'animate-accordion-up' : 'animate-accordion-down'}
-      >
-        <div className="overflow-hidden p-0.5 pb-2">
-          <ResourceEditForm {...editFormProps} />
-        </div>
-      </div>
-    );
-  }
+  const showForm = Boolean(isEditing && editFormProps);
 
   const isFeat = Boolean(viewingFeat && !viewingResource);
   const effectiveFeat = viewingFeat || linkedFeat;
@@ -359,10 +349,8 @@ function ResourceDetailViewer({
     fallbackNote ||
     '';
 
-  const lineCount = estimateLinesFromText(noteText);
-  const bucket = getLineBucket(lineCount);
-  // Top card (~50px) + gap (6px) + body card paddings (24px); notes area is bucket * 19.5px
-  const totalViewerHeight = Math.round(80 + bucket * 19.5);
+  // Any change that resizes the card: another feature, view/edit, its text or its uses
+  const sizeKey = [activeItem.id, showForm ? 'edit' : 'view', noteText, viewingResource?.max ?? '', statBadge || ''];
 
   const viewerColorCfg = getColorConfig(activeItem.color || 'none');
 
@@ -380,12 +368,17 @@ function ResourceDetailViewer({
       data-testid="resource-viewer-wrapper"
       className={isClosing ? 'animate-accordion-up' : 'animate-accordion-down'}
     >
-      <div className="overflow-hidden p-0.5 pb-2">
+      <div className="overflow-hidden">
+        {/* Padding sits inside so rings aren't clipped while the height animates */}
+        <SmoothSize data-testid="resource-viewer-size" watchKey={sizeKey} className="p-0.5 pb-2">
+        {showForm ? (
+          <ResourceEditForm {...editFormProps} />
+        ) : (
         <div
           data-testid={isFeat ? 'feat-viewer-card' : 'resource-viewer-card'}
-          style={{ height: `${totalViewerHeight}px` }}
-          // Two cards, like the item viewer: the colour glows on the top one only, the description sits below
-          className={`flex flex-col gap-1.5 text-xs ${viewerColorCfg.text} transition-[height] duration-300 ease-in-out`}
+          // Two cards, like the item viewer: the colour glows on the top one only, the description sits below.
+          // The card is as tall as its text; SmoothSize animates the change between features.
+          className={`flex flex-col gap-1.5 text-xs ${viewerColorCfg.text}`}
         >
           <div
             data-testid="resource-viewer-top"
@@ -466,12 +459,11 @@ function ResourceDetailViewer({
             </div>
           </div>
 
-          <div data-testid="resource-viewer-body" className="flex-1 min-h-0 flex flex-col p-3 rounded-lg bg-dnd-card shadow-sm overflow-hidden">
+          <div data-testid="resource-viewer-body" className="flex flex-col p-3 rounded-lg bg-dnd-card shadow-sm overflow-hidden">
           <div
             data-testid="resource-viewer-notes"
-            className={`flex-1 min-h-0 text-slate-300 text-xs pr-1 ${
-              lineCount > 16 ? 'overflow-y-auto custom-scroll' : 'overflow-y-hidden'
-            }`}
+            // As tall as its text, up to 16 lines (312px), then it scrolls
+            className="max-h-[312px] overflow-y-auto custom-scroll text-slate-300 text-xs pr-1"
           >
             {noteText ? (
               <p className="whitespace-pre-wrap leading-relaxed text-slate-300">
@@ -485,6 +477,8 @@ function ResourceDetailViewer({
           </div>
           </div>
         </div>
+        )}
+        </SmoothSize>
       </div>
     </div>
   );
@@ -876,6 +870,11 @@ export default function ResourcesCard({
   onUpdateResources,
   onUpdateNotes,
   onUpdateFeats,
+  // For feature suggestions: the character's edition, classes, species and ability scores
+  ruleset,
+  classes = [],
+  speciesName = '',
+  abilities = {},
 }) {
   const [internalIsAdding, setInternalIsAdding] = useState(false);
   const isAdding = externalIsAdding !== undefined ? externalIsAdding : internalIsAdding;
@@ -940,6 +939,51 @@ export default function ResourcesCard({
     () => matchFeatSuggestions(featName, featsCatalogue, 8),
     [featName, featsCatalogue]
   );
+
+  // Feature autofill: class, subclass and species features from the shipped data, like item autofill
+  const [featuresCatalogue, setFeaturesCatalogue] = useState([]);
+  useEffect(() => {
+    if (!isAdding) return undefined;
+    let active = true;
+    loadFeaturesCatalogue()
+      .then((list) => {
+        if (active) setFeaturesCatalogue(list);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isAdding]);
+  const featureSuggestions = useMemo(
+    () => matchFeatureSuggestions(newResourceName, featuresCatalogue, { ruleset, classes, speciesName, abilities }),
+    [newResourceName, featuresCatalogue, ruleset, classes, speciesName, abilities]
+  );
+  const handleSelectFeatureSuggestion = (suggestion) => {
+    if (suggestion?.origin === 'feat') {
+      // A feat belongs in the Feats list (ability bonus, linked uses): hand over to the Add Feat form
+      setNameError(false);
+      setNewResourceName('');
+      setNewResourceNote('');
+      setNewResourceTracked(false);
+      setNewResourceColor('none');
+      setIsAddColorMenuOpen(false);
+      setIsAdding(false);
+      resetFeatForm();
+      setViewingFeatId(null);
+      setIsAddingFeat(true);
+      handleSelectFeatSuggestion(suggestion.feat);
+      return;
+    }
+    const fields = suggestionToFeatureFields(suggestion);
+    setNewResourceName(fields.name);
+    setNewResourceNote(fields.note);
+    setNewResourceTracked(fields.tracked);
+    if (fields.tracked) {
+      setNewResourceMax(String(fields.max));
+      setNewResourceReset(fields.resetOn);
+    }
+    setNameError(false);
+  };
 
   const textareaRef = useRef(null);
 
@@ -1696,16 +1740,17 @@ export default function ResourcesCard({
                   <span className="text-[9px] text-red-400 font-semibold">Name required</span>
                 )}
               </div>
-              <input
+              <SuggestionInput
                 id="res-name"
                 aria-label="Feature Name"
-                type="text"
                 placeholder="e.g. Second Wind, Sneak Attack"
                 value={newResourceName}
                 onChange={(e) => {
                   setNewResourceName(e.target.value);
                   if (nameError) setNameError(false);
                 }}
+                suggestions={featureSuggestions}
+                onSelectSuggestion={handleSelectFeatureSuggestion}
                 className={`w-full px-2 py-1 rounded bg-dnd-panel/70 text-slate-200 text-xs focus:outline-none transition-colors h-[26px] ${
                   nameError
                     ? 'border border-red-500/60 ring-1 ring-red-500/40'

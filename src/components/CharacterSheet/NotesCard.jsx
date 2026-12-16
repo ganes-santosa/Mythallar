@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useLayoutEffect, useMemo } from 'react';
+import SmoothSize from '../Common/SmoothSize';
 import {
   Plus,
   Trash2,
@@ -1024,7 +1025,9 @@ export default function NotesCard({
               </button>
             </div>
 
-            {/* Rich ContentEditable Editor Canvas */}
+            {/* Rich ContentEditable Editor Canvas. The box around it animates its height, so a new
+                line eases the card open instead of snapping (no watchKey: it follows the editor's size). */}
+            <SmoothSize data-testid="note-editor-size" duration={160}>
             <div
               ref={editorRef}
               id="note-content"
@@ -1044,6 +1047,7 @@ export default function NotesCard({
               data-placeholder="Start writing campaign notes, quest logs, NPC details, reminders, or session recaps..."
               className="w-full bg-transparent text-xs font-light text-slate-200 leading-relaxed focus:outline-none custom-scroll min-h-[140px] max-h-[500px] overflow-y-auto whitespace-pre-wrap break-words empty:before:content-[attr(data-placeholder)] empty:before:text-slate-500 empty:before:pointer-events-none select-text"
             />
+            </SmoothSize>
 
             {/* Content Footer Status */}
             <div className="pt-2 border-t border-white/5 flex items-center justify-between text-[10px] text-slate-400">

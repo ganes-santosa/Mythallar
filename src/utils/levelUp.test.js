@@ -124,9 +124,9 @@ describe('planLevelUp', () => {
     const names = next.sheet.trackedResources.map((r) => r.name);
     expect(names).toEqual(['Second Wind', 'Fighting Style', 'Action Surge', 'Tactical Mind']);
     expect(next.sheet.trackedResources[2]).toEqual(
-      expect.objectContaining({ tracked: true, max: 1, current: 1, resetOn: 'SR', note: 'One extra action.', autoMax: true })
+      expect.objectContaining({ tracked: true, max: 1, current: 1, resetOn: 'SR', note: 'Class Feature\n\nOne extra action.', autoMax: true })
     );
-    expect(next.sheet.trackedResources[3]).toEqual(expect.objectContaining({ tracked: false, note: 'Add a d10 to a failed check.' }));
+    expect(next.sheet.trackedResources[3]).toEqual(expect.objectContaining({ tracked: false, note: 'Class Feature\n\nAdd a d10 to a failed check.' }));
     expect(summary.newFeatures.map((f) => f.name)).toEqual(['Action Surge', 'Tactical Mind']);
   });
 

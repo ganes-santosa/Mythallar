@@ -3,6 +3,7 @@ import { X, ChevronDown, Trash2 } from 'lucide-react';
 import useTwoClickConfirm from '../../hooks/useTwoClickConfirm';
 import { normalizeIntegerDraft } from '../../hooks/useNumericDraft';
 import SuggestionInput from '../Common/SuggestionInput';
+import AutoGrowTextarea from '../Common/AutoGrowTextarea';
 import FloatingLayer, { DROPDOWN_SURFACE_CLASS } from '../Common/FloatingLayer';
 import { ITEM_COLORS, getColorConfig } from './itemConfig';
 import WeaponFields from './WeaponFields';
@@ -107,48 +108,13 @@ export function getLineBucket(input) {
   return 16;
 }
 
-export function SteppedTextarea({ bucket, value, onChange, onScroll, className = '', style = {}, ...props }) {
-  const textareaRef = useRef(null);
-  const lineCount = estimateLinesFromText(value);
-  const canScroll = lineCount > 16;
-
-  // Lock internal scrollTop to 0 while <= 16 lines so browser caret auto-scroll
-  // never shifts existing lines up before the CSS height transition catches up.
-  React.useLayoutEffect(() => {
-    if (!canScroll && textareaRef.current && textareaRef.current.scrollTop !== 0) {
-      textareaRef.current.scrollTop = 0;
-    }
-  }, [value, bucket, canScroll]);
-
-  return (
-    <textarea
-      ref={textareaRef}
-      rows={bucket}
-      value={value}
-      onChange={(e) => {
-        if (estimateLinesFromText(e.target.value) <= 16 && e.target.scrollTop !== 0) {
-          e.target.scrollTop = 0;
-        }
-        onChange?.(e);
-      }}
-      onScroll={(e) => {
-        if (!canScroll && e.currentTarget.scrollTop !== 0) {
-          e.currentTarget.scrollTop = 0;
-        }
-        onScroll?.(e);
-      }}
-      style={{
-        height: `${bucket * 19.5 + 12}px`,
-        minHeight: `${bucket * 19.5 + 12}px`,
-        maxHeight: `${Math.max(bucket, 16) * 19.5 + 12}px`,
-        ...style,
-      }}
-      className={`w-full px-2 py-1.5 rounded bg-dnd-panel text-slate-200 text-xs leading-relaxed focus:outline-none focus:ring-1 focus:ring-white/20 transition-[height,min-height] duration-300 ease-in-out resize-y ${
-        canScroll ? 'overflow-y-auto custom-scroll' : 'overflow-y-hidden'
-      } ${className}`}
-      {...props}
-    />
-  );
+/**
+ * Description box for the add and edit forms. It used to step its height by line bucket from a
+ * characters-per-line estimate, which cut text off in narrow panes; it now measures its real text
+ * (see AutoGrowTextarea). `bucket` is accepted for older callers and ignored.
+ */
+export function SteppedTextarea({ bucket: _bucket, ...props }) {
+  return <AutoGrowTextarea {...props} />;
 }
 
 function ItemFormDeleteButton({ itemName, onDelete }) {

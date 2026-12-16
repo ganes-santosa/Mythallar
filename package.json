@@ -1,7 +1,7 @@
 {
   "name": "pepundi-spellbook",
   "private": true,
-  "version": "3.4.2",
+  "version": "3.4.3",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -14,6 +14,7 @@
     "update-classes": "node scripts/fetch-classes.mjs",
     "update-species": "node scripts/fetch-species.mjs",
     "update-backgrounds": "node scripts/fetch-backgrounds.mjs",
+    "update-feature-options": "node scripts/fetch-feature-options.mjs",
     "update-builder-data": "node scripts/fetch-classes.mjs; node scripts/fetch-species.mjs; node scripts/fetch-backgrounds.mjs"
   },
   "dependencies": {

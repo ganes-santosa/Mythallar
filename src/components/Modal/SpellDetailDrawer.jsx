@@ -110,7 +110,7 @@ export default function SpellDetailDrawer({ spell, isInSpellbook, onAddToSpellbo
         {/* Description Body */}
         <div className="flex-1 overflow-y-auto p-5 space-y-4 text-sm text-slate-300 leading-relaxed">
           {spell.entries?.map((paragraph, idx) => (
-            <p key={idx}>{paragraph}</p>
+            <p key={idx} className="whitespace-pre-line">{paragraph}</p>
           ))}
 
           {spell.higherLevels && (

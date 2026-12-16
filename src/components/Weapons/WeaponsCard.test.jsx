@@ -289,7 +289,7 @@ describe('WeaponsCard', () => {
     render(<WeaponsCard character={makeCharacter({ className: 'Wizard' })} onUpdateCharacter={vi.fn()} onShowToast={onShowToast} />);
     fireEvent.click(screen.getByTestId('weapon-row-itm_rapier'));
     fireEvent.click(screen.getByRole('button', { name: /^Master /i }));
-    expect(onShowToast).toHaveBeenCalledWith('Over your Weapon Mastery count: 1 of 0', 'info');
+    expect(onShowToast).toHaveBeenCalledWith('Over your Weapon Mastery count: 1 of 0', 'warning');
   });
 
   it('says so when a weapon is outside what the class can master, and still masters it', () => {
@@ -310,7 +310,7 @@ describe('WeaponsCard', () => {
     );
     fireEvent.click(screen.getByTestId('weapon-row-itm_longbow'));
     fireEvent.click(screen.getByRole('button', { name: /^Master /i }));
-    expect(onShowToast).toHaveBeenCalledWith('Longbow: Barbarians master Simple or Martial Melee weapons', 'info');
+    expect(onShowToast).toHaveBeenCalledWith('Longbow: Barbarians master Simple or Martial Melee weapons', 'warning');
     expect(onUpdateCharacter).toHaveBeenCalled();
   });
 

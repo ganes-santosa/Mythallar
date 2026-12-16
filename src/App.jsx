@@ -500,7 +500,8 @@ export default function App() {
   const [toast, setToast] = useState(null);
   const toastIdRef = useRef(0);
   // `action` ({ label, onClick }) adds a button (e.g. Undo) and keeps the toast up longer
-  const showToast = useCallback((message, type = 'info', action = null) => {
+  // `type`: 'success' (green check), 'warning' (yellow exclamation) or 'error' (red x)
+  const showToast = useCallback((message, type = 'success', action = null) => {
     toastIdRef.current += 1;
     const id = toastIdRef.current;
     setToast({ id, message, type, ...(action ? { action } : {}) });
@@ -536,7 +537,7 @@ export default function App() {
   const handleSyncCharacter = useCallback(
     (id) => {
       markOwned([id]);
-      showToast('Syncing character to cloud', 'info');
+      showToast('Syncing character to cloud', 'success');
     },
     [markOwned, showToast]
   );
@@ -563,7 +564,7 @@ export default function App() {
       dismissImportPrompt();
       const total = resolvedCharIds.length + resolvedSpellIds.length;
       if (total > 0) {
-        showToast(`Adding ${total} ${total === 1 ? 'item' : 'items'} to your account`, 'info');
+        showToast(`Adding ${total} ${total === 1 ? 'item' : 'items'} to your account`, 'success');
       }
     },
     [markOwned, markSpellsOwned, dismissImportPrompt, showToast]
@@ -597,7 +598,7 @@ export default function App() {
     } else {
       setUser(null);
       setSyncStatus('idle');
-      showToast('Signed out', 'info');
+      showToast('Signed out', 'success');
     }
   }, []);
 
@@ -802,7 +803,7 @@ export default function App() {
 
       queueCloudDelete('characters', charId);
 
-      showToast(`Deleted ${deletedChar?.name || 'character'}`, 'info');
+      showToast(`Deleted ${deletedChar?.name || 'character'}`, 'success');
     },
     [profileData, user, queueCloudDelete, showToast]
   );
@@ -882,7 +883,7 @@ export default function App() {
       })),
     }));
 
-    showToast(`Deleted homebrew spell${spell ? `: ${spell.name}` : ''}`, 'info');
+    showToast(`Deleted homebrew spell${spell ? `: ${spell.name}` : ''}`, 'success');
   }, [homebrewSpells, queueCloudDelete, showToast]);
 
   // --- Spell Management Actions ---
@@ -895,7 +896,7 @@ export default function App() {
 
       const alreadyHas = char.spells?.some((s) => s.id === spellId);
       if (alreadyHas) {
-        showToast(`${spell.name} is already in your spellbook`, 'info');
+        showToast(`${spell.name} is already in your spellbook`, 'warning');
         return;
       }
 
@@ -961,7 +962,7 @@ export default function App() {
         spells: updatedSpells,
       });
       if (spell) {
-        showToast(`Removed ${spell.name} from spellbook`, 'info');
+        showToast(`Removed ${spell.name} from spellbook`, 'success');
       }
     },
     [catalogMap, updateActiveCharacter, showToast]
@@ -1399,7 +1400,7 @@ export default function App() {
         if (activeCharacterRef.current?.id !== before.id) return;
         slotBaselinesRef.current = {};
         updateActiveCharacter(before);
-        showToast(`${label} undone`, 'info');
+        showToast(`${label} undone`, 'success');
       };
       showToast(
         changes.length > 0 ? `${label} completed: ${changes.join(', ')}` : `${label} completed: nothing to restore`,
@@ -1478,7 +1479,7 @@ export default function App() {
       ...activeCharacter,
       arcaneRecoveryUsed: false,
     });
-    showToast('Arcane Recovery reset: Available to use again.', 'info');
+    showToast('Arcane Recovery reset: Available to use again.', 'success');
   }, [activeCharacter, updateActiveCharacter, showToast]);
 
   const handleCastSpell = useCallback(
@@ -1486,7 +1487,7 @@ export default function App() {
       const char = activeCharacterRef.current;
       if (!char || !spell) return;
       if (spell.level === 0) {
-        showToast(`Cast ${spell.name} (Cantrip, at will)`, 'info');
+        showToast(`Cast ${spell.name} (Cantrip, at will)`, 'success');
         return;
       }
 

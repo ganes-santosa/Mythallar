@@ -20,6 +20,7 @@ import {
 } from './featsCatalogue';
 import { getLanguageGrants } from './languageRules';
 import { isOptionListFeature, resolveFeatureOptions } from './featureOptions';
+import { buildFeatureEntry, speciesOrigin } from './featureEntries';
 
 export function buildLevel1Character({
   name = 'New Adventurer',
@@ -242,20 +243,17 @@ export function buildLevel1Character({
     }
 
     const tracking = classifyFeatureTracking(t, { ruleset, modifiers });
-    trackedResources.push({
-      id: `res_${Date.now()}_${Math.random().toString(36).slice(2, 6)}_${trackedResources.length}`,
-      name: String(t.name).trim(),
-      ...(tracking.tracked
-        ? {
-            tracked: true,
-            max: tracking.max,
-            current: tracking.max,
-            resetOn: tracking.resetOn || 'LR',
-          }
-        : { tracked: false }),
-      note: String(t.description || '').trim(),
-      color: 'none',
-    });
+    trackedResources.push(
+      buildFeatureEntry({
+        id: `res_${Date.now()}_${Math.random().toString(36).slice(2, 6)}_${trackedResources.length}`,
+        name: String(t.name).trim(),
+        origin: speciesOrigin(ruleset),
+        description: t.description,
+        tracking: tracking.tracked
+          ? { tracked: true, max: tracking.max, current: tracking.max, resetOn: tracking.resetOn || 'LR' }
+          : null,
+      })
+    );
   }
 
   // Either/or features (Divine Order, Primal Order): only the picked option goes on the sheet
@@ -278,26 +276,27 @@ export function buildLevel1Character({
   );
 
   {
-    for (const f of [...classOptions.features, ...subclassFeatures]) {
+    const level1Features = [
+      ...classOptions.features.map((f) => [f, 'class']),
+      ...subclassFeatures.map((f) => [f, 'subclass']),
+    ];
+    for (const [f, origin] of level1Features) {
       const featureName = String(f?.name || '').trim();
       if (!featureName || /^(?:spellcasting|pact magic)$/i.test(featureName)) continue;
       if (isOptionListFeature(featureName) || /^optional rule:/i.test(featureName)) continue;
 
       const tracking = classifyFeatureTracking(f, { className, ruleset, modifiers, classTable: selectedClass?.table });
-      trackedResources.push({
-        id: `res_${Date.now()}_${Math.random().toString(36).slice(2, 6)}_${trackedResources.length}`,
-        name: featureName,
-        ...(tracking.tracked
-          ? {
-              tracked: true,
-              max: tracking.max,
-              current: tracking.max,
-              resetOn: tracking.resetOn || 'LR',
-            }
-          : { tracked: false }),
-        note: String(f.description || '').trim(),
-        color: 'none',
-      });
+      trackedResources.push(
+        buildFeatureEntry({
+          id: `res_${Date.now()}_${Math.random().toString(36).slice(2, 6)}_${trackedResources.length}`,
+          name: featureName,
+          origin,
+          description: f.description,
+          tracking: tracking.tracked
+            ? { tracked: true, max: tracking.max, current: tracking.max, resetOn: tracking.resetOn || 'LR' }
+            : null,
+        })
+      );
     }
   }
 

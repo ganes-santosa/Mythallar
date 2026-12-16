@@ -103,7 +103,7 @@ describe('characterGenerator', () => {
       expect.objectContaining({
         name: 'Fighting Style',
         tracked: false,
-        note: 'Archery or Defense',
+        note: 'Class Feature\n\nArchery or Defense',
       }),
     ]);
   });
@@ -619,7 +619,7 @@ describe('characterGenerator', () => {
         expect.objectContaining({
           name: 'Fey Ancestry',
           tracked: false,
-          note: 'Advantage on saving throws against being charmed.',
+          note: 'Racial Feature\n\nAdvantage on saving throws against being charmed.',
         }),
       ]);
     });
@@ -908,9 +908,10 @@ describe('characterGenerator', () => {
         climb: clawsDesc,
         swim: seaDesc,
       });
+      const speciesLabel = char.ruleset === '2024' ? 'Species Feature' : 'Racial Feature';
       expect(char.sheet.trackedResources).toEqual([
-        expect.objectContaining({ name: "Cat's Claws", tracked: false, note: clawsDesc }),
-        expect.objectContaining({ name: 'Child of the Sea', tracked: false, note: seaDesc }),
+        expect.objectContaining({ name: "Cat's Claws", tracked: false, note: `${speciesLabel}\n\n${clawsDesc}` }),
+        expect.objectContaining({ name: 'Child of the Sea', tracked: false, note: `${speciesLabel}\n\n${seaDesc}` }),
       ]);
     });
 

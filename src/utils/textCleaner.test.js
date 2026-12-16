@@ -108,5 +108,60 @@ describe('parseEntries', () => {
       '• Simple string item.',
     ]);
   });
-});
 
+  it('writes a two column table as "First: Second" lines under its caption and headings', () => {
+    const raw = [{
+      type: 'table',
+      caption: 'Fast Crafting',
+      colLabels: ["Artisan's Tools", 'Crafted Gear'],
+      rows: [
+        ["{@item Carpenter's Tools|XPHB}", '{@item Ladder|XPHB}, {@item Torch|XPHB}'],
+        ["{@item Mason's Tools|XPHB}", '{@item Block and Tackle|XPHB}'],
+      ],
+    }];
+
+    expect(parseEntries(raw)).toEqual([
+      "Fast Crafting (Artisan's Tools / Crafted Gear):\nCarpenter's Tools: Ladder, Torch\nMason's Tools: Block and Tackle",
+    ]);
+  });
+
+  it('writes roll ranges and numbers in table cells', () => {
+    const raw = [{
+      type: 'table',
+      colLabels: ['{@dice d100}', 'Effect'],
+      rows: [
+        [{ type: 'cell', roll: { min: 1, max: 5, pad: true } }, 'Nothing happens.'],
+        [{ type: 'cell', roll: { exact: 6 } }, 'You glow.'],
+        [{ type: 'cell', roll: { min: 96, max: 0, pad: true } }, { type: 'cell', entry: 'You {@condition charmed} it.' }],
+        [7, 'Seven.'],
+      ],
+    }];
+
+    expect(parseEntries(raw)).toEqual([
+      'd100 / Effect:\n01-05: Nothing happens.\n6: You glow.\n96-00: You charmed it.\n7: Seven.',
+    ]);
+  });
+
+  it('labels the extra values of a wider table with their column headings', () => {
+    const raw = [{
+      type: 'table',
+      caption: 'Teleportation',
+      colLabels: ['Familiarity', 'Mishap', 'On Target'],
+      rows: [
+        ['Very familiar', '01–05', '25–100'],
+        { type: 'row', row: ['Permanent circle', '—', '01–100'] },
+        ['Unknown', '', ''],
+      ],
+      footnotes: ['* See the {@book book|DMG}.'],
+    }];
+
+    expect(parseEntries(raw)).toEqual([
+      'Teleportation:\nVery familiar: Mishap: 01–05; On Target: 25–100\nPermanent circle: On Target: 01–100\nUnknown\n* See the book.',
+    ]);
+  });
+
+  it('never leaves a [Table] placeholder', () => {
+    expect(parseEntries([{ type: 'table', caption: 'Empty', rows: [] }])).toEqual(['Empty:']);
+    expect(parseEntries([{ type: 'table', rows: [] }])).toEqual([]);
+  });
+});

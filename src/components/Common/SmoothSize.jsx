@@ -7,15 +7,19 @@ const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffec
  * SmoothSize
  * Smoothly animates container height when content changes size (e.g. switching species,
  * classes, backgrounds, or ability score generation methods).
- * ponytail: transitions height on watchKey change or ResizeObserver; upgrade path: CSS interpolate-size when baseline.
+ * With a watchKey it animates when the key changes. Without one it follows its content's size
+ * (through an inner wrapper) and animates every change.
+ * ponytail: upgrade path: CSS interpolate-size when baseline.
  */
 export default function SmoothSize({
   children,
   watchKey,
   className = '',
   duration = 300,
+  ...rest
 }) {
   const containerRef = useRef(null);
+  const innerRef = useRef(null);
   const prevHeightRef = useRef(null);
   const prevKeyRef = useRef(null);
   const isAnimatingRef = useRef(false);
@@ -111,63 +115,74 @@ export default function SmoothSize({
     };
   }, [serializedKey, duration]);
 
-  // Fallback ResizeObserver if no watchKey was provided
+  // No watchKey: follow the content's own size (a note editor growing as you type).
+  // The observer watches an inner wrapper, never the animated box itself: the box changes size on
+  // every frame of its own animation, which would re-trigger the observer and freeze it mid-way.
+  const followsContent = serializedKey === undefined;
   useIsomorphicLayoutEffect(() => {
-    if (serializedKey !== undefined) return;
+    if (!followsContent) return;
     if (typeof ResizeObserver === 'undefined') return;
 
     const container = containerRef.current;
-    if (!container) return;
+    const inner = innerRef.current;
+    if (!container || !inner) return;
 
-    let isFirst = true;
-    let prevH = 0;
+    let prevH = null;
+    let timer = null;
+
+    const release = () => {
+      clearTimeout(timer);
+      timer = null;
+      container.style.transition = '';
+      container.style.height = '';
+      container.style.overflow = '';
+      isAnimatingRef.current = false;
+    };
+    const onEnd = (e) => {
+      if (e.target === container && e.propertyName === 'height') release();
+    };
+    container.addEventListener('transitionend', onEnd);
 
     const ro = new ResizeObserver(([entry]) => {
-      const h =
-        entry?.borderBoxSize?.[0]?.blockSize ??
-        entry?.contentRect?.height ??
-        container.offsetHeight;
+      const h = entry?.borderBoxSize?.[0]?.blockSize ?? entry?.contentRect?.height ?? inner.offsetHeight;
       if (typeof h !== 'number' || h <= 0) return;
-
-      if (isFirst) {
-        isFirst = false;
+      if (prevH === null) {
         prevH = h;
         return;
       }
-
       if (Math.abs(prevH - h) < 2) return;
 
-      const startH = isAnimatingRef.current
-        ? container.getBoundingClientRect().height
-        : prevH;
+      // Mid-animation, carry on from wherever the box is now
+      const startH = isAnimatingRef.current ? container.getBoundingClientRect().height || prevH : prevH;
       prevH = h;
-      isAnimatingRef.current = true;
+      if (Math.abs(startH - h) < 2) {
+        release();
+        return;
+      }
 
+      isAnimatingRef.current = true;
       container.style.overflow = 'hidden';
       container.style.transition = 'none';
       container.style.height = `${startH}px`;
-      void container.offsetHeight;
+      void container.offsetHeight; // commit the start height
       container.style.transition = `height ${duration}ms cubic-bezier(0.4, 0, 0.2, 1)`;
       container.style.height = `${h}px`;
-
-      const onEnd = (e) => {
-        if (e.target !== container || e.propertyName !== 'height') return;
-        container.style.transition = '';
-        container.style.height = '';
-        container.style.overflow = '';
-        isAnimatingRef.current = false;
-        container.removeEventListener('transitionend', onEnd);
-      };
-      container.addEventListener('transitionend', onEnd);
+      // transitionend does not fire if the animation is interrupted, so never rely on it alone
+      clearTimeout(timer);
+      timer = setTimeout(release, duration + 60);
     });
 
-    ro.observe(container);
-    return () => ro.disconnect();
-  }, [serializedKey, duration]);
+    ro.observe(inner);
+    return () => {
+      ro.disconnect();
+      container.removeEventListener('transitionend', onEnd);
+      release();
+    };
+  }, [followsContent, duration]);
 
   return (
-    <div ref={containerRef} className={className}>
-      {children}
+    <div ref={containerRef} className={className} {...rest}>
+      {followsContent ? <div ref={innerRef}>{children}</div> : children}
     </div>
   );
 }

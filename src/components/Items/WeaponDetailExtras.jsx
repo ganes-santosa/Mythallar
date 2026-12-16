@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { createContext, useContext } from 'react';
 import { Sword, BowArrow, ShieldCheck, Target, Waypoints } from 'lucide-react';
 import { getWeaponTags, getMasteryLabel } from '../../utils/weaponAttacks';
 import { findStandardMastery } from '../../utils/weaponMasteries';
@@ -13,10 +13,27 @@ export function getWeaponIcon(weapon) {
 }
 
 /**
- * An on/off button for a detail card, styled like the spell card's Prepare / Prepared button.
+ * Inside this provider a DetailToggleButton renders as a plain, non-interactive box holding its
+ * widest label. The item detail card stacks that copy, hidden, under the real buttons, so the group
+ * always takes the width of its on states and toggling one cannot change where the row wraps.
  */
-export function DetailToggleButton({ isOn, icon: Icon, label, ariaLabel, title, onToggle }) {
+export const ToggleSizerContext = createContext(false);
+
+/**
+ * An on/off button for a detail card, styled like the spell card's Prepare / Prepared button.
+ * `widestLabel` is the longer of its two labels (the on state).
+ */
+export function DetailToggleButton({ isOn, icon: Icon, label, widestLabel = label, ariaLabel, title, onToggle }) {
+  const isSizer = useContext(ToggleSizerContext);
   const widthRef = useAnimatedWidth(isOn);
+  if (isSizer) {
+    return (
+      <span className="flex items-center px-2 py-1 text-xs font-semibold">
+        <Icon size={12} className="shrink-0 mr-1" />
+        <span>{widestLabel}</span>
+      </span>
+    );
+  }
   return (
     <button
       ref={widthRef}
@@ -50,6 +67,7 @@ export function ItemAttuneButton({ item, isAttuned, onToggleAttune }) {
       isOn={isAttuned}
       icon={Waypoints}
       label={isAttuned ? 'Attuned' : 'Attune'}
+      widestLabel="Attuned"
       ariaLabel={isAttuned ? `Unattune ${item.name}` : `Attune ${item.name}`}
       title={isAttuned ? 'Click to end attunement' : 'Click to attune'}
       onToggle={() => onToggleAttune(item.id)}
@@ -68,6 +86,7 @@ export function WeaponEquipButton({ item, onToggleEquip }) {
       isOn={isEquipped}
       icon={ShieldCheck}
       label={isEquipped ? 'Equipped' : 'Equip'}
+      widestLabel="Equipped"
       ariaLabel={isEquipped ? `Unequip ${item.name}` : `Equip ${item.name}`}
       title={isEquipped ? 'Click to unequip' : 'Click to equip'}
       onToggle={() => onToggleEquip(item.id)}
@@ -84,6 +103,7 @@ export function WeaponMasterButton({ item, isMastered, onToggleMastery }) {
       isOn={isMastered}
       icon={Target}
       label={isMastered ? 'Mastered' : 'Master'}
+      widestLabel="Mastered"
       ariaLabel={isMastered ? `Unmaster ${item.name}` : `Master ${item.name}`}
       title={isMastered ? 'Click to unmaster this weapon kind' : 'Click to master this weapon kind'}
       onToggle={() => onToggleMastery(item)}

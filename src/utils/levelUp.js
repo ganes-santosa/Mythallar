@@ -15,6 +15,7 @@ import { applySkillPicks, getEligibleSkills, getSkillChoiceRule } from './skillC
 import { isOptionListFeature, resolveFeatureOptions } from './featureOptions';
 import { mergeProficiencyEntries } from './weaponProficiency';
 import { getMulticlassProficiencies } from './multiclass';
+import { buildFeatureEntry } from './featureEntries';
 
 const ABILITIES = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 
@@ -236,6 +237,7 @@ export function planLevelUp({ character, classRecord = null, className, subclass
 
   // 2. New class and subclass features
   const gained = [];
+  const subclassGained = new Set(); // which of `gained` come from the subclass, for the origin line
   // Either/or features (Divine Order, Blessed Strikes): only the picked option is added
   const classGained = resolveFeatureOptions(
     (classRecord?.features || []).filter((f) => Number(f.level) === newClassLevel && !isPlaceholderFeature(f.name)),
@@ -252,7 +254,10 @@ export function planLevelUp({ character, classRecord = null, className, subclass
     for (const f of subclassRecord.features || []) {
       const lvl = Number(f.level);
       const due = newlyChosen ? lvl <= newClassLevel : lvl === newClassLevel;
-      if (due && !introNames.has(String(f.name).toLowerCase()) && !isPlaceholderFeature(f.name)) gained.push(f);
+      if (due && !introNames.has(String(f.name).toLowerCase()) && !isPlaceholderFeature(f.name)) {
+        gained.push(f);
+        subclassGained.add(f);
+      }
     }
   }
 
@@ -308,15 +313,16 @@ export function planLevelUp({ character, classRecord = null, className, subclass
       continue;
     }
     const uses = getFeatureResource(name, resourceOpts(newClassLevel));
-    const entry = {
+    const entry = buildFeatureEntry({
       id: newResourceId(resources.length),
       name,
-      ...(uses && uses.max > 0
-        ? { tracked: true, max: uses.max, current: uses.max, resetOn: uses.resetOn || 'LR', autoMax: true }
-        : { tracked: false }),
-      note: description,
-      color: 'none',
-    };
+      origin: subclassGained.has(f) ? 'subclass' : 'class',
+      description,
+      tracking:
+        uses && uses.max > 0
+          ? { tracked: true, max: uses.max, current: uses.max, resetOn: uses.resetOn || 'LR', autoMax: true }
+          : null,
+    });
     resources = [...resources, entry];
     newFeatures.push({ name, level: Number(f.level), description, tracked: entry.tracked, max: entry.max, resetOn: entry.resetOn });
   }

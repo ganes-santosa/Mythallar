@@ -287,7 +287,7 @@ function SpellCard({
             {/* Description entries */}
             <div className="space-y-1.5 text-slate-300 leading-relaxed text-xs">
               {spell.entries?.map((p, idx) => (
-                <p key={idx}>{p}</p>
+                <p key={idx} className="whitespace-pre-line">{p}</p>
               ))}
             </div>
 

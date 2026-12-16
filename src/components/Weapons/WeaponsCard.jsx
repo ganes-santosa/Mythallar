@@ -407,9 +407,9 @@ export default function WeaponsCard({ character, onUpdateCharacter, onShowToast 
     if (!isWeaponItemMastered(item, sheet)) {
       const { eligible, reason } = getMasteryEligibility(item, sheet, classes, ruleset);
       if (!eligible) {
-        onShowToast?.(`${item.name}: ${reason}`, 'info');
+        onShowToast?.(`${item.name}: ${reason}`, 'warning');
       } else if (masteryKinds.length >= masteryMax) {
-        onShowToast?.(`Over your Weapon Mastery count: ${masteryKinds.length + 1} of ${masteryMax}`, 'info');
+        onShowToast?.(`Over your Weapon Mastery count: ${masteryKinds.length + 1} of ${masteryMax}`, 'warning');
       }
     }
     updateSheet({ weaponMastery: toggleWeaponItemMastery(sheet.weaponMastery, item) });
